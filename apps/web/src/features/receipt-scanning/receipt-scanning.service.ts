@@ -20,6 +20,22 @@ function parseExtractedDate(value?: string) {
     return new Date();
   }
 
+  // Receipts print day-first (13.12.2026, 05/12/26). `new Date` would read
+  // those month-first, so 05.12.26 became 12 May and the transaction landed
+  // in the wrong month of the list.
+  const dayFirst = value
+    .trim()
+    .match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?:[ T,]+(\d{1,2})[:.](\d{2}))?/);
+  if (dayFirst) {
+    const [, day, month, year, hours = "0", minutes = "0"] = dayFirst;
+    const fullYear = year.length === 2 ? 2000 + Number(year) : Number(year);
+    const parsed = new Date(fullYear, Number(month) - 1, Number(day), Number(hours), Number(minutes));
+    if (parsed.getMonth() === Number(month) - 1 && parsed.getDate() === Number(day)) {
+      return parsed;
+    }
+    return new Date();
+  }
+
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
     return new Date();
