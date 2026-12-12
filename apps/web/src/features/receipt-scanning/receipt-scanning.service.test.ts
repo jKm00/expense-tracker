@@ -101,6 +101,19 @@ describe("receiptScanningService.matchExtractedReceipt", () => {
     expect(result?.parsedDate).toEqual(new Date("2026-08-03"));
   });
 
+  it.each([
+    ["05.12.26", new Date(2026, 11, 5)],
+    ["13.12.2026", new Date(2026, 11, 13)],
+    ["11/12/2026 14:33", new Date(2026, 11, 11, 14, 33)],
+  ])("parses day-first receipt date %s", async (date, expected) => {
+    const [, result] = await receiptScanningService.matchExtractedReceipt("user-1", {
+      receipt: makeReceipt({ date }),
+      mode: "transaction",
+    });
+
+    expect(result?.parsedDate).toEqual(expected);
+  });
+
   it("uses checked shopping items when matching checkout scans", async () => {
     const product = makeProduct({ id: "product-1", name: "Pepsi", aliases: [] });
     mockProductService.getProducts.mockResolvedValue([null, [product]] as any);
