@@ -77,10 +77,16 @@ function optimisticallyUpdateEntryTags(
   );
 }
 
+// Tag toggles run one at a time, in click order, so a quick link + unlink
+// reaches the server in the order the user clicked. Their optimistic updates
+// still apply immediately.
+const ENTRY_TAG_MUTATION_SCOPE = { id: "entry-tags" };
+
 function linkTagToEntry() {
   const qc = useQueryClient();
 
   return useMutation({
+    scope: ENTRY_TAG_MUTATION_SCOPE,
     mutationFn: async ({ transactionId, entryId, tag }: ToggleEntryTagInput) => {
       assertOnline();
       return await transactionController.linkTagToEntry({
@@ -111,6 +117,7 @@ function unlinkTagFromEntry() {
   const qc = useQueryClient();
 
   return useMutation({
+    scope: ENTRY_TAG_MUTATION_SCOPE,
     mutationFn: async ({ transactionId, entryId, tag }: ToggleEntryTagInput) => {
       assertOnline();
       return await transactionController.unlinkTagFromEntry({

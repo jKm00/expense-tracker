@@ -1,4 +1,5 @@
 import { singleFlight } from "@/lib/tanstack-query/single-flight";
+import { RECEIPT_SCANNING_QUERY_KEY } from "./receipt-scanning.queries";
 import { PRODUCT_QUERY_KEY } from "@/features/products/products.queries";
 import { SHOPPING_QUERY_KEY } from "@/features/shopping/shopping.queries";
 import { TRANSACTION_QUERY_KEY } from "@/features/transactions/transactions.queries";
@@ -21,7 +22,7 @@ import { ok } from "@/utils/result";
 import { err } from "../logger/logger.result";
 
 const createScanUpload = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [RECEIPT_SCANNING_QUERY_KEY])])
   .validator(createScanUploadSchema)
   .handler(async ({ context, data }) => {
     try {
@@ -74,7 +75,7 @@ const getScanFile = createServerFn({ method: "GET" })
   });
 
 const deleteScan = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [RECEIPT_SCANNING_QUERY_KEY])])
   .validator(getScanSchema)
   .handler(async ({ context, data }) => {
     try {

@@ -240,8 +240,22 @@ export function ThemeProvider({
     if (!synced) return;
     if (synced.palette === palette && synced.mode === mode) return;
 
+    // Assume the save succeeds so it isn't sent twice; if it fails, forget it
+    // so the next run of this effect (a theme change, or the server theme
+    // being refetched) sends it again.
     syncedThemeRef.current = { palette, mode };
-    themesController.updateTheme({ data: { palette, mode } }).catch(() => {});
+    const forgetFailedSave = () => {
+      const current = syncedThemeRef.current;
+      if (current?.palette === palette && current.mode === mode) {
+        syncedThemeRef.current = synced;
+      }
+    };
+    themesController
+      .updateTheme({ data: { palette, mode } })
+      .then(([error]) => {
+        if (error) forgetFailedSave();
+      })
+      .catch(forgetFailedSave);
   }, [palette, mode, serverTheme]);
 
   const setPalette = React.useCallback((nextPalette: ThemePaletteId) => {

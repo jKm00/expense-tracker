@@ -2,6 +2,7 @@ import type { QueryKey } from "@tanstack/react-query";
 import { analyticsQueryResolver } from "@/features/analytics/analytics.queries";
 import { homeQueryResolver } from "@/features/home/home.queries";
 import { integrationQueryResolver } from "@/features/integrations/integration.queries";
+import { receiptScanningQueryResolver } from "@/features/receipt-scanning/receipt-scanning.queries";
 import { productQueryResolver } from "@/features/products/products.queries";
 import { recurringQueryResolver } from "@/features/recurring/recurring.queries";
 import { shoppingQueryResolver } from "@/features/shopping/shopping.queries";
@@ -32,6 +33,7 @@ function getResolvers(): Record<string, QueryResolver> {
     ...homeQueryResolver,
     ...integrationQueryResolver,
     ...productQueryResolver,
+    ...receiptScanningQueryResolver,
     ...recurringQueryResolver,
     ...shoppingQueryResolver,
     ...shortcutQueryResolver,

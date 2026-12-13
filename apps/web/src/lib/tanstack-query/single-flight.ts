@@ -27,9 +27,9 @@ import {
  * half writes it into the query cache. The UI updates from one round trip,
  * with data computed by the server, so there's no client-side stitching.
  *
- * Queries that can't be refreshed this way (infinite queries, or more than
- * MAX_REFRESHED_QUERIES) are invalidated: they refetch if they're on screen
- * and are marked stale otherwise.
+ * Only on-screen queries are re-run (at most MAX_REFRESHED_QUERIES). The
+ * rest of the affected queries are invalidated: off-screen ones are marked
+ * stale, and on-screen ones that can't be re-run (infinite queries) refetch.
  */
 
 const MAX_REFRESHED_QUERIES = 12;
@@ -63,28 +63,80 @@ function findAffectedQueries(qc: QueryClient, groups: readonly string[]) {
   );
 }
 
-function pickQueriesToRefresh(queries: Query[]) {
+export function pickQueriesToRefresh(queries: Query[]) {
+  // Only on-screen queries are worth re-running on the server. Off-screen
+  // ones are just marked stale and refetch when they're shown again.
   return queries
-    .filter((query) => query.state.data !== undefined && !isInfiniteQuery(query))
-    .sort((a, b) => {
-      // On-screen queries first, then the most recently used.
-      const active = Number(b.isActive()) - Number(a.isActive());
-      return active !== 0 ? active : b.state.dataUpdatedAt - a.state.dataUpdatedAt;
-    })
+    .filter(
+      (query) =>
+        query.isActive() &&
+        query.state.data !== undefined &&
+        !isInfiniteQuery(query),
+    )
+    .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
     .slice(0, MAX_REFRESHED_QUERIES);
 }
 
-async function applyRefreshedQueries(
+// Single-flight mutations in flight, counted per query group. A response is
+// only written when no other mutation on the same groups is still running,
+// so it can't overwrite that mutation's optimistic update. Queries skipped
+// that way are refetched once the last mutation on their group finishes.
+const groupsInFlight = new Map<string, number>();
+const deferredQueryHashes = new Set<string>();
+
+export function trackGroups(groups: readonly string[], delta: 1 | -1) {
+  for (const group of groups) {
+    const count = (groupsInFlight.get(group) ?? 0) + delta;
+    if (count > 0) groupsInFlight.set(group, count);
+    else groupsInFlight.delete(group);
+  }
+}
+
+// A mutation waiting for its turn in a scope (see `scope` in useMutation) has
+// already applied its optimistic update, so nothing may be written over it.
+// It runs next and writes the final state itself.
+function hasQueuedMutation(qc: QueryClient) {
+  return qc
+    .getMutationCache()
+    .getAll()
+    .some(
+      (mutation) =>
+        mutation.state.status === "pending" && mutation.state.isPaused,
+    );
+}
+
+function shouldDeferWrites(qc: QueryClient, groups: readonly string[]) {
+  return (
+    groups.some((group) => (groupsInFlight.get(group) ?? 0) > 1) ||
+    hasQueuedMutation(qc)
+  );
+}
+
+export function flushDeferredQueries(qc: QueryClient) {
+  if (hasQueuedMutation(qc)) return;
+  const ready = [...deferredQueryHashes].filter((hash) => {
+    const query = qc.getQueryCache().get(hash);
+    const group = query?.queryKey[0];
+    return typeof group !== "string" || !groupsInFlight.has(group);
+  });
+  if (ready.length === 0) return;
+  for (const hash of ready) deferredQueryHashes.delete(hash);
+  const readySet = new Set(ready);
+  void qc.invalidateQueries({
+    predicate: (query) => readySet.has(query.queryHash),
+  });
+}
+
+export async function applyRefreshedQueries(
   qc: QueryClient,
+  groups: readonly string[],
   affected: Query[],
   refreshed: RefreshedQuery[],
 ) {
   const affectedHashes = new Set(affected.map((query) => query.queryHash));
 
-  // Another mutation is still in flight. Its optimistic update may not be in
-  // this response yet, so don't overwrite it: mark the data stale and let the
-  // last mutation to finish write the final state.
-  if (qc.isMutating() > 1) {
+  if (shouldDeferWrites(qc, groups)) {
+    for (const hash of affectedHashes) deferredQueryHashes.add(hash);
     void qc.invalidateQueries({
       predicate: (query) => affectedHashes.has(query.queryHash),
       refetchType: "none",
@@ -92,21 +144,45 @@ async function applyRefreshedQueries(
     return;
   }
 
-  const refreshedHashes = new Set<string>();
+  const handledHashes = new Set<string>();
+  const goneHashes = new Set<string>();
   for (const { queryHash, data } of refreshed) {
     const query = affected.find((q) => q.queryHash === queryHash);
     if (!query) continue;
+    handledHashes.add(queryHash);
+    deferredQueryHashes.delete(queryHash);
+
+    // The query now fails, typically because the mutation deleted what it
+    // shows. Keep the cached data for the page that's about to navigate away
+    // instead of flashing a "not found" state; it's refetched when shown again.
+    if (
+      isExpectedError(data) &&
+      query.state.data !== undefined &&
+      !isExpectedError(query.state.data)
+    ) {
+      goneHashes.add(queryHash);
+      continue;
+    }
+
     // A refetch that started before the mutation would return stale data.
     await qc.cancelQueries({ queryKey: query.queryKey, exact: true });
     qc.setQueryData(query.queryKey, data);
-    refreshedHashes.add(queryHash);
   }
 
+  if (goneHashes.size > 0) {
+    void qc.invalidateQueries({
+      predicate: (query) => goneHashes.has(query.queryHash),
+      refetchType: "none",
+    });
+  }
+
+  // The rest: off-screen queries are marked stale, on-screen ones that
+  // couldn't be refreshed (infinite queries, over the cap) refetch.
   // Not awaited: the mutation shouldn't wait for these refetches.
   void qc.invalidateQueries({
     predicate: (query) =>
       affectedHashes.has(query.queryHash) &&
-      !refreshedHashes.has(query.queryHash),
+      !handledHashes.has(query.queryHash),
   });
 }
 
@@ -137,41 +213,60 @@ export function singleFlight(getQueryGroups: () => readonly string[]) {
   return createMiddleware({ type: "function" })
     .client(async ({ next }) => {
       const qc = browserQueryClient;
-      const affected = qc ? findAffectedQueries(qc, getQueryGroups()) : [];
+      const groups = qc ? getQueryGroups() : [];
+      const affected = qc ? findAffectedQueries(qc, groups) : [];
       const singleFlightKeys: string[] = pickQueriesToRefresh(affected).map(
         (query) => query.queryHash,
       );
 
-      const result = await next({ sendContext: { singleFlightKeys } });
+      trackGroups(groups, 1);
+      try {
+        const result = await next({ sendContext: { singleFlightKeys } });
 
-      if (qc) {
+        // Missing when the mutation returned an expected error: nothing
+        // changed, so there's nothing to refresh or invalidate.
         const { singleFlightRefreshed } = (result.context ?? {}) as {
           singleFlightRefreshed?: RefreshedQuery[];
         };
-        await applyRefreshedQueries(qc, affected, singleFlightRefreshed ?? []);
-      }
+        if (qc && singleFlightRefreshed) {
+          await applyRefreshedQueries(
+            qc,
+            groups,
+            affected,
+            singleFlightRefreshed,
+          );
+        }
 
-      return result;
+        return result;
+      } finally {
+        trackGroups(groups, -1);
+        if (qc) flushDeferredQueries(qc);
+      }
     })
     .server(async ({ next, context, signal }) => {
       const result = await next();
-      const keys: string[] = (context.singleFlightKeys ?? []).slice(
-        0,
-        MAX_REFRESHED_QUERIES,
-      );
       const mutationResult = (result as { result?: unknown }).result;
+      if (isExpectedError(mutationResult)) return result;
 
-      if (keys.length === 0 || isExpectedError(mutationResult)) {
-        return result;
-      }
+      // Sent by the client, so don't trust the shape.
+      const sentKeys: unknown = context.singleFlightKeys;
+      const keys = Array.isArray(sentKeys)
+        ? sentKeys
+            .filter((key): key is string => typeof key === "string")
+            .slice(0, MAX_REFRESHED_QUERIES)
+        : [];
 
       // Detached so the re-run queries don't overwrite the mutation's log
       // attributes or flag it as failed (e.g. re-reading a deleted item).
-      const refreshed = (
-        await runWithDetachedLogContext(() =>
-          Promise.all(keys.map((key) => runRefreshableQuery(key, signal))),
-        )
-      ).filter((query): query is RefreshedQuery => query !== null);
+      const results =
+        keys.length === 0
+          ? []
+          : await runWithDetachedLogContext(() =>
+              Promise.all(keys.map((key) => runRefreshableQuery(key, signal))),
+            );
+      const refreshed = results.filter(
+        (query): query is RefreshedQuery => query !== null,
+      );
       getLogger().addAttrs({
         singleFlightRequested: keys.length,
         singleFlightRefreshed: refreshed.length,

@@ -10,6 +10,7 @@ import { shoppingQueries } from "@/features/shopping/shopping.queries";
 import { homeQueries } from "@/features/home/home.queries";
 import { analyticsQueries } from "@/features/analytics/analytics.queries";
 import { integrationQueries } from "@/features/integrations/integration.queries";
+import { receiptScanningQueries } from "@/features/receipt-scanning/receipt-scanning.queries";
 import { yearInReviewQueries } from "@/features/year-in-review/year-in-review.queries";
 
 // Single-flight sends query keys to the server as their hash (JSON), so the
@@ -43,6 +44,9 @@ describe("resolveRefreshableQuery", () => {
     ["analytics preferences", analyticsQueries.getPreferencesOptions().queryKey],
     ["integration tokens", integrationQueries.getIntegrationTokensOptions().queryKey],
     ["year in review", yearInReviewQueries.getYearInReviewOptions(2026).queryKey],
+    ["scans", receiptScanningQueries.listScansOptions().queryKey],
+    ["scans page", receiptScanningQueries.listScansOptions("cursor-1").queryKey],
+    ["scan", receiptScanningQueries.getScanOptions("scan-1").queryKey],
   ];
 
   it.each(refreshable)("rebuilds the %s query from its key", (_name, queryKey) => {
@@ -57,6 +61,8 @@ describe("resolveRefreshableQuery", () => {
 
   it("ignores unknown keys", () => {
     expect(roundTrip(["unknown"])).toBeNull();
+    // Matching a scan calls the scanning service; it's never re-run.
+    expect(roundTrip(receiptScanningQueries.matchScanOptions("scan-1").queryKey)).toBeNull();
     expect(roundTrip([42])).toBeNull();
   });
 });
