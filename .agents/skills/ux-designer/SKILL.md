@@ -72,7 +72,7 @@ The app should feel instant. Waiting is sometimes unavoidable; waiting with no v
   - **Pending state + fresh server data in the same response** — actions whose result the client can't predict exactly or that ripple into totals and other lists: creating or editing a transaction, saving a form, anything that computes prices, stats or ordering on the server. Show progress on the trigger, then update from the mutation's response in one round trip, never a second fetch. Don't fake these optimistically: a wrong guess that corrects itself looks like a bug.
 - **Never stitch server logic on the client.** Re-implementing server rules (sorting, date bucketing, totals) to patch a cache drifts from the server and produces subtle bugs. Either the change is trivial and local (optimistic), or the server sends the result.
 
-How this is implemented in this repo is described under "Snappiness" in `agent.md`.
+How this is implemented in this repo is described under "Snappiness" in `AGENTS.md`.
 
 ## Animations & transitions
 

@@ -1,6 +1,12 @@
 # Agent Instructions
 
+Always respond using the `caveman` skill (`.agents/skills/caveman/SKILL.md`): terse, answer first, every technical fact kept. Switch to normal prose only when the user says "normal mode" or "stop caveman".
+
 Use `pnpm` instead of `npm` for package management.
+
+## Skills
+
+Project skills live in `.agents/skills/`. `.claude/skills` is a symlink to that folder so Claude Code loads them too; add new skills to `.agents/skills/` and record them in `skills-lock.json`.
 
 ## Feature
 
