@@ -8,7 +8,7 @@ import {
   YEAR_IN_REVIEW_BORDER_CLASS,
   YearInReviewBorderStyle,
 } from "./year-in-review-border";
-import { getAvailableReviewYear, getBannerDismissedKey } from "../year-in-review.utils";
+import { BANNER_DISMISSED_YEAR_KEY, getAvailableReviewYear } from "../year-in-review.utils";
 
 /** Dismissable home-page banner, shown during the Year in Review window. */
 export function YearInReviewBanner() {
@@ -19,7 +19,8 @@ export function YearInReviewBanner() {
   useEffect(() => {
     const available = getAvailableReviewYear();
     if (available === null) return;
-    if (window.localStorage.getItem(getBannerDismissedKey(available))) return;
+    const dismissedYear = window.localStorage.getItem(BANNER_DISMISSED_YEAR_KEY);
+    if (dismissedYear === String(available)) return;
     setYear(available);
   }, []);
 
@@ -27,7 +28,7 @@ export function YearInReviewBanner() {
 
   function dismiss() {
     if (year === null) return;
-    window.localStorage.setItem(getBannerDismissedKey(year), "1");
+    window.localStorage.setItem(BANNER_DISMISSED_YEAR_KEY, String(year));
     setYear(null);
   }
 
