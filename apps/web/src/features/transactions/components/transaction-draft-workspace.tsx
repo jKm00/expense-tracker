@@ -288,6 +288,42 @@ function entriesFromScan(result: ReceiptScanMatchResult): DraftEntry[] {
   }));
 }
 
+// Comparable form of the editable fields, used to detect unsaved edits.
+function draftSnapshot(draft: {
+  store: string;
+  description: string;
+  date: Date;
+  source: TransactionSource;
+  entries: DraftEntry[];
+}) {
+  return JSON.stringify({
+    store: draft.store,
+    description: draft.description,
+    date: toDateInputValue(draft.date),
+    source: draft.source,
+    entries: draft.entries.map((entry) => ({
+      id: entry.existingEntryId ?? null,
+      product: entry.product
+        ? { id: entry.product.id, name: entry.product.name }
+        : null,
+      quantity: entry.quantity,
+      price: entry.price,
+      type: entry.type,
+      tagIds: entry.tagIds,
+    })),
+  });
+}
+
+function transactionSnapshot(transaction: FullTransaction) {
+  return draftSnapshot({
+    store: transaction.store ?? "",
+    description: transaction.description ?? "",
+    date: new Date(transaction.date),
+    source: transaction.source,
+    entries: entriesFromTransaction(transaction),
+  });
+}
+
 function toSubmitEntry(entry: DraftEntry) {
   return {
     ...(entry.existingEntryId ? { id: entry.existingEntryId } : {}),
@@ -829,9 +865,16 @@ export function TransactionDraftWorkspace(props: Props) {
   const navigate = useNavigate();
   const online = useOnlineStatus();
   const inputRef = useRef<HTMLInputElement>(null);
+  // The saved state of an edited transaction. Part of the draft key, so the
+  // draft resets to the server's version after a save.
+  const editedTransaction = props.kind === "edit" ? props.transaction : null;
+  const savedSnapshot = useMemo(
+    () => (editedTransaction ? transactionSnapshot(editedTransaction) : null),
+    [editedTransaction],
+  );
   const draftKey =
     props.kind === "edit"
-      ? `edit:${props.transaction.id}`
+      ? `edit:${props.transaction.id}:${savedSnapshot}`
       : props.kind === "checkout"
         ? `checkout:${props.shoppingList.id}`
         : `new:${props.initialScanId ?? ""}`;
@@ -984,6 +1027,11 @@ export function TransactionDraftWorkspace(props: Props) {
       !parsePositiveNumber(entry.quantity) ||
       !parsePositiveNumber(entry.price),
   );
+  const hasChanges =
+    savedSnapshot === null ||
+    hasCompletedScanDraft ||
+    draftSnapshot({ store, description, date, source, entries }) !==
+      savedSnapshot;
   const isSubmitting =
     transactionMutation.isPending ||
     updateTransactionMutation.isPending ||
@@ -1417,7 +1465,7 @@ export function TransactionDraftWorkspace(props: Props) {
     props.kind === "new"
       ? "Create transaction"
       : props.kind === "edit"
-        ? "Update transaction"
+        ? "Save"
         : selectedCheckoutTransaction
           ? "Update linked transaction"
           : "Complete checkout";
@@ -1427,7 +1475,9 @@ export function TransactionDraftWorkspace(props: Props) {
       : props.kind === "edit"
         ? hasCompletedScanDraft
           ? `This will replace ${props.transaction.entries.length} current entries.`
-          : "This transaction will be updated."
+          : hasChanges
+            ? "You have unsaved changes."
+            : "No unsaved changes."
         : selectedCheckoutTransaction
           ? `Checkout will update ${formatTransactionOption(selectedCheckoutTransaction)}.`
           : "Checkout will create a new transaction.";
@@ -1439,6 +1489,120 @@ export function TransactionDraftWorkspace(props: Props) {
   const showItems = props.kind !== "checkout" || showCheckoutItems;
   const showCheckoutSummary =
     props.kind === "checkout" && checkoutStep === "summary";
+
+  const scanSection = (
+    <>
+      {showItems ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileImage className="size-4" /> Optional receipt scan
+            </CardTitle>
+            <CardDescription>
+              Upload a receipt to replace the current draft with scanned lines,
+              or keep entering items manually.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/jpeg,image/png,application/pdf"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void handleFile(file);
+                event.currentTarget.value = "";
+              }}
+            />
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <LoaderButton
+                type="button"
+                isLoading={
+                  uploadMutation.isPending ||
+                  Boolean(activeScanId && !scanResult)
+                }
+                disabled={
+                  !online ||
+                  uploadMutation.isPending ||
+                  Boolean(activeScanId && !scanResult) ||
+                  dailyLimitReached
+                }
+                onClick={() => {
+                  if (scanResult) {
+                    setDiscardAction("rescan");
+                    setDiscardDialogOpen(true);
+                    return;
+                  }
+                  inputRef.current?.click();
+                }}
+              >
+                {uploadMutation.isPending ||
+                Boolean(activeScanId && !scanResult) ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Upload className="size-3.5" />
+                )}
+                {dailyLimitReached
+                  ? "Limit reached"
+                  : scanResult
+                    ? "Scan another receipt"
+                    : "Upload receipt"}
+              </LoaderButton>
+              {scanResult ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={resetScanDraft}
+                >
+                  <RotateCcw className="size-3.5" /> Discard scan draft
+                </Button>
+              ) : null}
+              <ReceiptPreviewDialog scanId={activeScanId} />
+            </div>
+            <DailyUsageIndicator usage={usage} loading={usageQuery.isLoading} />
+            {!online ? (
+              <p className="text-sm text-muted-foreground">
+                Receipt scanning needs internet. You can use manual entry
+                instead.
+              </p>
+            ) : null}
+            {!scanResult && dailyLimitReached ? (
+              <p className="text-sm text-muted-foreground">
+                Your daily scan limit is reached. Existing scan drafts can still
+                be reviewed.
+              </p>
+            ) : null}
+            {!scanResult && !dailyLimitReached ? (
+              <p className="text-sm text-muted-foreground">
+                Upload a receipt, then review matched and unmatched entries
+                before saving.
+              </p>
+            ) : null}
+            {fileError ? (
+              <p className="text-sm text-destructive">{fileError}</p>
+            ) : null}
+            {scanResult?.receipt.warnings.length ? (
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
+                {scanResult.receipt.warnings.join(" ")}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {showScanProgress && showItems ? (
+        <ScanProgressState
+          status={
+            activeScan?.status === "processing"
+              ? "processing"
+              : "upload_pending"
+          }
+        />
+      ) : null}
+      {showPreparingReview && showItems ? <ScanPreparingReviewState /> : null}
+    </>
+  );
 
   if (props.kind === "checkout" && checkedShoppingItems.length === 0) {
     return (
@@ -1667,115 +1831,7 @@ export function TransactionDraftWorkspace(props: Props) {
         </div>
       ) : null}
 
-      {showItems ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <FileImage className="size-4" /> Optional receipt scan
-            </CardTitle>
-            <CardDescription>
-              Upload a receipt to replace the current draft with scanned lines,
-              or keep entering items manually.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/jpeg,image/png,application/pdf"
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void handleFile(file);
-                event.currentTarget.value = "";
-              }}
-            />
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <LoaderButton
-                type="button"
-                isLoading={
-                  uploadMutation.isPending ||
-                  Boolean(activeScanId && !scanResult)
-                }
-                disabled={
-                  !online ||
-                  uploadMutation.isPending ||
-                  Boolean(activeScanId && !scanResult) ||
-                  dailyLimitReached
-                }
-                onClick={() => {
-                  if (scanResult) {
-                    setDiscardAction("rescan");
-                    setDiscardDialogOpen(true);
-                    return;
-                  }
-                  inputRef.current?.click();
-                }}
-              >
-                {uploadMutation.isPending ||
-                Boolean(activeScanId && !scanResult) ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Upload className="size-3.5" />
-                )}
-                {dailyLimitReached
-                  ? "Limit reached"
-                  : scanResult
-                    ? "Scan another receipt"
-                    : "Upload receipt"}
-              </LoaderButton>
-              {scanResult ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={resetScanDraft}
-                >
-                  <RotateCcw className="size-3.5" /> Discard scan draft
-                </Button>
-              ) : null}
-              <ReceiptPreviewDialog scanId={activeScanId} />
-            </div>
-            <DailyUsageIndicator usage={usage} loading={usageQuery.isLoading} />
-            {!online ? (
-              <p className="text-sm text-muted-foreground">
-                Receipt scanning needs internet. You can use manual entry
-                instead.
-              </p>
-            ) : null}
-            {!scanResult && dailyLimitReached ? (
-              <p className="text-sm text-muted-foreground">
-                Your daily scan limit is reached. Existing scan drafts can still
-                be reviewed.
-              </p>
-            ) : null}
-            {!scanResult && !dailyLimitReached ? (
-              <p className="text-sm text-muted-foreground">
-                Upload a receipt, then review matched and unmatched entries
-                before saving.
-              </p>
-            ) : null}
-            {fileError ? (
-              <p className="text-sm text-destructive">{fileError}</p>
-            ) : null}
-            {scanResult?.receipt.warnings.length ? (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
-                {scanResult.receipt.warnings.join(" ")}
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {showScanProgress && showItems ? (
-        <ScanProgressState
-          status={
-            activeScan?.status === "processing"
-              ? "processing"
-              : "upload_pending"
-          }
-        />
-      ) : null}
-      {showPreparingReview && showItems ? <ScanPreparingReviewState /> : null}
+      {props.kind !== "edit" ? scanSection : null}
 
       {showDetails ? (
         <Card>
@@ -1990,14 +2046,26 @@ export function TransactionDraftWorkspace(props: Props) {
                   </span>
                 </p>
               </div>
-              <LoaderButton
-                type="button"
-                isLoading={isSubmitting}
-                disabled={isSubmitting || entries.length === 0}
-                onClick={submit}
-              >
-                {submitLabel}
-              </LoaderButton>
+              <div className="flex gap-2">
+                {props.kind === "edit" && hasChanges && !hasCompletedScanDraft ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isSubmitting}
+                    onClick={resetScanDraft}
+                  >
+                    <RotateCcw className="size-3.5" /> Discard changes
+                  </Button>
+                ) : null}
+                <LoaderButton
+                  type="button"
+                  isLoading={isSubmitting}
+                  disabled={isSubmitting || entries.length === 0 || !hasChanges}
+                  onClick={submit}
+                >
+                  {submitLabel}
+                </LoaderButton>
+              </div>
               {submitError ? (
                 <p className="w-full text-sm text-destructive sm:text-right">
                   {submitError}
@@ -2011,6 +2079,8 @@ export function TransactionDraftWorkspace(props: Props) {
           )}
         </Card>
       ) : null}
+
+      {props.kind === "edit" ? scanSection : null}
 
       {showCheckoutSummary ? (
         <Card>
