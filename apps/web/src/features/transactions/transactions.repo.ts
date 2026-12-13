@@ -121,13 +121,6 @@ async function saveEntryTagLink(entryId: string, tagId: string) {
   return await db.insert(entryTags).values({ entryId, tagId }).returning();
 }
 
-async function removeEntryTagLink(entryId: string, tagId: string) {
-  return await db
-    .delete(entryTags)
-    .where(and(eq(entryTags.entryId, entryId), eq(entryTags.tagId, tagId)))
-    .returning();
-}
-
 async function removeAllEntryTagLinks(entryId: string) {
   return await db.delete(entryTags).where(eq(entryTags.entryId, entryId)).returning();
 }
@@ -143,6 +136,5 @@ export const transactionRepo = {
   updateEntry,
   removeEntry,
   saveEntryTagLink,
-  removeEntryTagLink,
   removeAllEntryTagLinks,
 };

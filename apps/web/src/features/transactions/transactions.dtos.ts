@@ -63,11 +63,3 @@ export const updateTransactionSchema = z.object({
 export type UpdateTransactionDTO = z.infer<typeof updateTransactionSchema>;
 
 export type GetTransactionsDTO = z.infer<typeof getTransactionsSchema>;
-
-export const linkTagToEntrySchema = z.object({
-  transactionId: z.string(),
-  entryId: z.string(),
-  tagId: z.string(),
-});
-
-export type LinkTagToEntryDTO = z.infer<typeof linkTagToEntrySchema>;
