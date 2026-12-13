@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { shortcutController } from "./shortcuts.controller";
 import {
+  ApplyShortcutDTO,
   CreateShortcutDTO,
   DeleteShortcutDTO,
   ReorderShortcutsDTO,
@@ -57,7 +58,20 @@ function reorderShortcuts() {
   });
 }
 
+function applyShortcut() {
+  return useMutation({
+    mutationFn: async (data: ApplyShortcutDTO) => {
+      assertOnline();
+      return await shortcutController.applyShortcut({ data });
+    },
+    onError: () => {
+      toast.error("Failed to apply the shortcut. Please try again!");
+    },
+  });
+}
+
 export const shortcutMutations = {
+  applyShortcut,
   reorderShortcuts,
   createShortcut,
   updateShortcut,

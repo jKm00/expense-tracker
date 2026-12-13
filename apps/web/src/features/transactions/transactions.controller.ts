@@ -32,6 +32,14 @@ const getTransaction = createServerFn({ method: "GET" })
     return await transactionService.getTransaction(userId, transactionId);
   });
 
+const getTransactionsNeedingReview = createServerFn({ method: "GET" })
+  .middleware([authenticated])
+  .handler(async ({ context }) => {
+    return await transactionService.getTransactionsNeedingReview(
+      context.user.id,
+    );
+  });
+
 const getTransactionKpis = createServerFn({ method: "GET" })
   .middleware([authenticated])
   .validator(getTransactionsSchema)
@@ -85,6 +93,7 @@ const updateTransaction = createServerFn({ method: "POST" })
 
 export const transactionController = {
   getTransactions,
+  getTransactionsNeedingReview,
   getTransactionKpis,
   getTransaction,
   saveTransaction,

@@ -30,6 +30,13 @@ function getTransactionKpisOptions(year?: number, month?: number) {
   });
 }
 
+function getTransactionsNeedingReviewOptions() {
+  return queryOptions({
+    queryKey: [TRANSACTION_QUERY_KEY, "needs-review"],
+    queryFn: () => transactionController.getTransactionsNeedingReview(),
+  });
+}
+
 function getTransactionOptions(transactionId: string) {
   return queryOptions({
     queryKey: [TRANSACTION_QUERY_KEY, transactionId],
@@ -41,6 +48,7 @@ function getTransactionOptions(transactionId: string) {
 export const transactionQueries = {
   getTransactionsOptions,
   getTransactionKpisOptions,
+  getTransactionsNeedingReviewOptions,
   getTransactionOptions,
 };
 
@@ -52,6 +60,7 @@ export const transactionQueryResolver: Record<string, QueryResolver> = {
     if (a === "kpis") {
       return getTransactionKpisOptions(optionalNumber(b), optionalNumber(c));
     }
+    if (a === "needs-review") return getTransactionsNeedingReviewOptions();
     if (typeof a === "string") return getTransactionOptions(a);
     return getTransactionsOptions(optionalNumber(a), optionalNumber(b));
   },

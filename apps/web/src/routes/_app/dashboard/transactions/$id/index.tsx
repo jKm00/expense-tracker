@@ -13,6 +13,8 @@ import {
 } from "@/components/custom/page-header";
 import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
 import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { ApplyShortcutDialog } from "@/features/shortcuts/components/apply-shortcut.dialog";
+import { shortcutQueries } from "@/features/shortcuts/shortcuts.queries";
 import { productQueries } from "@/features/products/products.queries";
 import { DeleteTransactionDialog } from "@/features/transactions/components/delete-transaction.alert";
 import { TransactionDraftWorkspace } from "@/features/transactions/components/transaction-draft-workspace";
@@ -29,8 +31,11 @@ import {
   Package,
   Trash,
   TriangleAlert,
+  Zap,
 } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export const Route = createFileRoute("/_app/dashboard/transactions/$id/")({
@@ -41,6 +46,7 @@ export const Route = createFileRoute("/_app/dashboard/transactions/$id/")({
       ),
       context.queryClient.prefetchQuery(tagsQueries.getTagsOptions()),
       context.queryClient.prefetchQuery(productQueries.getProductsOptions()),
+      context.queryClient.prefetchQuery(shortcutQueries.getShortcutsOptions()),
     ]);
   },
   component: RouteComponent,
@@ -58,6 +64,9 @@ function RouteComponent() {
           View and edit the transaction
         </PageHeaderDescription>
         <PageHeaderActions>
+          <Suspense fallback={<Skeleton className="h-8 w-9 rounded-md" />}>
+            <ApplyShortcutAction />
+          </Suspense>
           <DeleteTransactionDialog transactionId={id}>
             <Trash className="size-4" />
             <span className="@max-lg:sr-only">Delete</span>
@@ -68,6 +77,33 @@ function RouteComponent() {
         <TransactionDetails />
       </Suspense>
     </div>
+  );
+}
+
+function ApplyShortcutAction() {
+  const { id } = Route.useParams();
+  const {
+    data: [error, transaction],
+  } = useSuspenseQuery(transactionQueries.getTransactionOptions(id));
+  const [open, setOpen] = useState(false);
+
+  // The details below already explain why the transaction could not load
+  if (error) return null;
+
+  return (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+        <Zap className="size-4" />
+        <span className="@max-lg:sr-only">Apply shortcut</span>
+      </Button>
+      {open ? (
+        <ApplyShortcutDialog
+          transaction={transaction}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -211,8 +247,8 @@ function TransactionDetails() {
           <TriangleAlert />
           <AlertTitle>Needs Review</AlertTitle>
           <AlertDescription>
-            This transaction was automatically created. Review and edit the items
-            below to confirm it.
+            This transaction was automatically created. Apply a shortcut, or
+            review and edit the items below to confirm it.
           </AlertDescription>
         </Alert>
       ) : null}

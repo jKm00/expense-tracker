@@ -9,6 +9,7 @@ import {
 vi.mock("./transactions.repo", () => ({
   transactionRepo: {
     getAll: vi.fn(),
+    getNeedingReview: vi.fn(),
     getKpis: vi.fn(),
     getOne: vi.fn(),
     save: vi.fn(),
@@ -61,6 +62,29 @@ function makeFullTransaction(overrides: Record<string, unknown> = {}) {
 }
 
 describe("transactionService", () => {
+  describe("getTransactionsNeedingReview", () => {
+    it("returns the user's transactions that need review", async () => {
+      const txs = [makeTransaction({ needsReview: true })];
+      mockTransactionRepo.getNeedingReview.mockResolvedValue(txs as any);
+
+      const [error, data] =
+        await transactionService.getTransactionsNeedingReview("user-1");
+
+      expect(error).toBeNull();
+      expect(data).toEqual(txs);
+      expect(mockTransactionRepo.getNeedingReview).toHaveBeenCalledWith("user-1");
+    });
+
+    it("returns TRANSACTION_DB_ERROR when the repo throws", async () => {
+      mockTransactionRepo.getNeedingReview.mockRejectedValue(new Error("boom"));
+
+      const [error] =
+        await transactionService.getTransactionsNeedingReview("user-1");
+
+      expect(error?.reason).toBe("TRANSACTION_DB_ERROR");
+    });
+  });
+
   describe("getTransactions", () => {
     it("returns ok with transactions array on success", async () => {
       const txs = [makeTransaction(), makeTransaction({ id: "tx-2" })];

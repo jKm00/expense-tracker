@@ -67,6 +67,22 @@ async function getTransactionsBetween(userId: string, start: Date, end: Date) {
   }
 }
 
+async function getTransactionsNeedingReview(userId: string) {
+  const logger = getLogger();
+  logger.addAttrs({ transactionAction: "getTransactionsNeedingReview" });
+
+  try {
+    const transactions = await transactionRepo.getNeedingReview(userId);
+    logger.addAttrs({ transactionCount: transactions.length });
+    return ok(transactions);
+  } catch (error) {
+    return err({
+      reason: "TRANSACTION_DB_ERROR",
+      message: `Failed to fetch transactions needing review for user ${userId}`,
+    });
+  }
+}
+
 async function getTransactionKpis(
   userId: string,
   input: GetTransactionsDTO,
@@ -542,6 +558,7 @@ export const transactionService = {
   getTransactions,
   getTransactionsForYear,
   getTransactionsBetween,
+  getTransactionsNeedingReview,
   getTransactionKpis,
   getTransaction,
   saveTransaction,

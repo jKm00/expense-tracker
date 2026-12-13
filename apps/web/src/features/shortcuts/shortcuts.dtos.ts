@@ -36,3 +36,13 @@ export const deleteShortcutSchema = z.object({
   shortcutId: z.string(),
 });
 export type DeleteShortcutDTO = z.infer<typeof deleteShortcutSchema>;
+
+export const applyShortcutSchema = z.object({
+  shortcutId: z.string(),
+  transactionId: z.string(),
+  productId: z.string(),
+  // Only used when the shortcut has no price and the transaction is not an
+  // integration import
+  price: positiveNumberValidator.optional(),
+});
+export type ApplyShortcutDTO = z.input<typeof applyShortcutSchema>;

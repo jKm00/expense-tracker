@@ -10,6 +10,7 @@ import {
   FinancialOverviewSkeleton,
 } from "@/features/analytics/components/financial-overview";
 import { CustomizeHomeDialog } from "@/features/home/components/customize-home.dialog";
+import { NeedsReview } from "@/features/home/components/needs-review";
 import { ShortcutsWidget } from "@/features/home/components/shortcuts-widget";
 import { homeQueries } from "@/features/home/home.queries";
 import { shortcutQueries } from "@/features/shortcuts/shortcuts.queries";
@@ -29,6 +30,9 @@ export const Route = createFileRoute("/_app/dashboard/")({
       context.queryClient.prefetchQuery(productQueries.getProductsOptions()),
       context.queryClient.prefetchQuery(shortcutQueries.getShortcutsOptions()),
       context.queryClient.prefetchQuery(homeQueries.getHomeWidgetsOptions()),
+      context.queryClient.prefetchQuery(
+        transactionQueries.getTransactionsNeedingReviewOptions(),
+      ),
       context.queryClient.prefetchQuery(
         transactionQueries.getTransactionsOptions(
           now.getFullYear(),
@@ -59,6 +63,10 @@ function RouteComponent() {
       </PageHeader>
 
       <YearInReviewBanner />
+
+      <Suspense fallback={null}>
+        <NeedsReview />
+      </Suspense>
 
       <Suspense fallback={<FinancialOverviewSkeleton />}>
         <FinancialOverviewSection />
