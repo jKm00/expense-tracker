@@ -75,10 +75,16 @@ function optimisticallyUpdateProductTags(
   );
 }
 
+// Tag toggles run one at a time, in click order, so a quick link + unlink
+// reaches the server in the order the user clicked. Their optimistic updates
+// still apply immediately.
+const PRODUCT_TAG_MUTATION_SCOPE = { id: "product-tags" };
+
 function linkTagToProduct() {
   const qc = useQueryClient();
 
   return useMutation({
+    scope: PRODUCT_TAG_MUTATION_SCOPE,
     mutationFn: async ({ productId, tag }: ToggleProductTagInput) => {
       assertOnline();
       return await productController.linkTagToProduct({
@@ -109,6 +115,7 @@ function unlinkTagFromProduct() {
   const qc = useQueryClient();
 
   return useMutation({
+    scope: PRODUCT_TAG_MUTATION_SCOPE,
     mutationFn: async ({ productId, tag }: ToggleProductTagInput) => {
       assertOnline();
       return await productController.unlinkTagFromProduct({

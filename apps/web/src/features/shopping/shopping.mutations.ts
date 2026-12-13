@@ -276,8 +276,13 @@ function completeShopping() {
 
       // Prime the detail page we navigate to next. Transactions and products
       // are refreshed by the single-flight middleware. The shopping list is
-      // left alone so it doesn't flash an empty state before navigation.
+      // only marked stale, not refetched, so it doesn't flash an empty state
+      // before navigation; it refetches when it's opened again.
       qc.setQueryData([TRANSACTION_QUERY_KEY, transaction.id], result);
+      void qc.invalidateQueries({
+        queryKey: [SHOPPING_QUERY_KEY],
+        refetchType: "none",
+      });
     },
     onError: () => {
       toast.error("Something unexpected happened trying to complete shopping. Please try again!");

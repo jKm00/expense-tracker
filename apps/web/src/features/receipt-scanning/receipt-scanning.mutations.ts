@@ -1,5 +1,5 @@
 import { assertOnline } from "@/lib/offline-guard";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   CompleteReceiptCheckoutScanDTO,
@@ -8,11 +8,8 @@ import {
   CreateScanUploadDTO,
 } from "./receipt-scanning.dtos";
 import { receiptScanningController } from "./receipt-scanning.controller";
-import { RECEIPT_SCANNING_QUERY_KEY } from "./receipt-scanning.queries";
 
 function createScanUpload() {
-  const qc = useQueryClient();
-
   return useMutation({
     mutationFn: async (data: CreateScanUploadDTO) => {
       assertOnline();
@@ -21,20 +18,15 @@ function createScanUpload() {
     onError: () => {
       toast.error("Something unexpected happened while starting the scan. Please try again!");
     },
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: [RECEIPT_SCANNING_QUERY_KEY, "list"] });
-    },
   });
 }
 
 function deleteScan() {
-  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (scanId: string) => {
       assertOnline();
       return await receiptScanningController.deleteScan({ data: { scanId } });
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: [RECEIPT_SCANNING_QUERY_KEY] }),
   });
 }
 

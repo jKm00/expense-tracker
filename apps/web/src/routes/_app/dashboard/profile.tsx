@@ -11,7 +11,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { LoaderButton } from "@/components/custom/loader.button";
+import { appShellQueries } from "@/features/app-shell/app-shell.queries";
 import {
   PageHeader,
   PageHeaderTitle,
@@ -19,6 +20,8 @@ import {
   PageHeaderActions,
 } from "@/components/custom/page-header";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { LogOutIcon, Palette } from "lucide-react";
 
 export const Route = createFileRoute("/_app/dashboard/profile")({
@@ -28,6 +31,8 @@ export const Route = createFileRoute("/_app/dashboard/profile")({
 function RouteComponent() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   function getInitials(name: string): string {
     return name
@@ -39,13 +44,20 @@ function RouteComponent() {
   }
 
   async function handleSignOut() {
-    await authClient.signOut({
-      fetchOptions: {
-        onSuccess: () => {
-          navigate({ to: "/" });
-        },
-      },
-    });
+    setIsSigningOut(true);
+    const { error } = await authClient.signOut();
+    if (error) {
+      setIsSigningOut(false);
+      return;
+    }
+    // The layout reads the session from the query cache, so forget it before
+    // leaving: any later navigation into the app then asks the server and
+    // redirects to login (also when the installed app redirects "/" to the
+    // dashboard). The rest of the user's cached data is dropped once the app
+    // pages are gone, so they don't refetch without a session.
+    queryClient.setQueryData(appShellQueries.getAppShellOptions().queryKey, null);
+    await navigate({ to: "/" });
+    queryClient.clear();
   }
 
   return (
@@ -56,10 +68,15 @@ function RouteComponent() {
           Manage your account settings
         </PageHeaderDescription>
         <PageHeaderActions>
-          <Button variant="outline" onClick={handleSignOut} size="sm">
+          <LoaderButton
+            variant="outline"
+            onClick={handleSignOut}
+            size="sm"
+            isLoading={isSigningOut}
+          >
             <LogOutIcon className="size-4" />
             <span className="sr-only sm:not-sr-only">Sign Out</span>
-          </Button>
+          </LoaderButton>
         </PageHeaderActions>
       </PageHeader>
 

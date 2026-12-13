@@ -1,9 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ANALYTICS_PREFERENCES_QUERY_KEY } from "@/features/analytics/analytics.queries";
-import { PRODUCT_QUERY_KEY } from "@/features/products/products.queries";
-import { RECURRING_QUERY_KEY } from "@/features/recurring/recurring.queries";
-import { TAG_QUERY_KEY } from "@/features/tags/tags.queries";
-import { TRANSACTION_QUERY_KEY } from "@/features/transactions/transactions.queries";
+import { useMutation } from "@tanstack/react-query";
 import { assertOnline } from "@/lib/offline-guard";
 import { toast } from "sonner";
 import { dataPortabilityController } from "./data-portability.controller";
@@ -78,8 +73,6 @@ function usePreviewImport() {
 }
 
 function useApplyImport() {
-  const qc = useQueryClient();
-
   return useMutation({
     mutationFn: async (payload: DataPortabilityExport) => {
       assertOnline();
@@ -95,11 +88,6 @@ function useApplyImport() {
         return;
       }
 
-      qc.invalidateQueries({ queryKey: [TRANSACTION_QUERY_KEY] });
-      qc.invalidateQueries({ queryKey: [PRODUCT_QUERY_KEY] });
-      qc.invalidateQueries({ queryKey: [TAG_QUERY_KEY] });
-      qc.invalidateQueries({ queryKey: [RECURRING_QUERY_KEY] });
-      qc.invalidateQueries({ queryKey: [ANALYTICS_PREFERENCES_QUERY_KEY] });
       toast.success("Import complete");
     },
     onError: () => {
