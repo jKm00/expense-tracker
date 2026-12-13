@@ -16,6 +16,7 @@ import { productQueries } from "@/features/products/products.queries";
 import { transactionQueries } from "@/features/transactions/transactions.queries";
 import { SimpleTransactionForm } from "@/features/transactions/components/simple-transaction.form";
 import { useAuth } from "@/features/auth/auth.provider";
+import { YearInReviewBanner } from "@/features/year-in-review/components/year-in-review-banner";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
@@ -55,6 +56,8 @@ function RouteComponent() {
           </Suspense>
         </PageHeaderActions>
       </PageHeader>
+
+      <YearInReviewBanner />
 
       <Suspense fallback={<FinancialOverviewSkeleton />}>
         <FinancialOverviewSection />

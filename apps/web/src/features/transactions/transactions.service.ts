@@ -32,6 +32,24 @@ async function getTransactions(userId: string, year?: number, month?: number) {
   }
 }
 
+async function getTransactionsForYear(userId: string, year: number) {
+  const logger = getLogger();
+  logger.addAttrs({ transactionAction: "getTransactionsForYear", year });
+
+  try {
+    const start = new Date(year, 0, 1);
+    const end = dayjs(start).endOf("year").toDate();
+    const transactions = await transactionRepo.getAll(userId, start, end);
+    logger.addAttrs({ transactionCount: transactions.length });
+    return ok(transactions);
+  } catch (error) {
+    return err({
+      reason: "TRANSACTION_DB_ERROR",
+      message: `Failed to fetch transactions for user ${userId} in ${year}`,
+    });
+  }
+}
+
 async function getTransactionKpis(
   userId: string,
   input: GetTransactionsDTO,
@@ -612,6 +630,7 @@ async function resolveProduct(
 
 export const transactionService = {
   getTransactions,
+  getTransactionsForYear,
   getTransactionKpis,
   getTransaction,
   saveTransaction,

@@ -1,6 +1,7 @@
 import { useAuth } from "@/features/auth/auth.provider";
 import { authClient } from "@/features/auth/auth-client";
 import { ThemePicker } from "@/features/themes";
+import { YearInReviewCard } from "@/features/year-in-review/components/year-in-review-card";
 import { DataPortabilityCard } from "@/features/data-portability/data-portability.card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -83,6 +84,8 @@ function RouteComponent() {
           </div>
         </CardContent>
       </Card>
+
+      <YearInReviewCard />
 
       {/* Preferences */}
       <Card>
