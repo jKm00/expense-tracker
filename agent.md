@@ -38,3 +38,11 @@ When implementing things that affects the database table, NEVER write manual mig
 
 - Re-use logic if its already implemented (might be implemented in another feature)
 - When feature A uses feature B, the service from feature A should only talk to the service of feature B, NEVER directly to the repo of feature B. Service of feature A is the only file/class that should talk directly to repo of feature A.
+
+## Pull requests
+
+PRs are merged with GitHub's "Rebase and merge", so every PR must be rebaseable onto `main`:
+
+- Keep the branch history linear: update it with `git rebase origin/main`, never by merging `main` into the branch.
+- Before opening a PR (and whenever `main` moves), rebase onto the latest `origin/main`, resolve conflicts in each commit, and push with `git push --force-with-lease`.
+- `apps/web/src/routeTree.gen.ts` is generated: on a conflict, take `main`'s version and regenerate it (e.g. `vite build` or the dev server) instead of hand-merging.
