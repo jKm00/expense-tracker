@@ -37,12 +37,19 @@ const MAX_REFRESHED_QUERIES = 12;
 // Keys travel as JSON (the query hash), data as whatever the query returns.
 type RefreshedQuery = { queryHash: string; data: unknown };
 
-// The browser's query client. Set once on the client in getRouter; on the
-// server each request has its own client, so this stays null there.
+// The browser's query client, set once in getRouter. This module is shared by
+// every request on the server, so it must never hold a server-side client:
+// that would let one user's queries be read while handling another user's
+// mutation. registerSingleFlightQueryClient refuses to run on the server.
 let browserQueryClient: QueryClient | null = null;
 
 export function registerSingleFlightQueryClient(queryClient: QueryClient) {
+  if (typeof window === "undefined") return;
   browserQueryClient = queryClient;
+}
+
+export function getRegisteredSingleFlightQueryClient() {
+  return browserQueryClient;
 }
 
 function isInfiniteQuery(query: Query) {
