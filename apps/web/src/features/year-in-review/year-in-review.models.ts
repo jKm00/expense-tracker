@@ -1,5 +1,6 @@
 /** The minimal transaction shape the year-in-review aggregation needs. */
 export type YearInReviewTransaction = {
+  id: string;
   date: Date;
   store: string | null;
   description: string | null;
@@ -70,4 +71,26 @@ export type YearDetails = {
   products: YearDetailsItem[];
   tags: YearDetailsItem[];
   stores: YearDetailsItem[];
+};
+
+export type YearDetailsKind = "products" | "tags" | "stores";
+
+/** One counted entry of a transaction. */
+export type YearItemPurchaseLine = {
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+};
+
+/** A transaction holding a year-overview item, with the entries counted for it. */
+export type YearItemPurchase = {
+  transactionId: string;
+  /** YYYY-MM-DD */
+  date: string;
+  store: string | null;
+  description: string | null;
+  /** Sum of `items`: what the transaction added to the item's month. */
+  amount: number;
+  items: YearItemPurchaseLine[];
 };

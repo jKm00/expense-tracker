@@ -9,6 +9,7 @@ import {
 vi.mock("../transactions/transactions.service", () => ({
   transactionService: {
     getTransactionsForYear: vi.fn(),
+    getTransactionsBetween: vi.fn(),
   },
 }));
 
@@ -322,6 +323,178 @@ describe("yearInReviewService", () => {
         expect.objectContaining({ id: null, name: "Unknown product", amount: 10 }),
       ]);
       expect(details.review.totalExpenses).toBe(10);
+    });
+  });
+
+  describe("getYearItemPurchases", () => {
+    const query = { year: 2025, kind: "products" as const, itemKey: "Milk", month: 2 };
+
+    it("returns an error for a future year", async () => {
+      const [error, data] = await yearInReviewService.getYearItemPurchases(
+        "user-1",
+        { ...query, year: 2026 },
+        END_OF_2025,
+      );
+
+      expect(data).toBeNull();
+      expect(error?.reason).toBe("YEAR_ITEM_PURCHASES_FUTURE_YEAR");
+      expect(mockTransactionService.getTransactionsBetween).not.toHaveBeenCalled();
+    });
+
+    it("returns an error when transactions cannot be fetched", async () => {
+      mockTransactionService.getTransactionsBetween.mockResolvedValue([
+        { reason: "TRANSACTION_DB_ERROR", message: "boom" },
+        null,
+      ] as any);
+
+      const [error, data] = await yearInReviewService.getYearItemPurchases(
+        "user-1",
+        query,
+        END_OF_2025,
+      );
+
+      expect(data).toBeNull();
+      expect(error?.reason).toBe("YEAR_ITEM_PURCHASES_DB_ERROR");
+    });
+
+    it("fetches only the requested month", async () => {
+      mockTransactionService.getTransactionsBetween.mockResolvedValue([
+        null,
+        [tx("2025-03-04", "Shop", [{ name: "Milk", price: 20, quantity: 2 }])],
+      ] as any);
+
+      const [error, data] = await yearInReviewService.getYearItemPurchases(
+        "user-1",
+        query,
+        END_OF_2025,
+      );
+
+      expect(error).toBeNull();
+      expect(data).toHaveLength(1);
+      const [, start, end] = mockTransactionService.getTransactionsBetween.mock.calls[0];
+      expect(start).toEqual(new Date(2025, 2, 1));
+      expect(end.getMonth()).toBe(2);
+      expect(end.getDate()).toBe(31);
+    });
+  });
+
+  describe("buildYearItemPurchases", () => {
+    const transactions = [
+      tx("2025-03-20", "Rema", [
+        { name: "Milk", price: 20, quantity: 2, tags: ["dairy"] },
+        { name: "Bread", price: 35 },
+        { name: "Cheese", price: 60, tags: ["dairy"] },
+        { name: "Refund", price: 50, type: "income" },
+      ]),
+      tx("2025-03-02", " Kiwi ", [{ name: "Milk", price: 18, tags: ["dairy"] }]),
+      tx("2025-04-01", "Rema", [{ name: "Milk", price: 99 }]),
+    ];
+
+    it("lists the transactions with a product in the month, oldest first", () => {
+      const purchases = yearInReviewService.buildYearItemPurchases(
+        transactions,
+        "products",
+        "Milk",
+        2025,
+        2,
+      );
+
+      expect(purchases).toEqual([
+        {
+          transactionId: "2025-03-02- Kiwi ",
+          date: "2025-03-02",
+          store: "Kiwi",
+          description: null,
+          amount: 18,
+          items: [{ name: "Milk", quantity: 1, unitPrice: 18, amount: 18 }],
+        },
+        {
+          transactionId: "2025-03-20-Rema",
+          date: "2025-03-20",
+          store: "Rema",
+          description: null,
+          amount: 40,
+          items: [{ name: "Milk", quantity: 2, unitPrice: 20, amount: 40 }],
+        },
+      ]);
+    });
+
+    it("groups a tag's entries by transaction", () => {
+      const purchases = yearInReviewService.buildYearItemPurchases(
+        transactions,
+        "tags",
+        "dairy",
+        2025,
+        2,
+      );
+
+      expect(
+        purchases.map((p) => [p.date, p.amount, p.items.map((item) => item.name)]),
+      ).toEqual([
+        ["2025-03-02", 18, ["Milk"]],
+        ["2025-03-20", 100, ["Milk", "Cheese"]],
+      ]);
+    });
+
+    it("falls back to the product's tags when the entry has none", () => {
+      const purchases = yearInReviewService.buildYearItemPurchases(
+        [
+          makeTransaction({
+            id: "t1",
+            date: new Date("2025-03-05T12:00:00"),
+            entries: [
+              makeEntry({
+                price: "10",
+                quantity: 1,
+                type: "expense",
+                tags: [],
+                products: makeProduct({ id: "p1", name: "Cheese", tags: [makeTag({ id: "dairy" })] }),
+              }),
+            ],
+          }) as any,
+        ],
+        "tags",
+        "dairy",
+        2025,
+        2,
+      );
+
+      expect(purchases.flatMap((p) => p.items.map((item) => item.name))).toEqual(["Cheese"]);
+    });
+
+    it("lists a store's visits with every expense in them", () => {
+      const purchases = yearInReviewService.buildYearItemPurchases(
+        transactions,
+        "stores",
+        "name:Rema",
+        2025,
+        2,
+      );
+
+      expect(purchases).toHaveLength(1);
+      expect(purchases[0].transactionId).toBe("2025-03-20-Rema");
+      expect(purchases[0].amount).toBe(135);
+      expect(purchases[0].items.map((item) => item.name)).toEqual(["Milk", "Bread", "Cheese"]);
+    });
+
+    it("matches unknown products by the overview's key", () => {
+      const purchases = yearInReviewService.buildYearItemPurchases(
+        [
+          makeTransaction({
+            id: "t1",
+            date: new Date("2025-03-05T12:00:00"),
+            entries: [makeEntry({ price: "10", quantity: 1, type: "expense", products: null, tags: [] })],
+          }) as any,
+        ],
+        "products",
+        "name:Unknown product",
+        2025,
+        2,
+      );
+
+      expect(purchases.flatMap((p) => p.items.map((item) => item.name))).toEqual([
+        "Unknown product",
+      ]);
     });
   });
 });
