@@ -1,3 +1,4 @@
+import type { QueryResolver } from "@/lib/tanstack-query/query-resolvers";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { tagsController } from "./tags.controller";
 
@@ -54,4 +55,13 @@ export const tagsQueries = {
   getTagListOptions,
   getTagKpisOptions,
   getTagOptions,
+};
+
+export const tagQueryResolver: Record<string, QueryResolver> = {
+  [TAG_QUERY_KEY]: ([, a]) => {
+    if (a === undefined) return getTagsOptions();
+    if (a === "kpis") return getTagKpisOptions();
+    if (typeof a !== "string" || a === "list") return undefined;
+    return getTagOptions(a);
+  },
 };

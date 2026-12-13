@@ -1,3 +1,6 @@
+import { singleFlight } from "@/lib/tanstack-query/single-flight";
+import { HOME_QUERY_KEY } from "@/features/home/home.queries";
+import { SHORTCUT_QUERY_KEY } from "@/features/shortcuts/shortcuts.queries";
 import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "../auth/auth.utils";
 import { homeService } from "./home.service";
@@ -10,7 +13,7 @@ const getHomeWidgets = createServerFn({ method: "GET" })
   });
 
 const saveHomeConfig = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [HOME_QUERY_KEY, SHORTCUT_QUERY_KEY])])
   .validator(saveHomeConfigSchema)
   .handler(async ({ context, data }) => {
     return await homeService.saveHomeConfig(context.user.id, data);

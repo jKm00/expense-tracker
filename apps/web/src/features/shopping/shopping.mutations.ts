@@ -10,7 +10,6 @@ import {
 } from "./shopping.dtos";
 import { ShoppingListWithItems } from "./shopping.models";
 import { SHOPPING_QUERY_KEY } from "./shopping.queries";
-import { PRODUCT_QUERY_KEY } from "../products/products.queries";
 import { TRANSACTION_QUERY_KEY } from "../transactions/transactions.queries";
 
 type ShoppingQueryData = Awaited<ReturnType<typeof shoppingController.getShoppingList>>;
@@ -113,11 +112,7 @@ function addShoppingItem() {
       if (error) {
         restoreShoppingListSnapshot(qc, context?.previousShoppingList);
         toast.error(error.message ?? "Something unexpected happened trying to add the item. Please try again!");
-        return;
       }
-
-      qc.invalidateQueries({ queryKey: [SHOPPING_QUERY_KEY] });
-      qc.invalidateQueries({ queryKey: [PRODUCT_QUERY_KEY] });
     },
     onError: (_error, _variables, context) => {
       restoreShoppingListSnapshot(qc, context?.previousShoppingList);
@@ -152,10 +147,7 @@ function toggleShoppingItem() {
       if (error) {
         restoreShoppingListSnapshot(qc, context?.previousShoppingList);
         toast.error(error.message ?? "Something unexpected happened trying to update the item. Please try again!");
-        return;
       }
-
-      qc.invalidateQueries({ queryKey: [SHOPPING_QUERY_KEY] });
     },
     onError: (_error, _variables, context) => {
       restoreShoppingListSnapshot(qc, context?.previousShoppingList);
@@ -188,10 +180,7 @@ function removeShoppingItem() {
       if (error) {
         restoreShoppingListSnapshot(qc, context?.previousShoppingList);
         toast.error(error.message ?? "Something unexpected happened trying to remove the item. Please try again!");
-        return;
       }
-
-      qc.invalidateQueries({ queryKey: [SHOPPING_QUERY_KEY] });
     },
     onError: (_error, _variables, context) => {
       restoreShoppingListSnapshot(qc, context?.previousShoppingList);
@@ -224,10 +213,7 @@ function clearCompletedShoppingItems() {
       if (error) {
         restoreShoppingListSnapshot(qc, context?.previousShoppingList);
         toast.error(error.message ?? "Something unexpected happened trying to clear completed items. Please try again!");
-        return;
       }
-
-      qc.invalidateQueries({ queryKey: [SHOPPING_QUERY_KEY] });
     },
     onError: (_error, _variables, context) => {
       restoreShoppingListSnapshot(qc, context?.previousShoppingList);
@@ -260,10 +246,7 @@ function clearShoppingList() {
       if (error) {
         restoreShoppingListSnapshot(qc, context?.previousShoppingList);
         toast.error(error.message ?? "Something unexpected happened trying to clear the list. Please try again!");
-        return;
       }
-
-      qc.invalidateQueries({ queryKey: [SHOPPING_QUERY_KEY] });
     },
     onError: (_error, _variables, context) => {
       restoreShoppingListSnapshot(qc, context?.previousShoppingList);
@@ -291,15 +274,12 @@ function completeShopping() {
         return;
       }
 
+      // Prime the detail page we navigate to next. Transactions and products
+      // are refreshed by the single-flight middleware. The shopping list is
+      // left alone so it doesn't flash an empty state before navigation.
       qc.setQueryData([TRANSACTION_QUERY_KEY, transaction.id], result);
-
-      // Invalidate transactions and products. Skip invalidating shopping list
-      // to avoid it refetching and showing empty state before navigation.
-      qc.invalidateQueries({ queryKey: [TRANSACTION_QUERY_KEY] });
-      qc.invalidateQueries({ queryKey: [PRODUCT_QUERY_KEY] });
     },
-    onError: (_error, _variables, context) => {
-      restoreShoppingListSnapshot(qc, context?.previousShoppingList);
+    onError: () => {
       toast.error("Something unexpected happened trying to complete shopping. Please try again!");
     },
   });

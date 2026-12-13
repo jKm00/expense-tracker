@@ -1,3 +1,4 @@
+import type { QueryResolver } from "@/lib/tanstack-query/query-resolvers";
 import { queryOptions } from "@tanstack/react-query";
 import { shortcutController } from "./shortcuts.controller";
 
@@ -20,4 +21,11 @@ function getShortcutOptions(shortcutId: string) {
 export const shortcutQueries = {
   getShortcutsOptions,
   getShortcutOptions,
+};
+
+export const shortcutQueryResolver: Record<string, QueryResolver> = {
+  [SHORTCUT_QUERY_KEY]: ([, id]) => {
+    if (id === undefined) return getShortcutsOptions();
+    return typeof id === "string" ? getShortcutOptions(id) : undefined;
+  },
 };

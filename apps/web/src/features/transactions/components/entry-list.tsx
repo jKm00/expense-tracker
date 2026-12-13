@@ -17,7 +17,6 @@ import { formatAmount } from "@/utils/format";
 import { Tag } from "@/features/tags/tags.models";
 import { TagBadge } from "@/features/tags/components/tag";
 import { transactionMutations } from "../transactions.mutations";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -173,40 +172,13 @@ function EntryTagsDialog({
     });
   }, [search, selectedTagIds, tags]);
 
-  const disabled = linkTagMutation.isPending || unlinkTagMutation.isPending;
-
+  // Optimistic: the tag moves immediately, errors roll back with a toast.
   function handleLinkTag(tag: Tag) {
-    linkTagMutation.mutate(
-      {
-        transactionId,
-        entryId: entry.id,
-        tagId: tag.id,
-      },
-      {
-        onSuccess: ([error]) => {
-          if (error) {
-            toast.error(error.message);
-          }
-        },
-      },
-    );
+    linkTagMutation.mutate({ transactionId, entryId: entry.id, tag });
   }
 
   function handleUnlinkTag(tag: Tag) {
-    unlinkTagMutation.mutate(
-      {
-        transactionId,
-        entryId: entry.id,
-        tagId: tag.id,
-      },
-      {
-        onSuccess: ([error]) => {
-          if (error) {
-            toast.error(error.message);
-          }
-        },
-      },
-    );
+    unlinkTagMutation.mutate({ transactionId, entryId: entry.id, tag });
   }
 
   return (
@@ -245,12 +217,8 @@ function EntryTagsDialog({
                     key={tag.id}
                     tag={tag}
                     aria-label={`Remove ${tag.name} from this item`}
-                    onClick={() => {
-                      if (!disabled) {
-                        handleUnlinkTag(tag);
-                      }
-                    }}
-                    className={disabled ? "cursor-pointer opacity-50 pointer-events-none" : "cursor-pointer"}
+                    onClick={() => handleUnlinkTag(tag)}
+                    className="cursor-pointer"
                   >
                     <TagIcon className="size-3" />
                     {tag.name}
@@ -299,12 +267,8 @@ function EntryTagsDialog({
                     key={tag.id}
                     tag={tag}
                     aria-label={`Add ${tag.name} to this item`}
-                    onClick={() => {
-                      if (!disabled) {
-                        handleLinkTag(tag);
-                      }
-                    }}
-                    className={disabled ? "cursor-pointer opacity-50 pointer-events-none" : "cursor-pointer"}
+                    onClick={() => handleLinkTag(tag)}
+                    className="cursor-pointer"
                   >
                     <TagIcon className="size-3" />
                     {tag.name}

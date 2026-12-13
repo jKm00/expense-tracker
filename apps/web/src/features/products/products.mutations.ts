@@ -1,30 +1,28 @@
 import { assertOnline } from "@/lib/offline-guard";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { optimisticallyUpdate } from "@/lib/tanstack-query/optimistic";
+import { Tag } from "../tags/tags.models";
+import { productQueries } from "./products.queries";
 import {
   AddProductAliasDTO,
   AddProductDTO,
   DeleteProductAliasDTO,
   DeleteProductDTO,
-  LinkTagDTO,
   UpdateProductAliasDTO,
   UpdateProductDTO,
 } from "./products.dtos";
 import { productController } from "./products.controller";
-import { PRODUCT_QUERY_KEY } from "./products.queries";
 import { toast } from "sonner";
 
 function createProduct() {
-  const qc = useQueryClient();
-
   return useMutation({
     mutationFn: async (data: AddProductDTO) => {
       assertOnline();
       return await productController.addProduct({ data });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: [PRODUCT_QUERY_KEY],
-      });
     },
     onError: () => {
       toast.error(
@@ -35,17 +33,10 @@ function createProduct() {
 }
 
 function updateProduct() {
-  const qc = useQueryClient();
-
   return useMutation({
     mutationFn: async (data: UpdateProductDTO) => {
       assertOnline();
       return await productController.updateProduct({ data });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: [PRODUCT_QUERY_KEY],
-      });
     },
     onError: () => {
       toast.error(
@@ -55,39 +46,11 @@ function updateProduct() {
   });
 }
 
-function linkTagToProduct() {
-  const qc = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (data: LinkTagDTO) => {
-      assertOnline();
-      return await productController.linkTagToProduct({ data });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: [PRODUCT_QUERY_KEY],
-      });
-    },
-    onError: () => {
-      toast.error(
-        "Something unexpected happened trying to link tag to product. Please try again!",
-      );
-    },
-  });
-}
-
 function deleteProduct() {
-  const qc = useQueryClient();
-
   return useMutation({
     mutationFn: async (data: DeleteProductDTO) => {
       assertOnline();
       return await productController.deleteProduct({ data });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: [PRODUCT_QUERY_KEY],
-      });
     },
     onError: () => {
       toast.error(
@@ -97,20 +60,74 @@ function deleteProduct() {
   });
 }
 
+type ToggleProductTagInput = { productId: string; tag: Tag };
+
+// Tag toggles update the product page optimistically so they feel instant.
+function optimisticallyUpdateProductTags(
+  qc: QueryClient,
+  productId: string,
+  update: (tags: Tag[]) => Tag[],
+) {
+  return optimisticallyUpdate(
+    qc,
+    productQueries.getProductOptions(productId).queryKey,
+    (product) => ({ ...product, tags: update(product.tags) }),
+  );
+}
+
+function linkTagToProduct() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ productId, tag }: ToggleProductTagInput) => {
+      assertOnline();
+      return await productController.linkTagToProduct({
+        data: { productId, tagId: tag.id },
+      });
+    },
+    onMutate: async ({ productId, tag }) => ({
+      rollback: await optimisticallyUpdateProductTags(qc, productId, (tags) =>
+        tags.some((t) => t.id === tag.id) ? tags : [...tags, tag],
+      ),
+    }),
+    onSuccess: ([error], _variables, context) => {
+      if (error) {
+        context?.rollback();
+        toast.error(error.message);
+      }
+    },
+    onError: (_error, _variables, context) => {
+      context?.rollback();
+      toast.error(
+        "Something unexpected happened trying to link tag to product. Please try again!",
+      );
+    },
+  });
+}
+
 function unlinkTagFromProduct() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: LinkTagDTO) => {
+    mutationFn: async ({ productId, tag }: ToggleProductTagInput) => {
       assertOnline();
-      return await productController.unlinkTagFromProduct({ data });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: [PRODUCT_QUERY_KEY],
+      return await productController.unlinkTagFromProduct({
+        data: { productId, tagId: tag.id },
       });
     },
-    onError: () => {
+    onMutate: async ({ productId, tag }) => ({
+      rollback: await optimisticallyUpdateProductTags(qc, productId, (tags) =>
+        tags.filter((t) => t.id !== tag.id),
+      ),
+    }),
+    onSuccess: ([error], _variables, context) => {
+      if (error) {
+        context?.rollback();
+        toast.error(error.message);
+      }
+    },
+    onError: (_error, _variables, context) => {
+      context?.rollback();
       toast.error(
         "Something unexpected happened trying to unlink tag from product. Please try again!",
       );
@@ -119,17 +136,10 @@ function unlinkTagFromProduct() {
 }
 
 function addProductAlias() {
-  const qc = useQueryClient();
-
   return useMutation({
     mutationFn: async (data: AddProductAliasDTO) => {
       assertOnline();
       return await productController.addProductAlias({ data });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: [PRODUCT_QUERY_KEY],
-      });
     },
     onError: () => {
       toast.error(
@@ -140,17 +150,10 @@ function addProductAlias() {
 }
 
 function updateProductAlias() {
-  const qc = useQueryClient();
-
   return useMutation({
     mutationFn: async (data: UpdateProductAliasDTO) => {
       assertOnline();
       return await productController.updateProductAlias({ data });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: [PRODUCT_QUERY_KEY],
-      });
     },
     onError: () => {
       toast.error(
@@ -161,17 +164,10 @@ function updateProductAlias() {
 }
 
 function deleteProductAlias() {
-  const qc = useQueryClient();
-
   return useMutation({
     mutationFn: async (data: DeleteProductAliasDTO) => {
       assertOnline();
       return await productController.deleteProductAlias({ data });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: [PRODUCT_QUERY_KEY],
-      });
     },
     onError: () => {
       toast.error(

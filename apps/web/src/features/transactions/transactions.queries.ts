@@ -1,3 +1,4 @@
+import type { QueryResolver } from "@/lib/tanstack-query/query-resolvers";
 import { queryOptions } from "@tanstack/react-query";
 import { transactionController } from "./transactions.controller";
 
@@ -41,4 +42,17 @@ export const transactionQueries = {
   getTransactionsOptions,
   getTransactionKpisOptions,
   getTransactionOptions,
+};
+
+const optionalNumber = (value: unknown) =>
+  typeof value === "number" ? value : undefined;
+
+export const transactionQueryResolver: Record<string, QueryResolver> = {
+  [TRANSACTION_QUERY_KEY]: ([, a, b, c]) => {
+    if (a === "kpis") {
+      return getTransactionKpisOptions(optionalNumber(b), optionalNumber(c));
+    }
+    if (typeof a === "string") return getTransactionOptions(a);
+    return getTransactionsOptions(optionalNumber(a), optionalNumber(b));
+  },
 };

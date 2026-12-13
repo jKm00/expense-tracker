@@ -1,31 +1,25 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { optimisticallyUpdate } from "@/lib/tanstack-query/optimistic";
+import { Tag } from "../tags/tags.models";
+import { transactionQueries } from "./transactions.queries";
 import {
   DeleteTransactionDTO,
-  LinkTagToEntryDTO,
   NewTransactionDTO,
   UpdateTransactionDTO,
 } from "./transactions.dtos";
 import { assertOnline } from "@/lib/offline-guard";
 import { transactionController } from "./transactions.controller";
-import { TRANSACTION_QUERY_KEY } from "./transactions.queries";
 import { toast } from "sonner";
-import { PRODUCT_QUERY_KEY } from "../products/products.queries";
 
 function saveTransaction() {
-  const qc = useQueryClient();
-
   return useMutation({
     mutationFn: async (data: NewTransactionDTO) => {
       assertOnline();
       return await transactionController.saveTransaction({ data });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: [TRANSACTION_QUERY_KEY],
-      });
-      qc.invalidateQueries({
-        queryKey: [PRODUCT_QUERY_KEY],
-      });
     },
     onError: () => {
       toast.error(
@@ -36,17 +30,10 @@ function saveTransaction() {
 }
 
 function deleteTransaction() {
-  const qc = useQueryClient();
-
   return useMutation({
     mutationFn: async (data: DeleteTransactionDTO) => {
       assertOnline();
       return await transactionController.deleteTransaction({ data });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: [TRANSACTION_QUERY_KEY],
-      });
     },
     onError: () => {
       toast.error(
@@ -57,20 +44,10 @@ function deleteTransaction() {
 }
 
 function updateTransaction() {
-  const qc = useQueryClient();
-
   return useMutation({
     mutationFn: async (data: UpdateTransactionDTO) => {
       assertOnline();
       return await transactionController.updateTransaction({ data });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: [TRANSACTION_QUERY_KEY],
-      });
-      qc.invalidateQueries({
-        queryKey: [PRODUCT_QUERY_KEY],
-      });
     },
     onError: () => {
       toast.error(
@@ -80,23 +57,49 @@ function updateTransaction() {
   });
 }
 
+type ToggleEntryTagInput = { transactionId: string; entryId: string; tag: Tag };
+
+// Tag toggles update the transaction page optimistically so they feel instant.
+function optimisticallyUpdateEntryTags(
+  qc: QueryClient,
+  { transactionId, entryId }: ToggleEntryTagInput,
+  update: (tags: Tag[]) => Tag[],
+) {
+  return optimisticallyUpdate(
+    qc,
+    transactionQueries.getTransactionOptions(transactionId).queryKey,
+    (transaction) => ({
+      ...transaction,
+      entries: transaction.entries.map((entry) =>
+        entry.id === entryId ? { ...entry, tags: update(entry.tags) } : entry,
+      ),
+    }),
+  );
+}
+
 function linkTagToEntry() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: LinkTagToEntryDTO) => {
+    mutationFn: async ({ transactionId, entryId, tag }: ToggleEntryTagInput) => {
       assertOnline();
-      return await transactionController.linkTagToEntry({ data });
-    },
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({
-        queryKey: [TRANSACTION_QUERY_KEY, variables.transactionId],
-      });
-      qc.invalidateQueries({
-        queryKey: [TRANSACTION_QUERY_KEY],
+      return await transactionController.linkTagToEntry({
+        data: { transactionId, entryId, tagId: tag.id },
       });
     },
-    onError: () => {
+    onMutate: async (input) => ({
+      rollback: await optimisticallyUpdateEntryTags(qc, input, (tags) =>
+        tags.some((t) => t.id === input.tag.id) ? tags : [...tags, input.tag],
+      ),
+    }),
+    onSuccess: ([error], _variables, context) => {
+      if (error) {
+        context?.rollback();
+        toast.error(error.message);
+      }
+    },
+    onError: (_error, _variables, context) => {
+      context?.rollback();
       toast.error(
         "Something unexpected happened when linking tag to entry. Please try again!",
       );
@@ -108,19 +111,25 @@ function unlinkTagFromEntry() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: LinkTagToEntryDTO) => {
+    mutationFn: async ({ transactionId, entryId, tag }: ToggleEntryTagInput) => {
       assertOnline();
-      return await transactionController.unlinkTagFromEntry({ data });
-    },
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({
-        queryKey: [TRANSACTION_QUERY_KEY, variables.transactionId],
-      });
-      qc.invalidateQueries({
-        queryKey: [TRANSACTION_QUERY_KEY],
+      return await transactionController.unlinkTagFromEntry({
+        data: { transactionId, entryId, tagId: tag.id },
       });
     },
-    onError: () => {
+    onMutate: async (input) => ({
+      rollback: await optimisticallyUpdateEntryTags(qc, input, (tags) =>
+        tags.filter((t) => t.id !== input.tag.id),
+      ),
+    }),
+    onSuccess: ([error], _variables, context) => {
+      if (error) {
+        context?.rollback();
+        toast.error(error.message);
+      }
+    },
+    onError: (_error, _variables, context) => {
+      context?.rollback();
       toast.error(
         "Something unexpected happened when unlinking tag from entry. Please try again!",
       );

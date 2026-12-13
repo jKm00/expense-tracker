@@ -1,3 +1,5 @@
+import { singleFlight } from "@/lib/tanstack-query/single-flight";
+import { ANALYTICS_PREFERENCES_QUERY_KEY } from "@/features/analytics/analytics.queries";
 import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "@/features/auth/auth.utils";
 import { analyticsService } from "./analytics.service";
@@ -10,7 +12,7 @@ const getPreferences = createServerFn({ method: "GET" })
   });
 
 const updateExclusions = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [ANALYTICS_PREFERENCES_QUERY_KEY])])
   .validator(updateAnalyticsExclusionsSchema)
   .handler(async ({ context, data }) => {
     return await analyticsService.updateExclusions(

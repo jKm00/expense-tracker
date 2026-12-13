@@ -1,3 +1,7 @@
+import { singleFlight } from "@/lib/tanstack-query/single-flight";
+import { PRODUCT_QUERY_KEY } from "@/features/products/products.queries";
+import { TRANSACTION_QUERY_KEY } from "@/features/transactions/transactions.queries";
+import { YEAR_IN_REVIEW_QUERY_KEY } from "@/features/year-in-review/year-in-review.queries";
 import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "../auth/auth.utils";
 import { transactionService } from "./transactions.service";
@@ -37,7 +41,7 @@ const getTransactionKpis = createServerFn({ method: "GET" })
   });
 
 const saveTransaction = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(saveTransactionSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -54,7 +58,7 @@ const saveTransaction = createServerFn({ method: "POST" })
   });
 
 const deleteTransaction = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(deleteTransactionSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -63,7 +67,7 @@ const deleteTransaction = createServerFn({ method: "POST" })
   });
 
 const updateTransaction = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(updateTransactionSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -80,7 +84,7 @@ const updateTransaction = createServerFn({ method: "POST" })
   });
 
 const linkTagToEntry = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY])])
   .validator(linkTagToEntrySchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -94,7 +98,7 @@ const linkTagToEntry = createServerFn({ method: "POST" })
   });
 
 const unlinkTagFromEntry = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY])])
   .validator(linkTagToEntrySchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
