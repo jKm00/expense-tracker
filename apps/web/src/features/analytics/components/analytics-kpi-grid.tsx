@@ -212,7 +212,7 @@ export function AnalyticsKpiGrid({
         title: "Active Days",
         subtitle: "Days with transactions",
         value: `${metrics.activeDays}`,
-        comparisonValue: `${comparisonMetrics.activeDays}`,
+        comparisonValue: formatCount(comparisonMetrics.activeDays),
         icon: Activity,
         delta: calculateComparisonDelta(
           metrics.activeDays,
@@ -238,7 +238,7 @@ export function AnalyticsKpiGrid({
         title: "Total Count",
         subtitle: "Number of transactions",
         value: `${metrics.transactionCount}`,
-        comparisonValue: `${comparisonMetrics.transactionCount}`,
+        comparisonValue: formatCount(comparisonMetrics.transactionCount),
         icon: Receipt,
         delta: calculateComparisonDelta(
           metrics.transactionCount,
@@ -277,7 +277,7 @@ export function AnalyticsKpiGrid({
         title: "Total Items",
         subtitle: "All line items",
         value: `${metrics.totalItems}`,
-        comparisonValue: `${comparisonMetrics.totalItems}`,
+        comparisonValue: formatCount(comparisonMetrics.totalItems),
         icon: Layers,
         delta: calculateComparisonDelta(
           metrics.totalItems,
@@ -417,4 +417,9 @@ function getRowSizes(itemCount: number, columns: number) {
   }
 
   return rows;
+}
+
+/** Averaged comparisons can be fractional: show one decimal only then. */
+function formatCount(value: number) {
+  return Number.isInteger(value) ? `${value}` : value.toFixed(1);
 }

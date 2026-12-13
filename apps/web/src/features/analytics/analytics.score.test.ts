@@ -35,14 +35,15 @@ function scoreMonth({
   comparisonFixedVariableMetrics?: FixedVariableMetrics;
 } = {}) {
   return calculateMonthScore({
-    metrics,
-    comparisonMetrics,
-    fixedVariableMetrics,
-    comparisonFixedVariableMetrics,
-    month: 5,
-    year: 2026,
-    compareMonth: 4,
-    compareYear: 2026,
+    current: { metrics, fixedVariableMetrics, month: 5, year: 2026 },
+    comparisons: [
+      {
+        metrics: comparisonMetrics,
+        fixedVariableMetrics: comparisonFixedVariableMetrics,
+        month: 4,
+        year: 2026,
+      },
+    ],
   });
 }
 
@@ -253,5 +254,33 @@ describe("calculateMonthScore", () => {
 
     expect(activeDays?.currentValue).toBeCloseTo(15 / 30);
     expect(transactions?.currentValue).toBeCloseTo(30 / 30);
+  });
+
+  it("compares with the average score of the comparison months, skipping empty ones", () => {
+    const strong = { metrics: baseMetrics, fixedVariableMetrics: baseFixedVariableMetrics, month: 2, year: 2026 };
+    const weak = {
+      metrics: { ...baseMetrics, netBalance: -4_000, totalExpenses: 14_000, savingsRate: -40 },
+      fixedVariableMetrics: baseFixedVariableMetrics,
+      month: 3,
+      year: 2026,
+    };
+    const empty = {
+      metrics: { ...baseMetrics, transactionCount: 0 },
+      fixedVariableMetrics: baseFixedVariableMetrics,
+      month: 4,
+      year: 2026,
+    };
+    const single = (comparison: typeof strong) =>
+      calculateMonthScore({ current: strong, comparisons: [comparison] });
+    const result = calculateMonthScore({ current: strong, comparisons: [strong, weak, empty] });
+
+    expect(result.status).toBe("ready");
+    const strongScore = single(strong);
+    const weakScore = single(weak);
+    if (result.status !== "ready" || strongScore.status !== "ready" || weakScore.status !== "ready") return;
+    expect(result.comparisonScore).toBe(
+      Math.round((strongScore.comparisonScore + weakScore.comparisonScore) / 2),
+    );
+    expect(result.delta).toBe(result.currentScore - result.comparisonScore);
   });
 });

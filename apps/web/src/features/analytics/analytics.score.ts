@@ -43,22 +43,19 @@ export type MonthScoreResult =
       contributions: MonthScoreMetricContribution[];
     };
 
-type CalculateMonthScoreInput = {
+export type MonthScoreInput = {
   metrics: AnalyticsMetrics;
-  comparisonMetrics: AnalyticsMetrics;
   fixedVariableMetrics: FixedVariableMetrics;
-  comparisonFixedVariableMetrics: FixedVariableMetrics;
   month: number;
   year: number;
-  compareMonth: number;
-  compareYear: number;
 };
 
-type CalculateSingleMonthScoreInput = {
-  metrics: AnalyticsMetrics;
-  fixedVariableMetrics: FixedVariableMetrics;
-  month: number;
-  year: number;
+type CalculateSingleMonthScoreInput = MonthScoreInput;
+
+type CalculateMonthScoreInput = {
+  current: MonthScoreInput;
+  /** Months to compare with; their scores are averaged. Empty months are skipped. */
+  comparisons: MonthScoreInput[];
 };
 
 type SingleMonthScore = {
@@ -328,36 +325,30 @@ const SCORE_METRICS: ScoreMetricDefinition[] = [
 export function calculateMonthScore(
   input: CalculateMonthScoreInput,
 ): MonthScoreResult {
-  const { metrics, comparisonMetrics } = input;
-
-  if (metrics.transactionCount === 0) {
+  if (input.current.metrics.transactionCount === 0) {
     return {
       status: "insufficient-data",
       reason: "Add transactions in this month to calculate a month score.",
     };
   }
 
-  const current = calculateSingleMonthScore({
-    metrics,
-    fixedVariableMetrics: input.fixedVariableMetrics,
-    month: input.month,
-    year: input.year,
-  });
-  const comparison =
-    comparisonMetrics.transactionCount === 0
-      ? null
-      : calculateSingleMonthScore({
-          metrics: comparisonMetrics,
-          fixedVariableMetrics: input.comparisonFixedVariableMetrics,
-          month: input.compareMonth,
-          year: input.compareYear,
-        });
+  const current = calculateSingleMonthScore(input.current);
+  const comparisonScores = input.comparisons
+    .filter((comparison) => comparison.metrics.transactionCount > 0)
+    .map((comparison) => calculateSingleMonthScore(comparison).score);
+  const comparisonScore =
+    comparisonScores.length === 0
+      ? current.score
+      : Math.round(
+          comparisonScores.reduce((sum, score) => sum + score, 0) /
+            comparisonScores.length,
+        );
 
   return {
     status: "ready",
     currentScore: current.score,
-    comparisonScore: comparison?.score ?? current.score,
-    delta: comparison ? current.score - comparison.score : 0,
+    comparisonScore,
+    delta: current.score - comparisonScore,
     positiveDriver: current.contributions.reduce((best, contribution) =>
       contribution.normalizedScore > best.normalizedScore ? contribution : best,
     ),

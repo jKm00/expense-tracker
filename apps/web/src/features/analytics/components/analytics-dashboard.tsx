@@ -1,16 +1,14 @@
-import { useMemo, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { FullTransaction } from "@/features/transactions/transactions.models";
 import { RecurringWithProduct } from "@/features/recurring/recurring.models";
 import {
   calculateAnalyticsMetrics,
-  calculateFixedTotalsFromTransactions,
-  calculateVariableTotals,
+  calculateFixedVariableMetrics,
+  averageRecords,
   buildDailyExpensesData,
 } from "@/features/analytics/analytics.calculations";
-import { calculateMonthScore } from "@/features/analytics/analytics.score";
 import { AnalyticsKpiGrid } from "./analytics-kpi-grid";
-import { MonthScoreHero } from "./month-score-hero";
 import {
   DailyActivityChart,
   type DailyActivityBarSelection,
@@ -29,6 +27,11 @@ import {
   TagSpendingList,
 } from "./analytics-insights";
 import { analyticsMutations } from "@/features/analytics/analytics.mutations";
+import {
+  type AnalyticsFocus,
+  parseAnalyticsFocus,
+  serializeAnalyticsFocus,
+} from "@/features/analytics/analytics.utils";
 import { AnalyticsPreferences } from "@/features/analytics/analytics.models";
 import { ProductWithTag } from "@/features/products/products.models";
 import { Tag } from "@/features/tags/tags.models";
@@ -61,13 +64,21 @@ type FocusTarget =
 
 type DayFocusTarget = DailyActivityBarSelection & {
   type: "day";
-  month: number;
+  title: string;
+  periodLabel: string;
+};
+
+type ComparisonPeriod = {
   year: number;
+  month: number;
+  transactions: FullTransaction[];
 };
 
 type AnalyticsDashboardProps = {
   transactions: FullTransaction[];
-  comparisonTransactions: FullTransaction[];
+  /** One month, or several that are averaged. */
+  comparisonPeriods: ComparisonPeriod[];
+  comparisonLabel: string;
   recurrings: RecurringWithProduct[];
   analyticsPreferences: AnalyticsPreferences | null;
   products: ProductWithTag[];
@@ -76,13 +87,15 @@ type AnalyticsDashboardProps = {
   isTagsLoading: boolean;
   month: number;
   year: number;
-  compareMonth: number;
-  compareYear: number;
+  focus: string | undefined;
+  /** "report" when opened from a report link. */
+  from: "report" | undefined;
 };
 
 export function AnalyticsDashboard({
   transactions,
-  comparisonTransactions,
+  comparisonPeriods,
+  comparisonLabel,
   recurrings,
   analyticsPreferences,
   products,
@@ -91,21 +104,27 @@ export function AnalyticsDashboard({
   isTagsLoading,
   month,
   year,
-  compareMonth,
-  compareYear,
+  focus,
+  from,
 }: AnalyticsDashboardProps) {
-  const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
-  const [dayFocusTarget, setDayFocusTarget] = useState<DayFocusTarget | null>(
-    null,
-  );
+  const navigate = useNavigate();
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
   const [isMobileFocusOpen, setIsMobileFocusOpen] = useState(false);
+  // A page opened with a focus (e.g. a link from the report) shows it in the
+  // sheet on mobile; desktop has the side panel. After mount, so SSR matches.
+  useEffect(() => {
+    if (focus !== undefined && !window.matchMedia("(min-width: 1280px)").matches) {
+      setIsMobileFocusOpen(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on mount
+  }, []);
   const [mobileSearchType, setMobileSearchType] = useState<
     FocusTarget["type"] | null
   >(null);
   const dailySectionRef = useRef<HTMLDivElement>(null);
   const tagSectionRef = useRef<HTMLDivElement>(null);
   const productSectionRef = useRef<HTMLDivElement>(null);
-  const hasActiveDrilldown = focusTarget !== null || dayFocusTarget !== null;
   const updateExclusionsMutation = analyticsMutations.updateExclusions();
   const excludedTagIds = analyticsPreferences?.excludedTagIds ?? [];
   const excludedProductIds = analyticsPreferences?.excludedProductIds ?? [];
@@ -114,60 +133,53 @@ export function AnalyticsDashboard({
     () => calculateAnalyticsMetrics(transactions, month, year),
     [transactions, month, year],
   );
+  // Months without data are left out of the average, like the report's
+  // "usual", so a new user isn't compared with empty months.
+  const comparisonPeriodsWithData = useMemo(
+    () => comparisonPeriods.filter((period) => period.transactions.length > 0),
+    [comparisonPeriods],
+  );
+  const comparisonTransactions = useMemo(
+    () => comparisonPeriodsWithData.flatMap((period) => period.transactions),
+    [comparisonPeriodsWithData],
+  );
   const comparisonMetrics = useMemo(
     () =>
-      calculateAnalyticsMetrics(
-        comparisonTransactions,
-        compareMonth,
-        compareYear,
+      averageRecords(
+        comparisonPeriodsWithData.map((period) =>
+          calculateAnalyticsMetrics(period.transactions, period.month, period.year),
+        ),
+        calculateAnalyticsMetrics([]),
       ),
-    [comparisonTransactions, compareMonth, compareYear],
+    [comparisonPeriodsWithData],
   );
   const dailyChartData = useMemo(
     () =>
-      buildDailyExpensesData(transactions, comparisonTransactions, month, year),
-    [transactions, comparisonTransactions, month, year],
+      buildDailyExpensesData(
+        transactions,
+        comparisonTransactions,
+        month,
+        year,
+        Math.max(1, comparisonPeriodsWithData.length),
+      ),
+    [transactions, comparisonTransactions, comparisonPeriodsWithData, month, year],
   );
 
-  const fixedVariableMetrics = useMemo(() => {
-    const { fixedIncome, fixedExpenses } =
-      calculateFixedTotalsFromTransactions(transactions);
-    const { variableIncome, variableExpenses } =
-      calculateVariableTotals(transactions);
-    return { fixedIncome, fixedExpenses, variableIncome, variableExpenses };
-  }, [transactions]);
+  const fixedVariableMetrics = useMemo(
+    () => calculateFixedVariableMetrics(transactions),
+    [transactions],
+  );
 
-  const comparisonFixedVariableMetrics = useMemo(() => {
-    const { fixedIncome, fixedExpenses } = calculateFixedTotalsFromTransactions(
-      comparisonTransactions,
-    );
-    const { variableIncome, variableExpenses } = calculateVariableTotals(
-      comparisonTransactions,
-    );
-    return { fixedIncome, fixedExpenses, variableIncome, variableExpenses };
-  }, [comparisonTransactions]);
-
-  const monthScore = useMemo(() => {
-    return calculateMonthScore({
-      metrics,
-      comparisonMetrics,
-      fixedVariableMetrics,
-      comparisonFixedVariableMetrics,
-      month,
-      year,
-      compareMonth,
-      compareYear,
-    });
-  }, [
-    compareMonth,
-    compareYear,
-    comparisonFixedVariableMetrics,
-    comparisonMetrics,
-    fixedVariableMetrics,
-    metrics,
-    month,
-    year,
-  ]);
+  const comparisonFixedVariableMetrics = useMemo(
+    () =>
+      averageRecords(
+        comparisonPeriodsWithData.map((period) =>
+          calculateFixedVariableMetrics(period.transactions),
+        ),
+        calculateFixedVariableMetrics([]),
+      ),
+    [comparisonPeriodsWithData],
+  );
 
   const expenseEntries = useMemo(
     () => buildExpenseEntries(transactions),
@@ -219,6 +231,49 @@ export function AnalyticsDashboard({
     () => buildProductSearchOptions(products, unfilteredProductInsights),
     [products, unfilteredProductInsights],
   );
+  const focusParam = useMemo(() => parseAnalyticsFocus(focus), [focus]);
+  const focusTarget = useMemo<FocusTarget | null>(() => {
+    if (!focusParam || focusParam.type === "day") return null;
+    const { type, id } = focusParam;
+    const name =
+      type === "tag"
+        ? (unfilteredTagInsights.find((tag) => tag.id === id)?.name ??
+          tags.find((tag) => tag.id === id)?.name)
+        : (unfilteredProductInsights.find((product) => product.id === id)
+            ?.name ?? products.find((product) => product.id === id)?.name);
+    return name ? { type, id, name } : null;
+  }, [focusParam, products, tags, unfilteredProductInsights, unfilteredTagInsights]);
+  const dayFocusTarget = useMemo<DayFocusTarget | null>(() => {
+    if (focusParam?.type !== "day") return null;
+    const { day, series } = focusParam;
+    const single = series === "current" ? { year, month } : comparisonPeriods[0];
+    return {
+      type: "day",
+      day,
+      series,
+      title:
+        series === "comparison" && comparisonPeriods.length > 1
+          ? `Day ${day} of the last ${comparisonPeriods.length} months`
+          : dayjs(new Date(single.year, single.month, day)).format("D MMMM YYYY"),
+      periodLabel: series === "current" ? "Current period" : comparisonLabel,
+    };
+  }, [comparisonLabel, comparisonPeriods, focusParam, month, year]);
+  const hasActiveDrilldown = focusTarget !== null || dayFocusTarget !== null;
+
+  function setFocus(next: AnalyticsFocus | null) {
+    void navigate({
+      to: "/dashboard/analytics",
+      search: (prev) => ({
+        ...prev,
+        focus: next ? serializeAnalyticsFocus(next) : undefined,
+        // Picking something here means the user is exploring now.
+        from: undefined,
+      }),
+      replace: true,
+      resetScroll: false,
+    });
+  }
+
   const hiddenTagCount = excludedTagIds.length;
   const hiddenProductCount = excludedProductIds.length;
   const allTagsHidden =
@@ -274,8 +329,7 @@ export function AnalyticsDashboard({
       target.type === "tag" ? tagSectionRef.current : productSectionRef.current;
     const restoreAnchor = preserveScrollAnchor(anchorElement);
 
-    setDayFocusTarget(null);
-    setFocusTarget(target);
+    setFocus({ type: target.type, id: target.id });
     setMobileSearchType(
       options.source === "search" && !isDesktop ? target.type : null,
     );
@@ -288,19 +342,12 @@ export function AnalyticsDashboard({
   }
 
   function selectDayFocusTarget(selection: DailyActivityBarSelection) {
-    const target = {
-      ...selection,
-      type: "day" as const,
-      month: selection.series === "current" ? month : compareMonth,
-      year: selection.series === "current" ? year : compareYear,
-    };
     const isDesktop =
       typeof window !== "undefined" &&
       window.matchMedia("(min-width: 1280px)").matches;
     const restoreAnchor = preserveScrollAnchor(dailySectionRef.current);
 
-    setFocusTarget(null);
-    setDayFocusTarget(target);
+    setFocus({ type: "day", day: selection.day, series: selection.series });
     setMobileSearchType(null);
     if (!isDesktop) {
       setIsMobileFocusOpen(true);
@@ -319,23 +366,20 @@ export function AnalyticsDashboard({
           : productSectionRef.current,
     );
 
-    setFocusTarget(null);
-    setDayFocusTarget(null);
+    setFocus(null);
     setMobileSearchType(null);
     setIsMobileFocusOpen(false);
     restoreAnchor();
   }
 
   function openMobileSearch(type: FocusTarget["type"]) {
-    setDayFocusTarget(null);
-    setFocusTarget(null);
+    setFocus(null);
     setMobileSearchType(type);
     setIsMobileFocusOpen(true);
   }
 
   function returnToMobileSearch() {
-    setFocusTarget(null);
-    setDayFocusTarget(null);
+    setFocus(null);
     setIsMobileFocusOpen(true);
   }
 
@@ -347,6 +391,26 @@ export function AnalyticsDashboard({
 
   function handleMobileFocusOpenChange(open: boolean) {
     if (!open) {
+      // Opened from a report link: closing the sheet returns to the report,
+      // where the user was, instead of leaving them on Explore.
+      if (from === "report") {
+        setIsMobileFocusOpen(false);
+        if (canGoBack) {
+          router.history.back();
+        } else {
+          void navigate({
+            to: "/dashboard/analytics",
+            search: (prev) => ({
+              ...prev,
+              view: undefined,
+              focus: undefined,
+              from: undefined,
+            }),
+            replace: true,
+          });
+        }
+        return;
+      }
       closeFocusTarget();
       return;
     }
@@ -401,23 +465,13 @@ export function AnalyticsDashboard({
         )}
       >
         <div className="min-w-0 space-y-4 @container/main">
-          {monthScore && (
-            <MonthScoreHero
-              score={monthScore}
-              month={month}
-              year={year}
-              compareMonth={compareMonth}
-              compareYear={compareYear}
-            />
-          )}
-
           <AnalyticsKpiGrid
             metrics={metrics}
             comparisonMetrics={comparisonMetrics}
             fixedVariableMetrics={fixedVariableMetrics}
             comparisonFixedVariableMetrics={comparisonFixedVariableMetrics}
             transactionCount={transactions.length}
-            comparisonTransactionCount={comparisonTransactions.length}
+            comparisonTransactionCount={comparisonMetrics.transactionCount}
           />
 
           <div
@@ -429,16 +483,14 @@ export function AnalyticsDashboard({
               isEmpty={transactions.length === 0}
               month={month}
               year={year}
-              compareMonth={compareMonth}
-              compareYear={compareYear}
+              comparisonLabel={comparisonLabel}
             />
             <DailyActivityChart
               chartData={dailyChartData}
               isEmpty={transactions.length === 0}
               month={month}
               year={year}
-              compareMonth={compareMonth}
-              compareYear={compareYear}
+              comparisonLabel={comparisonLabel}
               selectedBar={dayFocusTarget}
               onBarSelect={selectDayFocusTarget}
             />
@@ -616,18 +668,15 @@ function DayTransactionsPanel({
     (sum, transaction) => sum + calculateExpenseSubtotal(transaction),
     0,
   );
-  const date = dayjs(new Date(target.year, target.month, target.day));
-  const periodLabel =
-    target.series === "current" ? "Current period" : "Previous period";
 
   return (
     <Card className="h-fit">
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <CardTitle>{date.format("D MMMM YYYY")}</CardTitle>
+            <CardTitle>{target.title}</CardTitle>
             <CardDescription>
-              {periodLabel} · {transactions.length} transaction
+              {target.periodLabel} · {transactions.length} transaction
               {transactions.length === 1 ? "" : "s"}
             </CardDescription>
           </div>
@@ -678,6 +727,7 @@ function DayTransactionsPanel({
                         ) : null}
                       </div>
                       <p className="text-[11px] text-muted-foreground">
+                        {dayjs(transaction.date).format("D MMM YYYY")} ·{" "}
                         {expenseEntries.length} expense item
                         {expenseEntries.length === 1 ? "" : "s"}
                       </p>

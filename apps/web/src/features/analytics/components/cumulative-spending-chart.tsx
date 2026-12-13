@@ -31,8 +31,8 @@ type CumulativeSpendingChartProps = {
   isEmpty: boolean;
   month: number;
   year: number;
-  compareMonth: number;
-  compareYear: number;
+  /** e.g. "Previous: November 2026" or "Last 3 months (avg)". */
+  comparisonLabel: string;
 };
 
 function formatMoney(value: number) {
@@ -44,8 +44,7 @@ export function CumulativeSpendingChart({
   isEmpty,
   month,
   year,
-  compareMonth,
-  compareYear,
+  comparisonLabel,
 }: CumulativeSpendingChartProps) {
   const chartData = useMemo(() => {
     let cumulative = 0;
@@ -183,7 +182,7 @@ export function CumulativeSpendingChart({
           />
           <PeriodLabel
             color="var(--chart-3)"
-            label={`Previous: ${dayjs(new Date(compareYear, compareMonth)).format("MMMM YYYY")}`}
+            label={comparisonLabel}
           />
         </div>
       </CardFooter>

@@ -20,6 +20,7 @@ import { awsScanApi } from "./aws-scan-api";
 import type { AwsScan, AwsScanListResult, CreateScanUploadResult } from "./receipt-scanning.models";
 import { ok } from "@/utils/result";
 import { err } from "../logger/logger.result";
+import { MONTHLY_REPORT_QUERY_KEY } from "@/features/monthly-report/monthly-report.queries";
 
 const createScanUpload = createServerFn({ method: "POST" })
   .middleware([authenticated, singleFlight(() => [RECEIPT_SCANNING_QUERY_KEY])])
@@ -105,7 +106,7 @@ const matchScan = createServerFn({ method: "POST" })
   });
 
 const completeTransactionScan = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(completeReceiptTransactionScanSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -113,7 +114,7 @@ const completeTransactionScan = createServerFn({ method: "POST" })
   });
 
 const completeCheckoutScan = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY, SHOPPING_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY, SHOPPING_QUERY_KEY])])
   .validator(completeReceiptCheckoutScanSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -121,7 +122,7 @@ const completeCheckoutScan = createServerFn({ method: "POST" })
   });
 
 const completeTransactionReplacementScan = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(completeReceiptTransactionReplacementScanSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;

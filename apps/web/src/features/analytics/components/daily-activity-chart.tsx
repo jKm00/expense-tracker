@@ -30,8 +30,8 @@ type DailyActivityChartProps = {
   isEmpty: boolean;
   month: number;
   year: number;
-  compareMonth: number;
-  compareYear: number;
+  /** e.g. "Previous: November 2026" or "Last 3 months (avg)". */
+  comparisonLabel: string;
   selectedBar: DailyActivityBarSelection | null;
   onBarSelect: (selection: DailyActivityBarSelection) => void;
 };
@@ -50,8 +50,7 @@ export function DailyActivityChart({
   isEmpty,
   month,
   year,
-  compareMonth,
-  compareYear,
+  comparisonLabel,
   selectedBar,
   onBarSelect,
 }: DailyActivityChartProps) {
@@ -192,7 +191,7 @@ export function DailyActivityChart({
           />
           <PeriodLabel
             color="var(--chart-3)"
-            label={`Previous: ${dayjs(new Date(compareYear, compareMonth)).format("MMMM YYYY")}`}
+            label={comparisonLabel}
           />
         </div>
       </CardFooter>
