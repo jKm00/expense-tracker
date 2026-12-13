@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import {
   DeleteTransactionDTO,
+  RestoreTransactionDTO,
   NewTransactionDTO,
   UpdateTransactionDTO,
 } from "./transactions.dtos";
@@ -50,7 +51,20 @@ function updateTransaction() {
   });
 }
 
+function restoreTransaction() {
+  return useMutation({
+    mutationFn: async (data: RestoreTransactionDTO) => {
+      assertOnline();
+      return await transactionController.restoreTransaction({ data });
+    },
+    onError: () => {
+      toast.error("Could not undo. Please try again!");
+    },
+  });
+}
+
 export const transactionMutations = {
+  restoreTransaction,
   saveTransaction,
   deleteTransaction,
   updateTransaction,

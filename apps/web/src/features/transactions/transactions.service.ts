@@ -327,10 +327,13 @@ async function updateTransaction(
 
   const totalPrice = calculateTotalPrice(entries);
   const entryChanges = hasEntryChanges(existingTransaction.entries, entries);
+  // Changing the items counts as reviewing it, unless the caller sets the
+  // flag itself (restoring a previous version)
   const nextNeedsReview =
-    existingTransaction.needsReview && entryChanges
+    transaction.needsReview ??
+    (existingTransaction.needsReview && entryChanges
       ? false
-      : existingTransaction.needsReview;
+      : existingTransaction.needsReview);
 
   // Update transaction
   try {

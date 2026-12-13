@@ -57,16 +57,21 @@ function asksPrice(
   return transaction.source !== "integration" && shortcut.price == null;
 }
 
+type ToastAction = { label: string; onClick: () => void };
+
 export function ApplyShortcutDialog({
   transaction,
   open,
   onOpenChange,
   onApplied,
+  successAction,
 }: {
   transaction: ApplyShortcutTarget;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onApplied?: () => void;
+  /** Shown on the success toast, e.g. Undo */
+  successAction?: ToastAction;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -74,6 +79,7 @@ export function ApplyShortcutDialog({
         <Suspense fallback={<ApplyShortcutSkeleton />}>
           <ApplyShortcutContent
             transaction={transaction}
+            successAction={successAction}
             onApplied={() => {
               onOpenChange(false);
               onApplied?.();
@@ -97,9 +103,11 @@ function ApplyShortcutSkeleton() {
 
 function ApplyShortcutContent({
   transaction,
+  successAction,
   onApplied,
 }: {
   transaction: ApplyShortcutTarget;
+  successAction?: ToastAction;
   onApplied: () => void;
 }) {
   const {
@@ -131,7 +139,9 @@ function ApplyShortcutContent({
             toast.error(formatApplyError(applyError.reason));
             return;
           }
-          toast.success(`Applied ${shortcut.name}`);
+          toast.success(`Applied ${shortcut.name}`, {
+            action: successAction,
+          });
           onApplied();
         },
         onSettled: () => setPendingShortcutId(null),

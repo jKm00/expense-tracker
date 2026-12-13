@@ -423,6 +423,22 @@ describe("transactionService", () => {
       return { tx, product };
     }
 
+    it("keeps an explicit needsReview instead of clearing it on item changes", async () => {
+      setupSuccessfulUpdate();
+      mockTransactionRepo.saveEntry.mockResolvedValue([makeEntry()] as any);
+      mockTransactionRepo.removeEntry.mockResolvedValue([] as any);
+
+      await transactionService.updateTransaction("user-1", "tx-1", {
+        transaction: { needsReview: true },
+        entries: [{ ...baseUpdateEntry, id: undefined }],
+      });
+
+      expect(mockTransactionRepo.update).toHaveBeenCalledWith(
+        "tx-1",
+        expect.objectContaining({ needsReview: true }),
+      );
+    });
+
     it("returns ok with re-fetched updated transaction on success", async () => {
       setupSuccessfulUpdate();
 

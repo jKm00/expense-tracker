@@ -33,7 +33,11 @@ import {
   TriangleAlert,
   Zap,
 } from "lucide-react";
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
+import { toast } from "sonner";
+import { transactionMutations } from "@/features/transactions/transactions.mutations";
+import { transactionUtils } from "@/features/transactions/transactions.utils";
+import { RestoreTransactionDTO } from "@/features/transactions/transactions.dtos";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -86,13 +90,43 @@ function ApplyShortcutAction() {
     data: [error, transaction],
   } = useSuspenseQuery(transactionQueries.getTransactionOptions(id));
   const [open, setOpen] = useState(false);
+  const restoreMutation = transactionMutations.restoreTransaction();
+  // The transaction as it was before the shortcut, for Undo
+  const previous = useRef<RestoreTransactionDTO | null>(null);
 
   // The details below already explain why the transaction could not load
   if (error) return null;
 
+  function undo() {
+    const snapshot = previous.current;
+    if (!snapshot) return;
+    restoreMutation
+      .mutateAsync(snapshot)
+      .then(([restoreError]) => {
+        if (restoreError) {
+          toast.error(
+            restoreError.reason === "TRANSACTION_NOT_FOUND"
+              ? "This transaction no longer exists."
+              : "Could not undo the shortcut. Please try again.",
+          );
+          return;
+        }
+        toast.success("Shortcut undone");
+      })
+      // Unexpected errors are toasted by the mutation
+      .catch(() => {});
+  }
+
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          previous.current = transactionUtils.toRestoreTransactionDTO(transaction);
+          setOpen(true);
+        }}
+      >
         <Zap className="size-4" />
         <span className="@max-lg:sr-only">Apply shortcut</span>
       </Button>
@@ -101,6 +135,7 @@ function ApplyShortcutAction() {
           transaction={transaction}
           open={open}
           onOpenChange={setOpen}
+          successAction={{ label: "Undo", onClick: undo }}
         />
       ) : null}
     </>
