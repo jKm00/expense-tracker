@@ -18,7 +18,7 @@ export function SignOutButton() {
           await authClient.signOut({
             fetchOptions: {
               onSuccess: () => {
-                // Drop the cached (and persisted) data of the signed-out user,
+                // Drop the cached data of the signed-out user,
                 // including the cached layout session.
                 queryClient.clear();
                 navigate({ to: "/" });
