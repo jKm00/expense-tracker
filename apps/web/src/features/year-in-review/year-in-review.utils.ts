@@ -17,6 +17,8 @@ export function isYearInReviewAvailable(now: Date = new Date()): boolean {
   return getAvailableReviewYear(now) !== null;
 }
 
-export function getBannerDismissedKey(year: number) {
-  return `year-in-review-banner-dismissed-${year}`;
-}
+/**
+ * localStorage key holding the last year whose banner was dismissed. A new
+ * year doesn't match the stored one, so the banner shows again each December.
+ */
+export const BANNER_DISMISSED_YEAR_KEY = "year-in-review-banner-dismissed-year";
