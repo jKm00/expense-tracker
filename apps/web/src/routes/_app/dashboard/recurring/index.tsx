@@ -35,8 +35,8 @@ import { Suspense, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_app/dashboard/recurring/")({
-  loader: async ({ context }) => {
-    await context.queryClient.prefetchQuery(
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(
       recurringQueries.getRecurringsOptions(),
     );
   },

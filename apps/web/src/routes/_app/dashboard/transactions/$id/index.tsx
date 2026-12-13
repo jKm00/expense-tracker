@@ -50,8 +50,8 @@ import { Suspense } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export const Route = createFileRoute("/_app/dashboard/transactions/$id/")({
-  loader: async ({ context, params }) => {
-    await Promise.all([
+  loader: ({ context, params }) => {
+    void Promise.all([
       context.queryClient.prefetchQuery(
         transactionQueries.getTransactionOptions(params.id),
       ),

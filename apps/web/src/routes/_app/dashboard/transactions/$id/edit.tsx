@@ -1,3 +1,4 @@
+import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -19,13 +20,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/transactions/$id/edit")({
-  loader: async ({ context, params }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(
+  loader: ({ context, params }) => {
+    void Promise.all([
+      context.queryClient.prefetchQuery(
         productQueries.getProductsOptions(),
       ),
-      context.queryClient.ensureQueryData(tagsQueries.getTagsOptions()),
-      context.queryClient.ensureQueryData(
+      context.queryClient.prefetchQuery(tagsQueries.getTagsOptions()),
+      context.queryClient.prefetchQuery(
         transactionQueries.getTransactionOptions(params.id),
       ),
     ]);
@@ -43,7 +44,7 @@ function RouteComponent() {
           Modify transaction details manually or replace entries from a receipt scan
         </PageHeaderDescription>
       </PageHeader>
-      <Suspense>
+      <Suspense fallback={<SkeletonForm fields={4} />}>
         <EditTransactionFormWrapper />
       </Suspense>
     </div>

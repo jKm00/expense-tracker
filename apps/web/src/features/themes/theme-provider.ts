@@ -217,13 +217,16 @@ export function ThemeProvider({
     return getInitialMode(defaultTheme);
   });
 
-  const adoptedServerThemeRef = React.useRef(false);
+  // The theme last known to be stored on the server. The `serverTheme` prop
+  // comes from a cached layout query and goes stale once the user changes the
+  // theme, so we track what we've saved ourselves.
+  const syncedThemeRef = React.useRef<ThemePreference | null>(null);
 
   // Adopt the server theme once it becomes available (e.g. after login) without
   // overriding a theme the user has already changed in this session.
   React.useEffect(() => {
-    if (adoptedServerThemeRef.current || !serverTheme) return;
-    adoptedServerThemeRef.current = true;
+    if (syncedThemeRef.current || !serverTheme) return;
+    syncedThemeRef.current = serverTheme;
     setPaletteState(serverTheme.palette);
     setModeState(serverTheme.mode);
   }, [serverTheme]);
@@ -233,9 +236,11 @@ export function ThemeProvider({
     window.localStorage.setItem(PALETTE_STORAGE_KEY, palette);
     window.localStorage.setItem(MODE_STORAGE_KEY, mode);
 
-    if (!adoptedServerThemeRef.current) return;
-    if (serverTheme?.palette === palette && serverTheme?.mode === mode) return;
+    const synced = syncedThemeRef.current;
+    if (!synced) return;
+    if (synced.palette === palette && synced.mode === mode) return;
 
+    syncedThemeRef.current = { palette, mode };
     themesController.updateTheme({ data: { palette, mode } }).catch(() => {});
   }, [palette, mode, serverTheme]);
 

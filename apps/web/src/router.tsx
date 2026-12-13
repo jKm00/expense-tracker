@@ -5,6 +5,7 @@ import {
   RootNotFoundPage,
   RootUnexpectedErrorPage,
 } from "@/components/custom/errors/root-error-pages";
+import { SkeletonPage } from "@/components/custom/skeletons/skeleton-page";
 
 // Import the generated route tree
 import { routeTree } from "./routeTree.gen";
@@ -20,6 +21,8 @@ export const getRouter = () => {
     },
 
     defaultPreload: "intent",
+    // Fallback for any route that suspends without its own Suspense boundary.
+    defaultPendingComponent: () => <SkeletonPage />,
     defaultNotFoundComponent: RootNotFoundPage,
     defaultErrorComponent: RootUnexpectedErrorPage,
   });

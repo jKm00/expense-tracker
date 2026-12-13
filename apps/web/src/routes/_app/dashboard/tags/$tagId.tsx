@@ -45,8 +45,8 @@ import {
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/tags/$tagId")({
-  loader: async ({ context, params }) => {
-    context.queryClient.prefetchQuery(tagsQueries.getTagOptions(params.tagId));
+  loader: ({ context, params }) => {
+    void context.queryClient.prefetchQuery(tagsQueries.getTagOptions(params.tagId));
   },
   component: RouteComponent,
 });

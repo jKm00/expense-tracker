@@ -24,8 +24,8 @@ import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/transactions/")({
   loaderDeps: ({ search: { month, year } }) => ({ month, year }),
-  loader: async ({ context, deps }) => {
-    await Promise.all([
+  loader: ({ context, deps }) => {
+    void Promise.all([
       context.queryClient.prefetchQuery(
         transactionQueries.getTransactionKpisOptions(deps.year, deps.month),
       ),

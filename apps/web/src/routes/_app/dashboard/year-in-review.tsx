@@ -9,8 +9,8 @@ export const Route = createFileRoute("/_app/dashboard/year-in-review")({
     if (!isYearInReviewAvailable()) throw redirect({ to: "/dashboard" });
   },
   loaderDeps: ({ search: { year } }) => ({ year }),
-  loader: async ({ context, deps }) => {
-    context.queryClient.prefetchQuery(
+  loader: ({ context, deps }) => {
+    void context.queryClient.prefetchQuery(
       yearInReviewQueries.getYearInReviewOptions(deps.year ?? new Date().getFullYear()),
     );
   },

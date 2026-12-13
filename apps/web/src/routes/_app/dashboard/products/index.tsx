@@ -34,8 +34,8 @@ import { Input } from "@/components/ui/input";
 type ProductTab = "untagged" | "tagged";
 
 export const Route = createFileRoute("/_app/dashboard/products/")({
-  loader: async ({ context }) => {
-    await Promise.all([
+  loader: ({ context }) => {
+    void Promise.all([
       context.queryClient.prefetchQuery(productQueries.getProductKpisOptions()),
       context.queryClient.prefetchInfiniteQuery(
         productQueries.getProductListOptions({ group: "tagged" }),

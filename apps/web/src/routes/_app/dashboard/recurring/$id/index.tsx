@@ -33,8 +33,8 @@ import { Calendar, Repeat, SquarePen, ToggleLeft, Trash } from "lucide-react";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/recurring/$id/")({
-  loader: async ({ context, params }) => {
-    context.queryClient.prefetchQuery(
+  loader: ({ context, params }) => {
+    void context.queryClient.prefetchQuery(
       recurringQueries.getRecurringOptions(params.id),
     );
   },

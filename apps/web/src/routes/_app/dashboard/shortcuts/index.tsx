@@ -26,8 +26,8 @@ import { Plus, Zap } from "lucide-react";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/shortcuts/")({
-  loader: async ({ context }) => {
-    await context.queryClient.prefetchQuery(
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(
       shortcutQueries.getShortcutsOptions(),
     );
   },

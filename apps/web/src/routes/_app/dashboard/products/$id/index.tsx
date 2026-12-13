@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -27,15 +28,15 @@ import { Calendar, ShoppingCart, Trash } from "lucide-react";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/products/$id/")({
-  loader: async ({ context, params }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(
+  loader: ({ context, params }) => {
+    void Promise.all([
+      context.queryClient.prefetchQuery(
         productQueries.getProductOptions(params.id),
       ),
-      context.queryClient.ensureQueryData(
+      context.queryClient.prefetchQuery(
         productQueries.getProductStatsOptions(params.id),
       ),
-      context.queryClient.ensureQueryData(tagsQueries.getTagsOptions()),
+      context.queryClient.prefetchQuery(tagsQueries.getTagsOptions()),
     ]);
   },
   component: RouteComponent,
@@ -160,7 +161,7 @@ function ProductDetails() {
 
       <ProductAliasManager product={product} />
 
-      <Suspense>
+      <Suspense fallback={<Skeleton className="h-32 w-full rounded-xl" />}>
         <LinkTagContent product={product} />
       </Suspense>
     </div>

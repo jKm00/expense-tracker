@@ -19,12 +19,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/shortcuts/$id/edit")({
-  loader: async ({ context, params }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(
+  loader: ({ context, params }) => {
+    void Promise.all([
+      context.queryClient.prefetchQuery(
         shortcutQueries.getShortcutOptions(params.id),
       ),
-      context.queryClient.ensureQueryData(productQueries.getProductsOptions()),
+      context.queryClient.prefetchQuery(productQueries.getProductsOptions()),
     ]);
   },
   component: RouteComponent,

@@ -11,8 +11,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/products/new")({
-  loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(tagsQueries.getTagsOptions());
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(tagsQueries.getTagsOptions());
   },
   component: RouteComponent,
 });

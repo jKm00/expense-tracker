@@ -1,3 +1,4 @@
+import { SkeletonList } from "@/components/custom/skeletons/skeleton-list";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -36,8 +37,8 @@ import { AlertTriangle, CheckCheck, MoreHorizontal, ShoppingBag, Trash2 } from "
 import { Suspense, useState } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/shopping/")({
-  loader: async ({ context }) => {
-    await Promise.all([
+  loader: ({ context }) => {
+    void Promise.all([
       context.queryClient.prefetchQuery(
         shoppingQueries.getShoppingListOptions(),
       ),
@@ -58,7 +59,7 @@ function RouteComponent() {
           Build a grocery list and check items off while shopping
         </PageHeaderDescription>
       </PageHeader>
-      <Suspense>
+      <Suspense fallback={<SkeletonList rows={6} />}>
         <ShoppingContent />
       </Suspense>
     </div>

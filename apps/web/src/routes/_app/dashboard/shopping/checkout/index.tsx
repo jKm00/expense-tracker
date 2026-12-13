@@ -1,3 +1,4 @@
+import { SkeletonList } from "@/components/custom/skeletons/skeleton-list";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -19,8 +20,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/shopping/checkout/")({
-  loader: async ({ context }) => {
-    await Promise.all([
+  loader: ({ context }) => {
+    void Promise.all([
       context.queryClient.prefetchQuery(
         shoppingQueries.getShoppingListOptions(),
       ),
@@ -43,7 +44,7 @@ function RouteComponent() {
           Turn checked shopping items into a transaction manually or from a receipt scan
         </PageHeaderDescription>
       </PageHeader>
-      <Suspense>
+      <Suspense fallback={<SkeletonList rows={4} />}>
         <CheckoutContent />
       </Suspense>
     </div>
