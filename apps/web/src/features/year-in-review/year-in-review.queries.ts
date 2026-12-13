@@ -1,3 +1,4 @@
+import type { QueryResolver } from "@/lib/tanstack-query/query-resolvers";
 import { queryOptions } from "@tanstack/react-query";
 import { yearInReviewController } from "./year-in-review.controller";
 
@@ -12,4 +13,9 @@ function getYearInReviewOptions(year: number) {
 
 export const yearInReviewQueries = {
   getYearInReviewOptions,
+};
+
+export const yearInReviewQueryResolver: Record<string, QueryResolver> = {
+  [YEAR_IN_REVIEW_QUERY_KEY]: ([, year]) =>
+    typeof year === "number" ? getYearInReviewOptions(year) : undefined,
 };

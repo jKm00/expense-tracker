@@ -5,6 +5,7 @@ import {
   RootNotFoundPage,
   RootUnexpectedErrorPage,
 } from "@/components/custom/errors/root-error-pages";
+import { registerSingleFlightQueryClient } from "@/lib/tanstack-query/single-flight";
 import { SkeletonPage } from "@/components/custom/skeletons/skeleton-page";
 
 // Import the generated route tree
@@ -13,6 +14,9 @@ import { routeTree } from "./routeTree.gen";
 // Create a new router instance
 export const getRouter = () => {
   const rqContext = TanstackQuery.getContext();
+  if (typeof window !== "undefined") {
+    registerSingleFlightQueryClient(rqContext.queryClient);
+  }
 
   const router = createRouter({
     routeTree,

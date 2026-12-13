@@ -1,3 +1,4 @@
+import type { QueryResolver } from "@/lib/tanstack-query/query-resolvers";
 import { queryOptions } from "@tanstack/react-query";
 import { shoppingController } from "./shopping.controller";
 
@@ -12,4 +13,8 @@ function getShoppingListOptions() {
 
 export const shoppingQueries = {
   getShoppingListOptions,
+};
+
+export const shoppingQueryResolver: Record<string, QueryResolver> = {
+  [SHOPPING_QUERY_KEY]: () => getShoppingListOptions(),
 };

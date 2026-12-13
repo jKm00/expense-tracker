@@ -1,3 +1,7 @@
+import { singleFlight } from "@/lib/tanstack-query/single-flight";
+import { PRODUCT_QUERY_KEY } from "@/features/products/products.queries";
+import { TAG_QUERY_KEY } from "@/features/tags/tags.queries";
+import { TRANSACTION_QUERY_KEY } from "@/features/transactions/transactions.queries";
 import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "../auth/auth.utils";
 import { tagsService } from "./tags.service";
@@ -41,7 +45,7 @@ const getTagKpis = createServerFn({ method: "GET" })
   });
 
 const addTag = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TAG_QUERY_KEY])])
   .validator(addTagSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -52,7 +56,7 @@ const addTag = createServerFn({ method: "POST" })
   });
 
 const updateTag = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TAG_QUERY_KEY, PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY])])
   .validator(updateTagSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -61,7 +65,7 @@ const updateTag = createServerFn({ method: "POST" })
   });
 
 const deleteTag = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TAG_QUERY_KEY, PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY])])
   .validator(deleteTagSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;

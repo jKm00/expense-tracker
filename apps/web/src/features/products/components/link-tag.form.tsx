@@ -42,20 +42,13 @@ export function LinkTagForm({
     );
   }, [availableTags, search]);
 
+  // Optimistic: the tag moves immediately, errors roll back with a toast.
   function handleLinkTag(tag: Tag) {
-    // TODO: Handle errors
-    linkMutation.mutate({
-      tagId: tag.id,
-      productId: product.id,
-    });
+    linkMutation.mutate({ tag, productId: product.id });
   }
 
   function handleUnlinkTag(tag: Tag) {
-    // TODO: Handle errors
-    unlinkMutation.mutate({
-      tagId: tag.id,
-      productId: product.id,
-    });
+    unlinkMutation.mutate({ tag, productId: product.id });
   }
 
   return (
@@ -89,7 +82,7 @@ export function LinkTagForm({
                   key={tag.id}
                   tag={tag}
                   onClick={() => handleUnlinkTag(tag)}
-                  className={unlinkMutation.isPending ? "cursor-pointer opacity-50 pointer-events-none" : "cursor-pointer"}
+                  className="cursor-pointer"
                 >
                   <TagIcon className="size-3" />
                   {tag.name}
@@ -131,7 +124,7 @@ export function LinkTagForm({
                   key={tag.id}
                   tag={tag}
                   onClick={() => handleLinkTag(tag)}
-                  className={linkMutation.isPending ? "cursor-pointer opacity-50 pointer-events-none" : "cursor-pointer"}
+                  className="cursor-pointer"
                 >
                   <TagIcon className="size-3" />
                   {tag.name}

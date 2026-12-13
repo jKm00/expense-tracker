@@ -39,6 +39,36 @@ When implementing things that affects the database table, NEVER write manual mig
 - Re-use logic if its already implemented (might be implemented in another feature)
 - When feature A uses feature B, the service from feature A should only talk to the service of feature B, NEVER directly to the repo of feature B. Service of feature A is the only file/class that should talk directly to repo of feature A.
 
+## Snappiness (data loading and mutations)
+
+The app must feel instant to navigate and use. The UX rules are in the `ux-designer` skill (`.agents/skills/ux-designer/SKILL.md`, section "Snappiness"). In code:
+
+### Loading data
+
+- Route loaders never `await` data. They start queries with `void context.queryClient.prefetchQuery(...)` / `prefetchInfiniteQuery(...)` so navigation happens immediately. During SSR the router/query integration streams the results to the client.
+- Components read data with `useSuspenseQuery` inside a `<Suspense fallback={<...Skeleton />}>` that mirrors the real layout. Every Suspense boundary gets a skeleton fallback; `defaultPendingComponent` in `src/router.tsx` is only a last resort.
+- `beforeLoad` runs on every navigation, so it must not do server round trips. Read through the query cache (see `appShellQueries` in `src/routes/_app.tsx`).
+- Queries default to a short `staleTime` (`src/lib/tanstack-query/root-provider.tsx`) so revisits render from cache.
+
+### Mutations
+
+Every mutation server function declares which query groups it affects with the single-flight middleware (`src/lib/tanstack-query/single-flight.ts`):
+
+```ts
+createServerFn({ method: "POST" })
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, PRODUCT_QUERY_KEY])])
+```
+
+The middleware sends the keys of the affected cached queries with the request, re-runs them on the server after the mutation and writes the results into the client cache, all in one round trip. Infinite queries and anything it can't rebuild are invalidated instead. So:
+
+- Don't call `invalidateQueries` in mutation hooks for data the middleware covers, and don't hand-patch the cache after a mutation by re-implementing server logic (sorting, date bucketing, totals).
+- New queries must be rebuildable from their key: add them to the feature's `*QueryResolver` in `<feature>.queries.ts` (registered in `src/lib/tanstack-query/query-resolvers.ts`).
+- List every query group the mutation can change, including ones that embed the changed data (e.g. renaming a product affects transactions, recurring, shortcuts and shopping).
+
+Optimistic updates are for small, predictable, frequent actions (toggling tags, checking items, reordering), not for creates/edits whose result the server computes. Use `optimisticallyUpdate` (`src/lib/tanstack-query/optimistic.ts`) in `onMutate`. Call the returned rollback in `onError` and when the result tuple holds an expected error, and show a toast. On success, the single-flight response replaces the optimistic data. Pass the objects the UI needs (e.g. the whole `tag`) as mutation variables so the optimistic state doesn't depend on other caches.
+
+Everything else shows pending state on its trigger right away (`LoaderButton` with `isLoading={mutation.isPending}`, disabled while pending).
+
 ## Pull requests
 
 PRs are merged with GitHub's "Rebase and merge", so every PR must be rebaseable onto `main`:

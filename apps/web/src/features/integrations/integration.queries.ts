@@ -1,3 +1,4 @@
+import type { QueryResolver } from "@/lib/tanstack-query/query-resolvers";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { integrationController } from "./integration.controller";
 
@@ -36,4 +37,9 @@ function getIntegrationRequestLogsOptions(tokenId: string | null) {
 export const integrationQueries = {
   getIntegrationTokensOptions,
   getIntegrationRequestLogsOptions,
+};
+
+export const integrationQueryResolver: Record<string, QueryResolver> = {
+  [INTEGRATION_QUERY_KEY]: ([, kind]) =>
+    kind === "tokens" ? getIntegrationTokensOptions() : undefined,
 };

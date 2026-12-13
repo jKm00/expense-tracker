@@ -1,3 +1,4 @@
+import type { QueryResolver } from "@/lib/tanstack-query/query-resolvers";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { productController } from "./products.controller";
 
@@ -66,4 +67,14 @@ export const productQueries = {
   getProductKpisOptions,
   getProductOptions,
   getProductStatsOptions,
+};
+
+export const productQueryResolver: Record<string, QueryResolver> = {
+  [PRODUCT_QUERY_KEY]: ([, a, b]) => {
+    if (a === undefined) return getProductsOptions();
+    if (a === "kpis") return getProductKpisOptions();
+    if (typeof a !== "string" || a === "list") return undefined;
+    if (b === "stats") return getProductStatsOptions(a);
+    return getProductOptions(a);
+  },
 };

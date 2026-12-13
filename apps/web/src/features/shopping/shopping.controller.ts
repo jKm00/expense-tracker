@@ -1,3 +1,8 @@
+import { singleFlight } from "@/lib/tanstack-query/single-flight";
+import { PRODUCT_QUERY_KEY } from "@/features/products/products.queries";
+import { SHOPPING_QUERY_KEY } from "@/features/shopping/shopping.queries";
+import { TRANSACTION_QUERY_KEY } from "@/features/transactions/transactions.queries";
+import { YEAR_IN_REVIEW_QUERY_KEY } from "@/features/year-in-review/year-in-review.queries";
 import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "../auth/auth.utils";
 import { shoppingService } from "./shopping.service";
@@ -16,7 +21,7 @@ const getShoppingList = createServerFn({ method: "GET" })
   });
 
 const addShoppingItem = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [SHOPPING_QUERY_KEY, PRODUCT_QUERY_KEY])])
   .validator(addShoppingItemSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -24,7 +29,7 @@ const addShoppingItem = createServerFn({ method: "POST" })
   });
 
 const toggleShoppingItem = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [SHOPPING_QUERY_KEY])])
   .validator(toggleShoppingItemSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -36,7 +41,7 @@ const toggleShoppingItem = createServerFn({ method: "POST" })
   });
 
 const removeShoppingItem = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [SHOPPING_QUERY_KEY])])
   .validator(removeShoppingItemSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -44,21 +49,21 @@ const removeShoppingItem = createServerFn({ method: "POST" })
   });
 
 const clearCompletedShoppingItems = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [SHOPPING_QUERY_KEY])])
   .handler(async ({ context }) => {
     const userId = context.user.id;
     return await shoppingService.clearCompletedShoppingItems(userId);
   });
 
 const clearShoppingList = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [SHOPPING_QUERY_KEY])])
   .handler(async ({ context }) => {
     const userId = context.user.id;
     return await shoppingService.clearShoppingList(userId);
   });
 
 const completeShopping = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(completeShoppingSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;

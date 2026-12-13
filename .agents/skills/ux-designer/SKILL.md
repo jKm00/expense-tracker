@@ -60,6 +60,20 @@ Every interaction gets a visible response immediately, even when the result take
 
 **Optimistic updates**: where an action nearly always succeeds and is cheap to reverse — toggling a favourite, checking off a task, reordering a list — apply the change instantly and reconcile in the background. Skip it when failure is likely or a silent rollback would confuse the user, and always surface the revert if one happens.
 
+## Snappiness
+
+The app should feel instant. Waiting is sometimes unavoidable; waiting with no visible response never is.
+
+- **Navigate immediately.** A click on a link changes the page at once. Never hold navigation until the next page's data has loaded: render the page shell and stream data into skeletons (see Loading).
+- **Render from cache when you can.** Revisiting a page should show what was there before straight away and refresh it in the background, not flash a skeleton again.
+- **Every action responds on the frame it's triggered.** At minimum the trigger shows it's working (spinner, disabled state) the moment it's clicked. Never leave a button looking idle while a request is in flight.
+- **Pick the right update strategy for each mutation:**
+  - **Optimistic update** — small, frequent, predictable actions that nearly always succeed: toggling a tag, checking off an item, reordering, removing a row from a list. Apply the change before the server answers; on failure, roll back and say so.
+  - **Pending state + fresh server data in the same response** — actions whose result the client can't predict exactly or that ripple into totals and other lists: creating or editing a transaction, saving a form, anything that computes prices, stats or ordering on the server. Show progress on the trigger, then update from the mutation's response in one round trip, never a second fetch. Don't fake these optimistically: a wrong guess that corrects itself looks like a bug.
+- **Never stitch server logic on the client.** Re-implementing server rules (sorting, date bucketing, totals) to patch a cache drifts from the server and produces subtle bugs. Either the change is trivial and local (optimistic), or the server sends the result.
+
+How this is implemented in this repo is described under "Snappiness" in `agent.md`.
+
 ## Animations & transitions
 
 Subtle enough to go unnoticed — the user should only feel their absence, as a vague sense that something is missing. An animation you clearly notice is too much. Keep them short, ease-out, and on cheap properties (transform/opacity). Respect `prefers-reduced-motion`.

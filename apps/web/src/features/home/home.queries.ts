@@ -1,3 +1,4 @@
+import type { QueryResolver } from "@/lib/tanstack-query/query-resolvers";
 import { queryOptions } from "@tanstack/react-query";
 import { homeController } from "./home.controller";
 
@@ -12,4 +13,8 @@ function getHomeWidgetsOptions() {
 
 export const homeQueries = {
   getHomeWidgetsOptions,
+};
+
+export const homeQueryResolver: Record<string, QueryResolver> = {
+  [HOME_QUERY_KEY]: () => getHomeWidgetsOptions(),
 };

@@ -1,3 +1,8 @@
+import { singleFlight } from "@/lib/tanstack-query/single-flight";
+import { PRODUCT_QUERY_KEY } from "@/features/products/products.queries";
+import { SHOPPING_QUERY_KEY } from "@/features/shopping/shopping.queries";
+import { TRANSACTION_QUERY_KEY } from "@/features/transactions/transactions.queries";
+import { YEAR_IN_REVIEW_QUERY_KEY } from "@/features/year-in-review/year-in-review.queries";
 import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "../auth/auth.utils";
 import {
@@ -99,7 +104,7 @@ const matchScan = createServerFn({ method: "POST" })
   });
 
 const completeTransactionScan = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(completeReceiptTransactionScanSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -107,7 +112,7 @@ const completeTransactionScan = createServerFn({ method: "POST" })
   });
 
 const completeCheckoutScan = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY, SHOPPING_QUERY_KEY])])
   .validator(completeReceiptCheckoutScanSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -115,7 +120,7 @@ const completeCheckoutScan = createServerFn({ method: "POST" })
   });
 
 const completeTransactionReplacementScan = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(completeReceiptTransactionReplacementScanSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;

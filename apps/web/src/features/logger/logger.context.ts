@@ -24,6 +24,23 @@ export async function runWithLogContext<T>(
   return store.run(ctx, fn);
 }
 
+/**
+ * Runs work that belongs to the current request but shouldn't shape its log
+ * event (e.g. queries re-run by a single-flight mutation): their attributes
+ * and expected errors go to a throwaway context instead of the request's.
+ */
+export async function runWithDetachedLogContext<T>(fn: () => T): Promise<T> {
+  const parent = als?.getStore();
+  return runWithLogContext(
+    {
+      requestId: parent?.requestId ?? crypto.randomUUID(),
+      sampled: false,
+      attrs: {},
+    },
+    fn,
+  );
+}
+
 export function getLogger() {
   const ctx = als?.getStore();
 

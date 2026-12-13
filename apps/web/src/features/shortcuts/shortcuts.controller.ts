@@ -1,3 +1,6 @@
+import { singleFlight } from "@/lib/tanstack-query/single-flight";
+import { HOME_QUERY_KEY } from "@/features/home/home.queries";
+import { SHORTCUT_QUERY_KEY } from "@/features/shortcuts/shortcuts.queries";
 import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "../auth/auth.utils";
 import { shortcutService } from "./shortcuts.service";
@@ -23,14 +26,14 @@ const getShortcut = createServerFn({ method: "GET" })
   });
 
 const createShortcut = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [SHORTCUT_QUERY_KEY, HOME_QUERY_KEY])])
   .validator(createShortcutSchema)
   .handler(async ({ context, data }) => {
     return await shortcutService.createShortcut(context.user.id, data);
   });
 
 const updateShortcut = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [SHORTCUT_QUERY_KEY, HOME_QUERY_KEY])])
   .validator(updateShortcutSchema)
   .handler(async ({ context, data }) => {
     const { shortcutId, ...rest } = data;
@@ -42,7 +45,7 @@ const updateShortcut = createServerFn({ method: "POST" })
   });
 
 const deleteShortcut = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [SHORTCUT_QUERY_KEY, HOME_QUERY_KEY])])
   .validator(deleteShortcutSchema)
   .handler(async ({ context, data }) => {
     return await shortcutService.deleteShortcut(
@@ -52,7 +55,7 @@ const deleteShortcut = createServerFn({ method: "POST" })
   });
 
 const reorderShortcuts = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [SHORTCUT_QUERY_KEY])])
   .validator(reorderShortcutsSchema)
   .handler(async ({ context, data }) => {
     return await shortcutService.reorderShortcuts(

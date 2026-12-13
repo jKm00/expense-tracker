@@ -1,3 +1,10 @@
+import { singleFlight } from "@/lib/tanstack-query/single-flight";
+import { PRODUCT_QUERY_KEY } from "@/features/products/products.queries";
+import { RECURRING_QUERY_KEY } from "@/features/recurring/recurring.queries";
+import { SHOPPING_QUERY_KEY } from "@/features/shopping/shopping.queries";
+import { SHORTCUT_QUERY_KEY } from "@/features/shortcuts/shortcuts.queries";
+import { TAG_QUERY_KEY } from "@/features/tags/tags.queries";
+import { TRANSACTION_QUERY_KEY } from "@/features/transactions/transactions.queries";
 import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "../auth/auth.utils";
 import { productService } from "./products.service";
@@ -55,7 +62,7 @@ const getProductStats = createServerFn({ method: "GET" })
   });
 
 const addProduct = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY])])
   .validator(addProductSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -66,7 +73,7 @@ const addProduct = createServerFn({ method: "POST" })
   });
 
 const updateProduct = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY, RECURRING_QUERY_KEY, SHORTCUT_QUERY_KEY, SHOPPING_QUERY_KEY])])
   .validator(updateProductSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -76,7 +83,7 @@ const updateProduct = createServerFn({ method: "POST" })
   });
 
 const deleteProduct = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY, RECURRING_QUERY_KEY, SHORTCUT_QUERY_KEY, SHOPPING_QUERY_KEY])])
   .validator(deleteProductSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -85,7 +92,7 @@ const deleteProduct = createServerFn({ method: "POST" })
   });
 
 const linkTagToProduct = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TAG_QUERY_KEY, TRANSACTION_QUERY_KEY])])
   .validator(linkTagSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -94,7 +101,7 @@ const linkTagToProduct = createServerFn({ method: "POST" })
   });
 
 const unlinkTagFromProduct = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TAG_QUERY_KEY, TRANSACTION_QUERY_KEY])])
   .validator(linkTagSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -103,7 +110,7 @@ const unlinkTagFromProduct = createServerFn({ method: "POST" })
   });
 
 const addProductAlias = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY])])
   .validator(addProductAliasSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -112,7 +119,7 @@ const addProductAlias = createServerFn({ method: "POST" })
   });
 
 const updateProductAlias = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY])])
   .validator(updateProductAliasSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -121,7 +128,7 @@ const updateProductAlias = createServerFn({ method: "POST" })
   });
 
 const deleteProductAlias = createServerFn({ method: "POST" })
-  .middleware([authenticated])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY])])
   .validator(deleteProductAliasSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
