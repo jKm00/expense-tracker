@@ -2,6 +2,7 @@ import { ok } from "@/utils/result";
 import { err } from "../logger/logger.result";
 import { getLogger } from "../logger/logger.context";
 import { productService } from "../products/products.service";
+import { transactionService } from "../transactions/transactions.service";
 import { shortcutRepo } from "./shortcuts.repo";
 import { CreateShortcutDTO } from "./shortcuts.dtos";
 
@@ -174,7 +175,91 @@ async function reorderShortcuts(userId: string, shortcutIds: string[]) {
   }
 }
 
+/**
+ * Replaces a transaction's items with a shortcut's product. An integration
+ * import already has the right store, date and amount, so only the items
+ * change and the amount is kept. Other transactions take the shortcut's store
+ * (when it has one) and its price, or the given price when it has none.
+ */
+async function applyShortcut(
+  userId: string,
+  {
+    shortcutId,
+    transactionId,
+    productId,
+    price,
+  }: {
+    shortcutId: string;
+    transactionId: string;
+    productId: string;
+    price?: string;
+  },
+) {
+  getLogger().addAttrs({
+    shortcutAction: "applyShortcut",
+    shortcutId,
+    transactionId,
+  });
+
+  const [shortcutError, shortcut] = await getShortcut(userId, shortcutId);
+  if (shortcutError) {
+    return err(shortcutError);
+  }
+
+  const product = shortcut.products.find((p) => p.id === productId);
+  if (!product) {
+    return err({
+      reason: "SHORTCUT_PRODUCT_NOT_FOUND" as const,
+      message: `Product ${productId} is not part of shortcut ${shortcutId}`,
+    });
+  }
+
+  const [transactionError, transaction] =
+    await transactionService.getTransaction(userId, transactionId);
+  if (transactionError) {
+    return err(transactionError);
+  }
+
+  const fromIntegration = transaction.source === "integration";
+  getLogger().addAttrs({ shortcutAppliedToIntegration: fromIntegration });
+
+  const entryPrice = fromIntegration
+    ? Math.abs(Number(transaction.totalPrice)).toFixed(2)
+    : (shortcut.price ?? price);
+  if (!entryPrice || !(Number(entryPrice) > 0)) {
+    return err({
+      reason: "SHORTCUT_PRICE_REQUIRED" as const,
+      message: "A price is required to apply this shortcut",
+    });
+  }
+
+  const [updateError, updated] = await transactionService.updateTransaction(
+    userId,
+    transactionId,
+    {
+      transaction: fromIntegration
+        ? {}
+        : { store: shortcut.store ?? transaction.store },
+      entries: [
+        {
+          product: { id: product.id, name: product.name },
+          quantity: "1",
+          price: entryPrice,
+          type: shortcut.type,
+          tagIds: [],
+        },
+      ],
+    },
+  );
+  if (updateError) {
+    return err(updateError);
+  }
+
+  return ok(updated);
+}
+
 export const shortcutService = {
+  applyShortcut,
   reorderShortcuts,
   getShortcuts,
   getShortcut,

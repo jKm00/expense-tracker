@@ -28,6 +28,31 @@ async function getAll(userId: string, start: Date, end: Date) {
   });
 }
 
+async function getNeedingReview(userId: string) {
+  return await db.query.transactions.findMany({
+    with: {
+      entries: {
+        with: {
+          products: {
+            with: {
+              tags: true,
+            },
+          },
+          tags: true,
+        },
+      },
+    },
+    where: {
+      userId,
+      needsReview: true,
+    },
+    orderBy: (transaction, { desc }) => [
+      desc(transaction.date),
+      desc(transaction.id),
+    ],
+  });
+}
+
 async function getKpis(userId: string, start: Date, end: Date) {
   const [{ transactionCount }] = await db
     .select({
@@ -127,6 +152,7 @@ async function removeAllEntryTagLinks(entryId: string) {
 
 export const transactionRepo = {
   getAll,
+  getNeedingReview,
   getKpis,
   getOne,
   save,

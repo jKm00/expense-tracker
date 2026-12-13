@@ -18,13 +18,39 @@ vi.mock("../products/products.service", () => ({
   },
 }));
 
+vi.mock("../transactions/transactions.service", () => ({
+  transactionService: {
+    getTransaction: vi.fn(),
+    updateTransaction: vi.fn(),
+  },
+}));
+
 import { shortcutService } from "./shortcuts.service";
+import { transactionService } from "../transactions/transactions.service";
 import { shortcutRepo } from "./shortcuts.repo";
 import { productService } from "../products/products.service";
 import { ShortcutWithProducts } from "./shortcuts.models";
 
 const repo = vi.mocked(shortcutRepo);
 const products = vi.mocked(productService);
+const transactions = vi.mocked(transactionService);
+
+function makeTransaction(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "t1",
+    userId: "u1",
+    store: "Rema 1000",
+    description: null,
+    source: "integration",
+    needsReview: true,
+    totalPrice: "-89.90",
+    date: new Date("2026-12-01T10:00:00Z"),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    entries: [],
+    ...overrides,
+  } as any;
+}
 
 function makeShortcut(
   overrides: Partial<ShortcutWithProducts> = {},
@@ -189,6 +215,108 @@ describe("shortcutService", () => {
       const [error] = await shortcutService.deleteShortcut("u1", "s1");
       expect(error?.reason).toBe("SHORTCUT_NOT_FOUND");
       expect(repo.softDelete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("applyShortcut", () => {
+    const apply = { shortcutId: "s1", transactionId: "t1", productId: "p1" };
+
+    beforeEach(() => {
+      repo.getOne.mockResolvedValue(
+        makeShortcut({ store: "Circle K", price: "25.00" }),
+      );
+      transactions.updateTransaction.mockResolvedValue([
+        null,
+        makeTransaction(),
+      ] as any);
+    });
+
+    it("only replaces the items of an integration import, keeping its amount", async () => {
+      transactions.getTransaction.mockResolvedValue([
+        null,
+        makeTransaction(),
+      ] as any);
+
+      const [error] = await shortcutService.applyShortcut("u1", {
+        ...apply,
+        price: "10",
+      });
+
+      expect(error).toBeNull();
+      expect(transactions.updateTransaction).toHaveBeenCalledWith("u1", "t1", {
+        transaction: {},
+        entries: [
+          {
+            product: { id: "p1", name: "Energy drink" },
+            quantity: "1",
+            price: "89.90",
+            type: "expense",
+            tagIds: [],
+          },
+        ],
+      });
+    });
+
+    it("uses the shortcut's store and price for other transactions", async () => {
+      transactions.getTransaction.mockResolvedValue([
+        null,
+        makeTransaction({ source: "manual", store: "Kiwi" }),
+      ] as any);
+
+      await shortcutService.applyShortcut("u1", apply);
+
+      const [, , update] = transactions.updateTransaction.mock.calls[0];
+      expect(update.transaction).toEqual({ store: "Circle K" });
+      expect(update.entries[0].price).toBe("25.00");
+    });
+
+    it("keeps the store and uses the given price when the shortcut has neither", async () => {
+      repo.getOne.mockResolvedValue(makeShortcut({ store: null, price: null }));
+      transactions.getTransaction.mockResolvedValue([
+        null,
+        makeTransaction({ source: "manual", store: "Kiwi" }),
+      ] as any);
+
+      await shortcutService.applyShortcut("u1", { ...apply, price: "42" });
+
+      const [, , update] = transactions.updateTransaction.mock.calls[0];
+      expect(update.transaction).toEqual({ store: "Kiwi" });
+      expect(update.entries[0].price).toBe("42");
+    });
+
+    it("returns SHORTCUT_PRICE_REQUIRED when no price is known", async () => {
+      repo.getOne.mockResolvedValue(makeShortcut({ price: null }));
+      transactions.getTransaction.mockResolvedValue([
+        null,
+        makeTransaction({ source: "manual" }),
+      ] as any);
+
+      const [error] = await shortcutService.applyShortcut("u1", apply);
+
+      expect(error?.reason).toBe("SHORTCUT_PRICE_REQUIRED");
+      expect(transactions.updateTransaction).not.toHaveBeenCalled();
+    });
+
+    it("returns SHORTCUT_PRODUCT_NOT_FOUND for a product outside the shortcut", async () => {
+      const [error] = await shortcutService.applyShortcut("u1", {
+        ...apply,
+        productId: "other",
+      });
+
+      expect(error?.reason).toBe("SHORTCUT_PRODUCT_NOT_FOUND");
+      expect(transactions.getTransaction).not.toHaveBeenCalled();
+    });
+
+    it("passes on transaction errors", async () => {
+      transactions.getTransaction.mockResolvedValue([
+        { reason: "TRANSACTION_UNAUTHORIZED", message: "no" },
+        null,
+      ] as any);
+
+      const [error] = await shortcutService.applyShortcut("u1", apply);
+
+      expect(error?.reason).toBe("TRANSACTION_UNAUTHORIZED");
+      expect(transactions.updateTransaction).not.toHaveBeenCalled();
     });
   });
 });
