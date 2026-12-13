@@ -1,7 +1,8 @@
-import { useDeferredValue, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowUpRight, Package, Search, Store, Tag } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, useActiveTooltipLabel } from "recharts";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,6 +26,8 @@ import { cn } from "@/lib/utils";
 import { formatAmountNoDecimals } from "@/utils/format";
 import { formatMoney } from "@/features/monthly-report/monthly-report.utils";
 import { YearDetails, YearDetailsItem } from "../year-in-review.models";
+import { yearInReviewQueries } from "../year-in-review.queries";
+import { YearOverviewPurchasesSheet } from "./year-overview-purchases-sheet";
 import { getYearDetailsItemKey, toMonthlyChartData } from "../year-in-review.utils";
 
 type ExplorerTab = "products" | "tags" | "stores";
@@ -230,7 +233,34 @@ function ItemDetail({
   year: number;
   total: number;
 }) {
+  const queryClient = useQueryClient();
   const data = toMonthlyChartData(item.monthly);
+  const itemKey = getYearDetailsItemKey(item);
+  // The month whose bar is hovered or focused, and the one shown in the sheet.
+  const activeMonthRef = useRef<number | null>(null);
+  const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<{ month: number; side: "right" | "bottom" } | null>(
+    null,
+  );
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  function toMonth(label: unknown) {
+    const month = data.findIndex((row) => row.label === label);
+    return month >= 0 && item.monthly[month] > 0 ? month : null;
+  }
+
+  function prefetchMonth(month: number | null) {
+    if (month === null) return;
+    void queryClient.prefetchQuery(
+      yearInReviewQueries.getYearItemPurchasesOptions(year, tab, itemKey, month),
+    );
+  }
+
+  function openMonth(month: number | null) {
+    if (month === null) return;
+    setSheet({ month, side: window.innerWidth < 768 ? "bottom" : "right" });
+    setIsSheetOpen(true);
+  }
   const activeMonths = item.monthly.filter((amount) => amount > 0).length;
   const bestMonth = item.monthly.indexOf(Math.max(...item.monthly));
   const countLabel =
@@ -284,8 +314,36 @@ function ItemDetail({
         />
       </dl>
 
-      <ChartContainer config={itemChartConfig} className="h-[180px] w-full">
-        <BarChart accessibilityLayer data={data} margin={{ left: 4, right: 4 }}>
+      <ChartContainer
+        config={itemChartConfig}
+        className={cn("h-[180px] w-full", hoveredMonth !== null && "cursor-pointer")}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          if (activeMonthRef.current === null) return;
+          event.preventDefault();
+          openMonth(activeMonthRef.current);
+        }}
+      >
+        <BarChart
+          accessibilityLayer
+          data={data}
+          margin={{ left: 4, right: 4 }}
+          onClick={(state) => openMonth(toMonth(state.activeLabel))}
+          onMouseMove={(state) => {
+            const month = toMonth(state.activeLabel);
+            if (month === hoveredMonth) return;
+            setHoveredMonth(month);
+            prefetchMonth(month);
+          }}
+          onMouseLeave={() => setHoveredMonth(null)}
+        >
+          <ActiveMonthTracker
+            onChange={(label) => {
+              const month = toMonth(label);
+              activeMonthRef.current = month;
+              prefetchMonth(month);
+            }}
+          />
           <CartesianGrid vertical={false} />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
           <YAxis
@@ -295,7 +353,7 @@ function ItemDetail({
             tickFormatter={(value) => formatAmountNoDecimals(value)}
           />
           <ChartTooltip
-            cursor={false}
+            cursor={{ opacity: 0.6 }}
             content={
               <ChartTooltipContent
                 formatter={(value) => (
@@ -312,9 +370,32 @@ function ItemDetail({
       <p className="text-xs text-muted-foreground">
         Spent in {activeMonths} of 12 months
         {activeMonths > 0 && `, about ${formatMoney(item.amount / activeMonths)} in each`}.
+        {activeMonths > 0 && " Select a bar to see its purchases."}
       </p>
+      {sheet && (
+        <YearOverviewPurchasesSheet
+          open={isSheetOpen}
+          onOpenChange={setIsSheetOpen}
+          side={sheet.side}
+          year={year}
+          kind={tab}
+          item={item}
+          month={sheet.month}
+        />
+      )}
     </div>
   );
+}
+
+/** Reports the bar the tooltip points at, so the keyboard can open it too. */
+function ActiveMonthTracker({ onChange }: { onChange: (label: unknown) => void }) {
+  const label = useActiveTooltipLabel();
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  useEffect(() => {
+    onChangeRef.current(label);
+  }, [label]);
+  return null;
 }
 
 function MiniStat({ label, value }: { label: string; value: string }) {
