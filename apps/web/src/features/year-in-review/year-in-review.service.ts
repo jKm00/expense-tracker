@@ -4,6 +4,8 @@ import { err } from "../logger/logger.result";
 import { getLogger } from "../logger/logger.context";
 import { transactionService } from "../transactions/transactions.service";
 import {
+  YearDetails,
+  YearDetailsItem,
   YearInReview,
   YearInReviewMonth,
   YearInReviewPersonality,
@@ -43,6 +45,39 @@ async function getYearInReview(
   }
 
   return ok(buildYearInReview(transactions, year));
+}
+
+/**
+ * The Wrapped highlights plus every product, tag and store of the year. Unlike
+ * the Wrapped story it isn't seasonal: any year up to the current one works.
+ */
+async function getYearDetails(
+  userId: string,
+  year: number,
+  now: Date = new Date(),
+) {
+  const logger = getLogger();
+  logger.addAttrs({ yearInReviewAction: "getYearDetails", year });
+
+  if (year > now.getFullYear()) {
+    return err({
+      reason: "YEAR_DETAILS_FUTURE_YEAR",
+      message: `Year details for ${year} are not available yet`,
+    });
+  }
+
+  const [error, transactions] = await transactionService.getTransactionsForYear(
+    userId,
+    year,
+  );
+  if (error) {
+    return err({
+      reason: "YEAR_DETAILS_DB_ERROR",
+      message: `Failed to build year details for user ${userId} in ${year}`,
+    });
+  }
+
+  return ok(buildYearDetails(transactions, year, now));
 }
 
 type Tally = Map<string, YearInReviewRankedItem>;
@@ -200,6 +235,92 @@ function buildYearInReview(
   };
 }
 
+type DetailsTally = Map<string, YearDetailsItem>;
+
+function addToDetailsTally(
+  tally: DetailsTally,
+  key: string,
+  item: { id: string | null; name: string },
+  month: number,
+  amount: number,
+  count: number,
+) {
+  const current =
+    tally.get(key) ??
+    { ...item, amount: 0, count: 0, monthly: Array.from({ length: 12 }, () => 0) };
+  current.amount += amount;
+  current.count += count;
+  current.monthly[month] += amount;
+  tally.set(key, current);
+}
+
+function sortedByAmount(tally: DetailsTally): YearDetailsItem[] {
+  return [...tally.values()].sort(
+    (a, b) => b.amount - a.amount || a.name.localeCompare(b.name),
+  );
+}
+
+/**
+ * Every product, tag and store with its yearly and monthly spending, counted
+ * the same way as the Wrapped highlights (`buildYearInReview`).
+ */
+function buildYearDetails(
+  transactions: YearInReviewTransaction[],
+  year: number,
+  now: Date = new Date(),
+): YearDetails {
+  const products: DetailsTally = new Map();
+  const tags: DetailsTally = new Map();
+  const stores: DetailsTally = new Map();
+
+  for (const transaction of transactions) {
+    const date = dayjs(transaction.date);
+    if (date.year() !== year) continue;
+    const month = date.month();
+
+    let transactionExpenses = 0;
+    for (const entry of transaction.entries) {
+      if (entry.type === "income") continue;
+      const amount = Math.abs(Number(entry.price)) * entry.quantity;
+      transactionExpenses += amount;
+
+      const product = entry.products;
+      addToDetailsTally(
+        products,
+        product ? `id:${product.id}` : "unknown",
+        { id: product?.id ?? null, name: product?.name ?? "Unknown product" },
+        month,
+        amount,
+        entry.quantity,
+      );
+
+      const entryTags = entry.tags.length ? entry.tags : (product?.tags ?? []);
+      for (const tag of entryTags) {
+        addToDetailsTally(tags, tag.id, tag, month, amount, 1);
+      }
+    }
+
+    const store = transaction.store?.trim();
+    if (store && transactionExpenses > 0) {
+      addToDetailsTally(
+        stores,
+        store,
+        { id: null, name: store },
+        month,
+        transactionExpenses,
+        1,
+      );
+    }
+  }
+
+  return {
+    review: buildYearInReview(transactions, year, now),
+    products: sortedByAmount(products),
+    tags: sortedByAmount(tags),
+    stores: sortedByAmount(stores),
+  };
+}
+
 function getLongestNoSpendStreak(
   spendByDay: Map<string, number>,
   year: number,
@@ -274,4 +395,6 @@ function getPersonality(stats: {
 export const yearInReviewService = {
   getYearInReview,
   buildYearInReview,
+  getYearDetails,
+  buildYearDetails,
 };

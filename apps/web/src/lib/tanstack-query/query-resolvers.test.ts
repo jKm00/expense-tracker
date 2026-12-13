@@ -44,6 +44,7 @@ describe("resolveRefreshableQuery", () => {
     ["analytics preferences", analyticsQueries.getPreferencesOptions().queryKey],
     ["integration tokens", integrationQueries.getIntegrationTokensOptions().queryKey],
     ["year in review", yearInReviewQueries.getYearInReviewOptions(2026).queryKey],
+    ["year details", yearInReviewQueries.getYearDetailsOptions(2026).queryKey],
     ["scans", receiptScanningQueries.listScansOptions().queryKey],
     ["scans page", receiptScanningQueries.listScansOptions("cursor-1").queryKey],
     ["scan", receiptScanningQueries.getScanOptions("scan-1").queryKey],
