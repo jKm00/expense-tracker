@@ -50,6 +50,23 @@ async function getTransactionsForYear(userId: string, year: number) {
   }
 }
 
+/** Transactions dated between `start` and `end`, both inclusive. */
+async function getTransactionsBetween(userId: string, start: Date, end: Date) {
+  const logger = getLogger();
+  logger.addAttrs({ transactionAction: "getTransactionsBetween" });
+
+  try {
+    const transactions = await transactionRepo.getAll(userId, start, end);
+    logger.addAttrs({ transactionCount: transactions.length });
+    return ok(transactions);
+  } catch (error) {
+    return err({
+      reason: "TRANSACTION_DB_ERROR",
+      message: `Failed to fetch transactions for user ${userId} between ${start.toISOString()} and ${end.toISOString()}`,
+    });
+  }
+}
+
 async function getTransactionKpis(
   userId: string,
   input: GetTransactionsDTO,
@@ -524,6 +541,7 @@ async function resolveProduct(
 export const transactionService = {
   getTransactions,
   getTransactionsForYear,
+  getTransactionsBetween,
   getTransactionKpis,
   getTransaction,
   saveTransaction,

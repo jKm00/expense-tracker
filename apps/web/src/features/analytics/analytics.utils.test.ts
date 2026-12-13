@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { filterTransactionsByTags, getMergedEntryTags } from "./analytics.utils";
+import {
+  filterTransactionsByTags,
+  getMergedEntryTags,
+  parseAnalyticsFocus,
+  serializeAnalyticsFocus,
+} from "./analytics.utils";
 import { makeEntry, makeProduct, makeTag, makeTransaction } from "../__test-fixtures__";
 import { calculateVariableTotals } from "./analytics.calculations";
 
@@ -85,5 +90,24 @@ describe("analytics.utils", () => {
       const totals = calculateVariableTotals([tx as any]);
       expect(totals.variableExpenses).toBe(24);
     });
+  });
+
+  describe("analytics focus param", () => {
+    it.each([
+      ["tag:abc", { type: "tag", id: "abc" }],
+      ["product:untagged", { type: "product", id: "untagged" }],
+      ["day:12", { type: "day", day: 12, series: "current" }],
+      ["compare-day:3", { type: "day", day: 3, series: "comparison" }],
+    ] as const)("round-trips %s", (value, expected) => {
+      expect(parseAnalyticsFocus(value)).toEqual(expected);
+      expect(serializeAnalyticsFocus(expected)).toBe(value);
+    });
+
+    it.each([undefined, "", "tag:", "day:0", "day:32", "day:x", "store:1", "tag"])(
+      "rejects %s",
+      (value) => {
+        expect(parseAnalyticsFocus(value)).toBeNull();
+      },
+    );
   });
 });

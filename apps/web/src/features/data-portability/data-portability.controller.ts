@@ -9,6 +9,7 @@ import { TRANSACTION_QUERY_KEY } from "@/features/transactions/transactions.quer
 import { YEAR_IN_REVIEW_QUERY_KEY } from "@/features/year-in-review/year-in-review.queries";
 import { dataPortabilityService } from "./data-portability.service";
 import { applyImportSchema, exportPeriodSchema, previewImportSchema } from "./data-portability.dtos";
+import { MONTHLY_REPORT_QUERY_KEY } from "@/features/monthly-report/monthly-report.queries";
 
 const exportData = createServerFn({ method: "POST" })
   .middleware([authenticated])
@@ -29,6 +30,7 @@ const applyImport = createServerFn({ method: "POST" })
     authenticated,
     singleFlight(() => [
       TRANSACTION_QUERY_KEY,
+      MONTHLY_REPORT_QUERY_KEY,
       PRODUCT_QUERY_KEY,
       TAG_QUERY_KEY,
       RECURRING_QUERY_KEY,

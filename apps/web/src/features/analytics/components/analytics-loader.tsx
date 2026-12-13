@@ -1,4 +1,4 @@
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { transactionQueries } from "@/features/transactions/transactions.queries";
 import { recurringQueries } from "@/features/recurring/recurring.queries";
 import { analyticsQueries } from "@/features/analytics/analytics.queries";
@@ -10,28 +10,34 @@ import {
   ExpectedErrorMessage,
   ExpectedErrorTitle,
 } from "@/components/custom/errors/expected-error";
-import { getComparisonDate } from "@/features/analytics/analytics.utils";
+import {
+  getComparisonLabel,
+  getComparisonMonths,
+} from "@/features/analytics/analytics.utils";
 import { Route } from "@/routes/_app/dashboard/analytics";
 import { AnalyticsDashboard } from "./analytics-dashboard";
 import dayjs from "dayjs";
 
 export function AnalyticsLoader() {
-  const { month, year, comparison } = Route.useSearch();
+  const { month, year, comparison, focus, from } = Route.useSearch();
   const {
     data: [expectedTransactionError, transactions],
     error: unexpectedTransactionError,
   } = useSuspenseQuery(transactionQueries.getTransactionsOptions(year, month));
 
-  const { compareYear, compareMonth } = getComparisonDate(
-    year,
-    month,
-    comparison,
-  );
-  const {
-    data: [, comparisonTransactions],
-  } = useSuspenseQuery(
-    transactionQueries.getTransactionsOptions(compareYear, compareMonth),
-  );
+  const comparisonMonths = getComparisonMonths(year, month, comparison);
+  // A comparison month that fails to load counts as empty: the selected
+  // month still shows, just without that part of the comparison.
+  const comparisonPeriods = useSuspenseQueries({
+    queries: comparisonMonths.map((period) =>
+      transactionQueries.getTransactionsOptions(period.year, period.month),
+    ),
+    combine: (results) =>
+      results.map((result, index) => ({
+        ...comparisonMonths[index],
+        transactions: result.data?.[1] ?? [],
+      })),
+  });
 
   const {
     data: [, recurrings],
@@ -78,7 +84,8 @@ export function AnalyticsLoader() {
   return (
     <AnalyticsDashboard
       transactions={transactions ?? []}
-      comparisonTransactions={comparisonTransactions ?? []}
+      comparisonPeriods={comparisonPeriods}
+      comparisonLabel={getComparisonLabel(comparisonMonths)}
       recurrings={recurrings ?? []}
       analyticsPreferences={preferencesResult?.[1] ?? null}
       products={productsQuery.data?.[1] ?? []}
@@ -87,8 +94,8 @@ export function AnalyticsLoader() {
       isTagsLoading={tagsQuery.isPending}
       month={selectedMonth}
       year={selectedYear}
-      compareMonth={compareMonth}
-      compareYear={compareYear}
+      focus={focus}
+      from={from}
     />
   );
 }

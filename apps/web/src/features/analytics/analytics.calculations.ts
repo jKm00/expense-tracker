@@ -1,13 +1,22 @@
 import { FullTransaction } from "@/features/transactions/transactions.models";
-import { AnalyticsMetrics, DailyExpensesDataPoint } from "./analytics.models";
+import {
+  AnalyticsMetrics,
+  DailyExpensesDataPoint,
+  FixedVariableMetrics,
+} from "./analytics.models";
 import { RecurringWithProduct } from "@/features/recurring/recurring.models";
 import dayjs from "dayjs";
+
+/** The parts of a transaction the calculations read, so server code can use them too. */
+export type CalculationTransaction = Pick<FullTransaction, "date" | "source"> & {
+  entries: Pick<FullTransaction["entries"][number], "price" | "quantity" | "type">[];
+};
 
 /**
  * Single-pass calculation of all analytics metrics from a transaction set.
  */
 export function calculateAnalyticsMetrics(
-  transactions: FullTransaction[],
+  transactions: CalculationTransaction[],
   month?: number,
   year?: number,
 ): AnalyticsMetrics {
@@ -127,7 +136,7 @@ export function calculateFixedTotalsFromRecurrings(
  * Calculate variable income and expenses from non-recurring transactions.
  */
 export function calculateVariableTotals(
-  transactions: FullTransaction[],
+  transactions: CalculationTransaction[],
 ): { variableIncome: number; variableExpenses: number } {
   let variableIncome = 0;
   let variableExpenses = 0;
@@ -153,7 +162,7 @@ export function calculateVariableTotals(
  * Used for comparison periods where we need actual historical fixed totals.
  */
 export function calculateFixedTotalsFromTransactions(
-  transactions: FullTransaction[],
+  transactions: CalculationTransaction[],
 ): { fixedIncome: number; fixedExpenses: number } {
   let fixedIncome = 0;
   let fixedExpenses = 0;
@@ -175,13 +184,16 @@ export function calculateFixedTotalsFromTransactions(
 }
 
 /**
- * Builds per-day expense totals for current and comparison periods.
+ * Builds per-day expense totals for current and comparison periods. With
+ * several comparison months, `comparisonTransactions` holds all of them and
+ * the comparison is the average per day.
  */
 export function buildDailyExpensesData(
-  transactions: FullTransaction[],
-  comparisonTransactions: FullTransaction[],
+  transactions: CalculationTransaction[],
+  comparisonTransactions: CalculationTransaction[],
   month: number,
   year: number,
+  comparisonMonthCount = 1,
 ): DailyExpensesDataPoint[] {
   if (transactions.length === 0 && comparisonTransactions.length === 0)
     return [];
@@ -229,6 +241,26 @@ export function buildDailyExpensesData(
   return Array.from(dailyExpenses, ([day, value]) => ({
     day,
     value,
-    comparison: comparisonDailyExpenses.get(day) || 0,
+    comparison: (comparisonDailyExpenses.get(day) || 0) / comparisonMonthCount,
   }));
+}
+
+export function calculateFixedVariableMetrics(
+  transactions: CalculationTransaction[],
+): FixedVariableMetrics {
+  return {
+    ...calculateFixedTotalsFromTransactions(transactions),
+    ...calculateVariableTotals(transactions),
+  };
+}
+
+/** Field-by-field average; `empty` when there's nothing to average. */
+export function averageRecords<T extends Record<string, number>>(records: T[], empty: T): T {
+  if (records.length === 0) return empty;
+  const result = { ...empty };
+  for (const key of Object.keys(empty) as (keyof T)[]) {
+    result[key] = (records.reduce((sum, record) => sum + record[key], 0) /
+      records.length) as T[keyof T];
+  }
+  return result;
 }
