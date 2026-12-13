@@ -125,7 +125,7 @@ export function YearOverviewExplorer({ details }: { details: YearDetails }) {
               : `No ${noun}s with spending this year.`}
           </p>
         ) : (
-          <div className="grid items-start gap-4 @4xl/year:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="grid grid-cols-1 items-start gap-4 @4xl/year:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div className="space-y-3">
               <InputGroup>
                 <InputGroupAddon>
