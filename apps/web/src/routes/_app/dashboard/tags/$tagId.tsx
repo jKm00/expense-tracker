@@ -18,18 +18,9 @@ import {
 } from "@/components/custom/page-header";
 import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
 import { KpiCard } from "@/features/analytics/components/kpi-card";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { DeleteTagDialog } from "@/features/tags/components/delete-tag.dialog";
-import { EditTagDialog } from "@/features/tags/components/edit-tag.dialog";
+import { EditTagForm } from "@/features/tags/components/edit-tag.form";
 import { tagsQueries } from "@/features/tags/tags.queries";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -39,7 +30,6 @@ import {
   Hash,
   Package,
   Palette,
-  SquarePen,
   Trash,
 } from "lucide-react";
 import { Suspense } from "react";
@@ -122,10 +112,6 @@ function TagDetailsContent() {
           View and edit details of the tag
         </PageHeaderDescription>
         <PageHeaderActions>
-          <EditTagDialog tag={tag}>
-            <SquarePen className="size-4" />
-            <span className="sr-only">Edit tag {tag.name}</span>
-          </EditTagDialog>
           <DeleteTagDialog
             tag={tag}
             onDeleted={() => navigate({ to: "/dashboard/tags" })}
@@ -166,26 +152,7 @@ function TagDetailsContent() {
         />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>General</CardTitle>
-          <CardDescription>General information about this tag</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Tag Name</Label>
-            <Input defaultValue={tag.name} readOnly className="bg-muted/30" />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Color</Label>
-            <Input
-              defaultValue={tag.color || "Not specified..."}
-              readOnly
-              className="bg-muted/30"
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <EditTagForm tag={tag} />
 
       <div className="space-y-2">
         <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">

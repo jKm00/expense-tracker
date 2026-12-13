@@ -16,6 +16,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -39,11 +40,23 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { ChevronDownIcon } from "lucide-react";
-import { useState } from "react";
+import { ChevronDownIcon, RotateCcw } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { productQueries } from "@/features/products/products.queries";
 import { normalizeToNoonUTC } from "@/utils/date";
+
+function toFormValues(recurring: RecurringWithProduct) {
+  return {
+    product: { id: recurring.productId, name: recurring.products?.name ?? "" },
+    price: recurring.price,
+    interval: recurring.interval,
+    type: recurring.type,
+    start: normalizeToNoonUTC(new Date(recurring.start)),
+    end: recurring.end ? normalizeToNoonUTC(new Date(recurring.end)) : undefined,
+    isActive: recurring.isActive,
+  };
+}
 
 export function EditRecurringForm({
   recurring,
@@ -69,9 +82,12 @@ export function EditRecurringForm({
   const [startDateOpen, setStartDateOpen] = useState(false);
   const [endDateOpen, setEndDateOpen] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // ProductSelect keeps its own selection; remount it when the form resets.
+  const [productSelectKey, setProductSelectKey] = useState(0);
 
   const {
     register,
+    reset,
     handleSubmit,
     control,
     setValue,
@@ -90,16 +106,20 @@ export function EditRecurringForm({
           isActive: true,
         }),
     ),
-    defaultValues: {
-      product: { id: recurring.productId, name: recurring.products?.name ?? "" },
-      price: recurring.price,
-      interval: recurring.interval,
-      type: recurring.type,
-      start: normalizeToNoonUTC(new Date(recurring.start)),
-      end: recurring.end ? normalizeToNoonUTC(new Date(recurring.end)) : undefined,
-      isActive: recurring.isActive,
-    },
+    defaultValues: toFormValues(recurring),
   });
+
+  // After a save the cache holds the new version: make it the saved state.
+  useEffect(() => {
+    reset(toFormValues(recurring));
+    setProductSelectKey((key) => key + 1);
+  }, [recurring, reset]);
+
+  function discardChanges() {
+    reset(toFormValues(recurring));
+    setProductSelectKey((key) => key + 1);
+    setSubmitError(null);
+  }
 
   const startDate = watch("start");
   const endDate = watch("end");
@@ -170,12 +190,13 @@ export function EditRecurringForm({
         <CardTitle>General</CardTitle>
         <CardDescription>Recurring transaction details</CardDescription>
       </CardHeader>
-      <CardContent>
-        <Form onSubmit={onSubmit}>
+      <Form onSubmit={onSubmit}>
+        <CardContent>
           <div className="space-y-6">
             <FormField>
               <FormFieldLabel required>Product</FormFieldLabel>
               <ProductSelect
+                key={productSelectKey}
                 products={products}
                 defaultValue={recurring.products?.name}
                 onValueChange={handleProductSelect}
@@ -343,22 +364,38 @@ export function EditRecurringForm({
                 <FormFieldLabel>Active</FormFieldLabel>
               </div>
             </FormField>
-
+          </div>
+        </CardContent>
+        <CardFooter className="mt-4 flex flex-col gap-3 border-t sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">
+            {isDirty ? "You have unsaved changes." : "No unsaved changes."}
+          </p>
+          <div className="flex gap-2">
+            {isDirty ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={mutation.isPending}
+                onClick={discardChanges}
+              >
+                <RotateCcw className="size-3.5" /> Discard changes
+              </Button>
+            ) : null}
             <LoaderButton
               type="submit"
-              size="sm"
               isLoading={mutation.isPending}
               disabled={!isDirty || mutation.isPending}
-              className="w-full mt-2"
             >
-              Save changes
+              Save
             </LoaderButton>
-            {submitError ? (
-              <p className="text-xs text-destructive">{submitError}</p>
-            ) : null}
           </div>
-        </Form>
-      </CardContent>
+          {submitError ? (
+            <p className="w-full text-sm text-destructive sm:text-right">
+              {submitError}
+            </p>
+          ) : null}
+        </CardFooter>
+      </Form>
     </Card>
   );
 }

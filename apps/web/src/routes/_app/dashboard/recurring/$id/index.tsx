@@ -12,31 +12,24 @@ import {
   PageHeaderTitle,
 } from "@/components/custom/page-header";
 import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { productQueries } from "@/features/products/products.queries";
 import { DeleteRecurringDialog } from "@/features/recurring/components/delete-recurring.dialog";
+import { EditRecurringForm } from "@/features/recurring/components/edit-recurring.form";
 import { recurringQueries } from "@/features/recurring/recurring.queries";
-import { formatAmount } from "@/utils/format";
-import { toCapitalized } from "@/utils/typography";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Calendar, Repeat, SquarePen, ToggleLeft, Trash } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Calendar, Repeat, ToggleLeft, Trash } from "lucide-react";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/recurring/$id/")({
   loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(
-      recurringQueries.getRecurringOptions(params.id),
-    );
+    void Promise.all([
+      context.queryClient.prefetchQuery(
+        recurringQueries.getRecurringOptions(params.id),
+      ),
+      context.queryClient.prefetchQuery(productQueries.getProductsOptions()),
+    ]);
   },
   component: RouteComponent,
 });
@@ -50,15 +43,9 @@ function RouteComponent() {
         <PageHeaderBackButton />
         <PageHeaderTitle>Recurring Details</PageHeaderTitle>
         <PageHeaderDescription>
-          View details about this recurring item
+          View and edit this recurring item
         </PageHeaderDescription>
         <PageHeaderActions>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/dashboard/recurring/$id/edit" params={{ id }}>
-              <SquarePen className="size-4" />
-              <span className="@max-lg:sr-only">Edit</span>
-            </Link>
-          </Button>
           <DeleteRecurringDialog recurringId={id}>
             <Trash className="size-4" />
             <span className="@max-lg:sr-only">Delete</span>
@@ -161,60 +148,7 @@ function RecurringDetails() {
         />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>General</CardTitle>
-          <CardDescription>
-            General information about this recurring item
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Type</Label>
-            <Input
-              defaultValue={toCapitalized(recurring.type)}
-              readOnly
-              className="bg-muted/30"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Price</Label>
-            <Input
-              defaultValue={formatAmount(recurring.price)}
-              readOnly
-              className="bg-muted/30"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Product</Label>
-            <Input
-              defaultValue={recurring.products?.name ?? "Unknown product"}
-              readOnly
-              className="bg-muted/30"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Interval</Label>
-            <Input
-              defaultValue={toCapitalized(recurring.interval)}
-              readOnly
-              className="bg-muted/30"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Started</Label>
-            <Input
-              defaultValue={recurring.start.toLocaleString("en-UK", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-              })}
-              readOnly
-              className="bg-muted/30"
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <EditRecurringForm recurring={recurring} />
     </div>
   );
 }

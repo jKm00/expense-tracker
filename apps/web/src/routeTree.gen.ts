@@ -37,11 +37,9 @@ import { Route as AppDashboardTransactionsNewRouteImport } from './routes/_app/d
 import { Route as ApiInternalRecurringRunRouteImport } from './routes/api/internal/recurring/run'
 import { Route as AppDashboardProductsIdIndexRouteImport } from './routes/_app/dashboard/products/$id/index'
 import { Route as AppDashboardRecurringIdIndexRouteImport } from './routes/_app/dashboard/recurring/$id/index'
-import { Route as AppDashboardRecurringIdEditRouteImport } from './routes/_app/dashboard/recurring/$id/edit'
 import { Route as AppDashboardShoppingCheckoutIndexRouteImport } from './routes/_app/dashboard/shopping/checkout/index'
 import { Route as AppDashboardShortcutsIdEditRouteImport } from './routes/_app/dashboard/shortcuts/$id/edit'
 import { Route as AppDashboardTransactionsIdIndexRouteImport } from './routes/_app/dashboard/transactions/$id/index'
-import { Route as AppDashboardTransactionsIdEditRouteImport } from './routes/_app/dashboard/transactions/$id/edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -194,12 +192,6 @@ const AppDashboardRecurringIdIndexRoute =
     path: '/dashboard/recurring/$id/',
     getParentRoute: () => AppRoute,
   } as any)
-const AppDashboardRecurringIdEditRoute =
-  AppDashboardRecurringIdEditRouteImport.update({
-    id: '/dashboard/recurring/$id/edit',
-    path: '/dashboard/recurring/$id/edit',
-    getParentRoute: () => AppRoute,
-  } as any)
 const AppDashboardShoppingCheckoutIndexRoute =
   AppDashboardShoppingCheckoutIndexRouteImport.update({
     id: '/dashboard/shopping/checkout/',
@@ -216,12 +208,6 @@ const AppDashboardTransactionsIdIndexRoute =
   AppDashboardTransactionsIdIndexRouteImport.update({
     id: '/dashboard/transactions/$id/',
     path: '/dashboard/transactions/$id/',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppDashboardTransactionsIdEditRoute =
-  AppDashboardTransactionsIdEditRouteImport.update({
-    id: '/dashboard/transactions/$id/edit',
-    path: '/dashboard/transactions/$id/edit',
     getParentRoute: () => AppRoute,
   } as any)
 
@@ -250,9 +236,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/shortcuts/': typeof AppDashboardShortcutsIndexRoute
   '/dashboard/tags/': typeof AppDashboardTagsIndexRoute
   '/dashboard/transactions/': typeof AppDashboardTransactionsIndexRoute
-  '/dashboard/recurring/$id/edit': typeof AppDashboardRecurringIdEditRoute
   '/dashboard/shortcuts/$id/edit': typeof AppDashboardShortcutsIdEditRoute
-  '/dashboard/transactions/$id/edit': typeof AppDashboardTransactionsIdEditRoute
   '/dashboard/products/$id/': typeof AppDashboardProductsIdIndexRoute
   '/dashboard/recurring/$id/': typeof AppDashboardRecurringIdIndexRoute
   '/dashboard/shopping/checkout/': typeof AppDashboardShoppingCheckoutIndexRoute
@@ -283,9 +267,7 @@ export interface FileRoutesByTo {
   '/dashboard/shortcuts': typeof AppDashboardShortcutsIndexRoute
   '/dashboard/tags': typeof AppDashboardTagsIndexRoute
   '/dashboard/transactions': typeof AppDashboardTransactionsIndexRoute
-  '/dashboard/recurring/$id/edit': typeof AppDashboardRecurringIdEditRoute
   '/dashboard/shortcuts/$id/edit': typeof AppDashboardShortcutsIdEditRoute
-  '/dashboard/transactions/$id/edit': typeof AppDashboardTransactionsIdEditRoute
   '/dashboard/products/$id': typeof AppDashboardProductsIdIndexRoute
   '/dashboard/recurring/$id': typeof AppDashboardRecurringIdIndexRoute
   '/dashboard/shopping/checkout': typeof AppDashboardShoppingCheckoutIndexRoute
@@ -319,9 +301,7 @@ export interface FileRoutesById {
   '/_app/dashboard/shortcuts/': typeof AppDashboardShortcutsIndexRoute
   '/_app/dashboard/tags/': typeof AppDashboardTagsIndexRoute
   '/_app/dashboard/transactions/': typeof AppDashboardTransactionsIndexRoute
-  '/_app/dashboard/recurring/$id/edit': typeof AppDashboardRecurringIdEditRoute
   '/_app/dashboard/shortcuts/$id/edit': typeof AppDashboardShortcutsIdEditRoute
-  '/_app/dashboard/transactions/$id/edit': typeof AppDashboardTransactionsIdEditRoute
   '/_app/dashboard/products/$id/': typeof AppDashboardProductsIdIndexRoute
   '/_app/dashboard/recurring/$id/': typeof AppDashboardRecurringIdIndexRoute
   '/_app/dashboard/shopping/checkout/': typeof AppDashboardShoppingCheckoutIndexRoute
@@ -354,9 +334,7 @@ export interface FileRouteTypes {
     | '/dashboard/shortcuts/'
     | '/dashboard/tags/'
     | '/dashboard/transactions/'
-    | '/dashboard/recurring/$id/edit'
     | '/dashboard/shortcuts/$id/edit'
-    | '/dashboard/transactions/$id/edit'
     | '/dashboard/products/$id/'
     | '/dashboard/recurring/$id/'
     | '/dashboard/shopping/checkout/'
@@ -387,9 +365,7 @@ export interface FileRouteTypes {
     | '/dashboard/shortcuts'
     | '/dashboard/tags'
     | '/dashboard/transactions'
-    | '/dashboard/recurring/$id/edit'
     | '/dashboard/shortcuts/$id/edit'
-    | '/dashboard/transactions/$id/edit'
     | '/dashboard/products/$id'
     | '/dashboard/recurring/$id'
     | '/dashboard/shopping/checkout'
@@ -422,9 +398,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard/shortcuts/'
     | '/_app/dashboard/tags/'
     | '/_app/dashboard/transactions/'
-    | '/_app/dashboard/recurring/$id/edit'
     | '/_app/dashboard/shortcuts/$id/edit'
-    | '/_app/dashboard/transactions/$id/edit'
     | '/_app/dashboard/products/$id/'
     | '/_app/dashboard/recurring/$id/'
     | '/_app/dashboard/shopping/checkout/'
@@ -638,13 +612,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRecurringIdIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/dashboard/recurring/$id/edit': {
-      id: '/_app/dashboard/recurring/$id/edit'
-      path: '/dashboard/recurring/$id/edit'
-      fullPath: '/dashboard/recurring/$id/edit'
-      preLoaderRoute: typeof AppDashboardRecurringIdEditRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/dashboard/shopping/checkout/': {
       id: '/_app/dashboard/shopping/checkout/'
       path: '/dashboard/shopping/checkout'
@@ -664,13 +631,6 @@ declare module '@tanstack/react-router' {
       path: '/dashboard/transactions/$id'
       fullPath: '/dashboard/transactions/$id/'
       preLoaderRoute: typeof AppDashboardTransactionsIdIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dashboard/transactions/$id/edit': {
-      id: '/_app/dashboard/transactions/$id/edit'
-      path: '/dashboard/transactions/$id/edit'
-      fullPath: '/dashboard/transactions/$id/edit'
-      preLoaderRoute: typeof AppDashboardTransactionsIdEditRouteImport
       parentRoute: typeof AppRoute
     }
   }
@@ -696,9 +656,7 @@ interface AppRouteChildren {
   AppDashboardShortcutsIndexRoute: typeof AppDashboardShortcutsIndexRoute
   AppDashboardTagsIndexRoute: typeof AppDashboardTagsIndexRoute
   AppDashboardTransactionsIndexRoute: typeof AppDashboardTransactionsIndexRoute
-  AppDashboardRecurringIdEditRoute: typeof AppDashboardRecurringIdEditRoute
   AppDashboardShortcutsIdEditRoute: typeof AppDashboardShortcutsIdEditRoute
-  AppDashboardTransactionsIdEditRoute: typeof AppDashboardTransactionsIdEditRoute
   AppDashboardProductsIdIndexRoute: typeof AppDashboardProductsIdIndexRoute
   AppDashboardRecurringIdIndexRoute: typeof AppDashboardRecurringIdIndexRoute
   AppDashboardShoppingCheckoutIndexRoute: typeof AppDashboardShoppingCheckoutIndexRoute
@@ -725,9 +683,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardShortcutsIndexRoute: AppDashboardShortcutsIndexRoute,
   AppDashboardTagsIndexRoute: AppDashboardTagsIndexRoute,
   AppDashboardTransactionsIndexRoute: AppDashboardTransactionsIndexRoute,
-  AppDashboardRecurringIdEditRoute: AppDashboardRecurringIdEditRoute,
   AppDashboardShortcutsIdEditRoute: AppDashboardShortcutsIdEditRoute,
-  AppDashboardTransactionsIdEditRoute: AppDashboardTransactionsIdEditRoute,
   AppDashboardProductsIdIndexRoute: AppDashboardProductsIdIndexRoute,
   AppDashboardRecurringIdIndexRoute: AppDashboardRecurringIdIndexRoute,
   AppDashboardShoppingCheckoutIndexRoute:
