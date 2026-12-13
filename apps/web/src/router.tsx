@@ -14,9 +14,8 @@ import { routeTree } from "./routeTree.gen";
 // Create a new router instance
 export const getRouter = () => {
   const rqContext = TanstackQuery.getContext();
-  if (typeof window !== "undefined") {
-    registerSingleFlightQueryClient(rqContext.queryClient);
-  }
+  // No-op on the server; see single-flight.ts.
+  registerSingleFlightQueryClient(rqContext.queryClient);
 
   const router = createRouter({
     routeTree,
