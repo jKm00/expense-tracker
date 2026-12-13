@@ -7,8 +7,8 @@ export type YearInReviewTransaction = {
     price: string;
     quantity: number;
     type: "income" | "expense";
-    products: { name: string; tags: { name: string }[] } | null;
-    tags: { name: string }[];
+    products: { id: string; name: string; tags: { id: string; name: string }[] } | null;
+    tags: { id: string; name: string }[];
   }[];
 };
 
@@ -50,4 +50,24 @@ export type YearInReview = {
   busiestWeekday: { weekday: number; count: number } | null;
   longestNoSpendStreak: number;
   personality: YearInReviewPersonality;
+};
+
+/** A product, tag or store with its spending across the year. */
+export type YearDetailsItem = {
+  /** Product/tag id to link to; null for stores and unknown products. */
+  id: string | null;
+  name: string;
+  amount: number;
+  /** Units bought (products), entries (tags) or visits (stores). */
+  count: number;
+  /** Expenses per month, index 0-11. */
+  monthly: number[];
+};
+
+/** Everything about a year: the Wrapped highlights plus every item's totals. */
+export type YearDetails = {
+  review: YearInReview;
+  products: YearDetailsItem[];
+  tags: YearDetailsItem[];
+  stores: YearDetailsItem[];
 };

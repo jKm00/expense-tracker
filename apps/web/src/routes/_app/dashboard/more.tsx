@@ -7,6 +7,7 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  CalendarRange,
   FileImage,
   Package,
   Plug,
@@ -22,6 +23,13 @@ export const Route = createFileRoute("/_app/dashboard/more")({
 
 function RouteComponent() {
   const mainMenuItems = [
+    {
+      label: "Year overview",
+      description: "Your whole year, product by product",
+      href: "/dashboard/year-overview",
+      icon: CalendarRange,
+      version: undefined,
+    },
     {
       label: "Scan",
       description: "Upload and review receipts",

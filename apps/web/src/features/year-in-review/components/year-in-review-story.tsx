@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import dayjs from "dayjs";
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatAmountNoDecimals } from "@/utils/format";
 import { YearInReview } from "../year-in-review.models";
@@ -131,20 +131,29 @@ export function YearInReviewStory({ review }: { review: YearInReview }) {
         </div>
 
         {isLast ? (
-          <div className="relative z-20 flex justify-center gap-2 pb-8">
-            <button
-              type="button"
-              onClick={() => setIndex(0)}
-              className="flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black hover:bg-white/90"
-            >
-              <RotateCcw className="size-4" /> Replay
-            </button>
+          <div className="relative z-20 flex flex-col items-center gap-3 px-7 pb-8">
             <Link
-              to="/dashboard"
-              className="rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold hover:bg-white/10"
+              to="/dashboard/year-overview"
+              search={{ year: review.year }}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black hover:bg-white/90"
             >
-              Done
+              See all the details <ArrowRight className="size-4" />
             </Link>
+            <div className="flex justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIndex(0)}
+                className="flex items-center gap-2 rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold hover:bg-white/10"
+              >
+                <RotateCcw className="size-4" /> Replay
+              </button>
+              <Link
+                to="/dashboard"
+                className="rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold hover:bg-white/10"
+              >
+                Done
+              </Link>
+            </div>
           </div>
         ) : null}
 

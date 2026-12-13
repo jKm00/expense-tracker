@@ -36,7 +36,7 @@ function tx(
         price: String(e.price),
         quantity: e.quantity ?? 1,
         type: e.type ?? "expense",
-        products: makeProduct({ name: e.name }),
+        products: makeProduct({ id: e.name, name: e.name }),
         tags: (e.tags ?? []).map((name) => makeTag({ id: name, name })),
       }),
     ),
@@ -214,6 +214,114 @@ describe("yearInReviewService", () => {
       );
 
       expect(review.personality.title).toBe("The Squirrel");
+    });
+  });
+  describe("getYearDetails", () => {
+    const NOW = new Date("2025-06-10T12:00:00");
+
+    it("returns an error for a future year", async () => {
+      const [error, data] = await yearInReviewService.getYearDetails("user-1", 2026, NOW);
+
+      expect(data).toBeNull();
+      expect(error?.reason).toBe("YEAR_DETAILS_FUTURE_YEAR");
+      expect(mockTransactionService.getTransactionsForYear).not.toHaveBeenCalled();
+    });
+
+    it("returns an error when transactions cannot be fetched", async () => {
+      mockTransactionService.getTransactionsForYear.mockResolvedValue([
+        { reason: "TRANSACTION_DB_ERROR", message: "boom" },
+        null,
+      ] as any);
+
+      const [error, data] = await yearInReviewService.getYearDetails("user-1", 2025, NOW);
+
+      expect(data).toBeNull();
+      expect(error?.reason).toBe("YEAR_DETAILS_DB_ERROR");
+    });
+
+    it("works outside December, for past and current years", async () => {
+      mockTransactionService.getTransactionsForYear.mockResolvedValue([
+        null,
+        [tx("2024-03-01", "Shop", [{ name: "Milk", price: 20 }])],
+      ] as any);
+
+      const [error, data] = await yearInReviewService.getYearDetails("user-1", 2024, NOW);
+
+      expect(error).toBeNull();
+      expect(data?.review.totalExpenses).toBe(20);
+      expect(data?.products).toHaveLength(1);
+      expect(mockTransactionService.getTransactionsForYear).toHaveBeenCalledWith(
+        "user-1",
+        2024,
+      );
+    });
+  });
+
+  describe("buildYearDetails", () => {
+    it("lists every product with yearly and monthly totals, sorted by spend", () => {
+      const details = yearInReviewService.buildYearDetails(
+        [
+          tx("2025-01-05", "Shop", [
+            { name: "Monster", price: 25, quantity: 2 },
+            { name: "Bread", price: 30 },
+          ]),
+          tx("2025-03-10", "Shop", [{ name: "Monster", price: 25 }]),
+          tx("2025-03-11", null, [{ name: "Salary", price: 1000, type: "income" }]),
+        ],
+        2025,
+        END_OF_2025,
+      );
+
+      expect(details.products.map((p) => p.name)).toEqual(["Monster", "Bread"]);
+      const monster = details.products[0];
+      expect(monster).toMatchObject({ id: "Monster", amount: 75, count: 3 });
+      expect(monster.monthly[0]).toBe(50);
+      expect(monster.monthly[2]).toBe(25);
+      expect(monster.monthly.reduce((a, b) => a + b, 0)).toBe(75);
+    });
+
+    it("sums a tag across products, falling back to product tags", () => {
+      const latte = tx("2025-02-01", "Cafe", [{ name: "Latte", price: 40 }]);
+      latte.entries[0].products.tags = [makeTag({ id: "coffee", name: "Coffee" })];
+      const beans = tx("2025-02-03", "Shop", [{ name: "Beans", price: 100, tags: ["coffee"] }]);
+      beans.entries[0].tags[0].name = "Coffee";
+
+      const details = yearInReviewService.buildYearDetails([latte, beans], 2025, END_OF_2025);
+
+      expect(details.tags).toHaveLength(1);
+      expect(details.tags[0]).toMatchObject({ id: "coffee", name: "Coffee", amount: 140, count: 2 });
+      expect(details.tags[0].monthly[1]).toBe(140);
+    });
+
+    it("tallies stores by visit and skips income-only transactions", () => {
+      const details = yearInReviewService.buildYearDetails(
+        [
+          tx("2025-04-01", "Corner", [{ name: "Gum", price: 2 }]),
+          tx("2025-05-01", " Corner ", [{ name: "Gum", price: 3 }]),
+          tx("2025-05-02", "Employer", [{ name: "Salary", price: 500, type: "income" }]),
+        ],
+        2025,
+        END_OF_2025,
+      );
+
+      expect(details.stores).toHaveLength(1);
+      expect(details.stores[0]).toMatchObject({ id: null, name: "Corner", amount: 5, count: 2 });
+    });
+
+    it("groups entries without a product as unknown and ignores other years", () => {
+      const noProduct = tx("2025-07-01", "S", [{ name: "X", price: 10 }]);
+      noProduct.entries[0].products = null;
+
+      const details = yearInReviewService.buildYearDetails(
+        [noProduct, tx("2024-12-31", "S", [{ name: "Old", price: 99 }])],
+        2025,
+        END_OF_2025,
+      );
+
+      expect(details.products).toEqual([
+        expect.objectContaining({ id: null, name: "Unknown product", amount: 10 }),
+      ]);
+      expect(details.review.totalExpenses).toBe(10);
     });
   });
 });

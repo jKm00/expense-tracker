@@ -1,3 +1,4 @@
+import { YEAR_IN_REVIEW_QUERY_KEY } from "@/features/year-in-review/year-in-review.queries";
 import { singleFlight } from "@/lib/tanstack-query/single-flight";
 import { PRODUCT_QUERY_KEY } from "@/features/products/products.queries";
 import { RECURRING_QUERY_KEY } from "@/features/recurring/recurring.queries";
@@ -74,7 +75,7 @@ const addProduct = createServerFn({ method: "POST" })
   });
 
 const updateProduct = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, RECURRING_QUERY_KEY, SHORTCUT_QUERY_KEY, SHOPPING_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, RECURRING_QUERY_KEY, SHORTCUT_QUERY_KEY, SHOPPING_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(updateProductSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -84,7 +85,7 @@ const updateProduct = createServerFn({ method: "POST" })
   });
 
 const deleteProduct = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, RECURRING_QUERY_KEY, SHORTCUT_QUERY_KEY, SHOPPING_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, RECURRING_QUERY_KEY, SHORTCUT_QUERY_KEY, SHOPPING_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(deleteProductSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -93,7 +94,7 @@ const deleteProduct = createServerFn({ method: "POST" })
   });
 
 const linkTagToProduct = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TAG_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TAG_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(linkTagSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -102,7 +103,7 @@ const linkTagToProduct = createServerFn({ method: "POST" })
   });
 
 const unlinkTagFromProduct = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TAG_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TAG_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(linkTagSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
