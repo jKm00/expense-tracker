@@ -9,50 +9,50 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AuthRouteImport } from './routes/_auth'
-import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AppDashboardIndexRouteImport } from './routes/_app/dashboard/index'
-import { Route as ApiIntegrationsTransactionsRouteImport } from './routes/api/integrations/transactions'
-import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
-import { Route as AppDashboardProfileRouteImport } from './routes/_app/dashboard/profile'
-import { Route as AppDashboardMoreRouteImport } from './routes/_app/dashboard/more'
-import { Route as AppDashboardIntegrationsRouteImport } from './routes/_app/dashboard/integrations'
 import { Route as AppDashboardAnalyticsRouteImport } from './routes/_app/dashboard/analytics'
-import { Route as AppDashboardTransactionsIndexRouteImport } from './routes/_app/dashboard/transactions/index'
-import { Route as AppDashboardTagsIndexRouteImport } from './routes/_app/dashboard/tags/index'
-import { Route as AppDashboardShortcutsIndexRouteImport } from './routes/_app/dashboard/shortcuts/index'
-import { Route as AppDashboardShoppingIndexRouteImport } from './routes/_app/dashboard/shopping/index'
-import { Route as AppDashboardScansIndexRouteImport } from './routes/_app/dashboard/scans/index'
-import { Route as AppDashboardRecurringIndexRouteImport } from './routes/_app/dashboard/recurring/index'
+import { Route as AppDashboardIntegrationsRouteImport } from './routes/_app/dashboard/integrations'
+import { Route as AppDashboardMoreRouteImport } from './routes/_app/dashboard/more'
+import { Route as AppDashboardProfileRouteImport } from './routes/_app/dashboard/profile'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiIntegrationsTransactionsRouteImport } from './routes/api/integrations/transactions'
 import { Route as AppDashboardProductsIndexRouteImport } from './routes/_app/dashboard/products/index'
-import { Route as ApiInternalRecurringRunRouteImport } from './routes/api/internal/recurring/run'
-import { Route as AppDashboardTransactionsNewRouteImport } from './routes/_app/dashboard/transactions/new'
-import { Route as AppDashboardTagsTagIdRouteImport } from './routes/_app/dashboard/tags/$tagId'
-import { Route as AppDashboardShortcutsNewRouteImport } from './routes/_app/dashboard/shortcuts/new'
-import { Route as AppDashboardScansScanIdRouteImport } from './routes/_app/dashboard/scans/$scanId'
-import { Route as AppDashboardRecurringNewRouteImport } from './routes/_app/dashboard/recurring/new'
 import { Route as AppDashboardProductsNewRouteImport } from './routes/_app/dashboard/products/new'
-import { Route as AppDashboardTransactionsIdIndexRouteImport } from './routes/_app/dashboard/transactions/$id/index'
-import { Route as AppDashboardShoppingCheckoutIndexRouteImport } from './routes/_app/dashboard/shopping/checkout/index'
-import { Route as AppDashboardRecurringIdIndexRouteImport } from './routes/_app/dashboard/recurring/$id/index'
+import { Route as AppDashboardRecurringIndexRouteImport } from './routes/_app/dashboard/recurring/index'
+import { Route as AppDashboardRecurringNewRouteImport } from './routes/_app/dashboard/recurring/new'
+import { Route as AppDashboardScansIndexRouteImport } from './routes/_app/dashboard/scans/index'
+import { Route as AppDashboardScansScanIdRouteImport } from './routes/_app/dashboard/scans/$scanId'
+import { Route as AppDashboardShoppingIndexRouteImport } from './routes/_app/dashboard/shopping/index'
+import { Route as AppDashboardShortcutsIndexRouteImport } from './routes/_app/dashboard/shortcuts/index'
+import { Route as AppDashboardShortcutsNewRouteImport } from './routes/_app/dashboard/shortcuts/new'
+import { Route as AppDashboardTagsIndexRouteImport } from './routes/_app/dashboard/tags/index'
+import { Route as AppDashboardTagsTagIdRouteImport } from './routes/_app/dashboard/tags/$tagId'
+import { Route as AppDashboardTransactionsIndexRouteImport } from './routes/_app/dashboard/transactions/index'
+import { Route as AppDashboardTransactionsNewRouteImport } from './routes/_app/dashboard/transactions/new'
+import { Route as ApiInternalRecurringRunRouteImport } from './routes/api/internal/recurring/run'
 import { Route as AppDashboardProductsIdIndexRouteImport } from './routes/_app/dashboard/products/$id/index'
-import { Route as AppDashboardTransactionsIdEditRouteImport } from './routes/_app/dashboard/transactions/$id/edit'
-import { Route as AppDashboardShortcutsIdEditRouteImport } from './routes/_app/dashboard/shortcuts/$id/edit'
+import { Route as AppDashboardRecurringIdIndexRouteImport } from './routes/_app/dashboard/recurring/$id/index'
 import { Route as AppDashboardRecurringIdEditRouteImport } from './routes/_app/dashboard/recurring/$id/edit'
+import { Route as AppDashboardShoppingCheckoutIndexRouteImport } from './routes/_app/dashboard/shopping/checkout/index'
+import { Route as AppDashboardShortcutsIdEditRouteImport } from './routes/_app/dashboard/shortcuts/$id/edit'
+import { Route as AppDashboardTransactionsIdIndexRouteImport } from './routes/_app/dashboard/transactions/$id/index'
+import { Route as AppDashboardTransactionsIdEditRouteImport } from './routes/_app/dashboard/transactions/$id/edit'
 
-const AuthRoute = AuthRouteImport.update({
-  id: '/_auth',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
@@ -65,25 +65,9 @@ const AppDashboardIndexRoute = AppDashboardIndexRouteImport.update({
   path: '/dashboard/',
   getParentRoute: () => AppRoute,
 } as any)
-const ApiIntegrationsTransactionsRoute =
-  ApiIntegrationsTransactionsRouteImport.update({
-    id: '/api/integrations/transactions',
-    path: '/api/integrations/transactions',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
-  id: '/api/auth/$',
-  path: '/api/auth/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppDashboardProfileRoute = AppDashboardProfileRouteImport.update({
-  id: '/dashboard/profile',
-  path: '/dashboard/profile',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDashboardMoreRoute = AppDashboardMoreRouteImport.update({
-  id: '/dashboard/more',
-  path: '/dashboard/more',
+const AppDashboardAnalyticsRoute = AppDashboardAnalyticsRouteImport.update({
+  id: '/dashboard/analytics',
+  path: '/dashboard/analytics',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDashboardIntegrationsRoute =
@@ -92,37 +76,36 @@ const AppDashboardIntegrationsRoute =
     path: '/dashboard/integrations',
     getParentRoute: () => AppRoute,
   } as any)
-const AppDashboardAnalyticsRoute = AppDashboardAnalyticsRouteImport.update({
-  id: '/dashboard/analytics',
-  path: '/dashboard/analytics',
+const AppDashboardMoreRoute = AppDashboardMoreRouteImport.update({
+  id: '/dashboard/more',
+  path: '/dashboard/more',
   getParentRoute: () => AppRoute,
 } as any)
-const AppDashboardTransactionsIndexRoute =
-  AppDashboardTransactionsIndexRouteImport.update({
-    id: '/dashboard/transactions/',
-    path: '/dashboard/transactions/',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppDashboardTagsIndexRoute = AppDashboardTagsIndexRouteImport.update({
-  id: '/dashboard/tags/',
-  path: '/dashboard/tags/',
+const AppDashboardProfileRoute = AppDashboardProfileRouteImport.update({
+  id: '/dashboard/profile',
+  path: '/dashboard/profile',
   getParentRoute: () => AppRoute,
 } as any)
-const AppDashboardShortcutsIndexRoute =
-  AppDashboardShortcutsIndexRouteImport.update({
-    id: '/dashboard/shortcuts/',
-    path: '/dashboard/shortcuts/',
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiIntegrationsTransactionsRoute =
+  ApiIntegrationsTransactionsRouteImport.update({
+    id: '/api/integrations/transactions',
+    path: '/api/integrations/transactions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppDashboardProductsIndexRoute =
+  AppDashboardProductsIndexRouteImport.update({
+    id: '/dashboard/products/',
+    path: '/dashboard/products/',
     getParentRoute: () => AppRoute,
   } as any)
-const AppDashboardShoppingIndexRoute =
-  AppDashboardShoppingIndexRouteImport.update({
-    id: '/dashboard/shopping/',
-    path: '/dashboard/shopping/',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppDashboardScansIndexRoute = AppDashboardScansIndexRouteImport.update({
-  id: '/dashboard/scans/',
-  path: '/dashboard/scans/',
+const AppDashboardProductsNewRoute = AppDashboardProductsNewRouteImport.update({
+  id: '/dashboard/products/new',
+  path: '/dashboard/products/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDashboardRecurringIndexRoute =
@@ -131,10 +114,60 @@ const AppDashboardRecurringIndexRoute =
     path: '/dashboard/recurring/',
     getParentRoute: () => AppRoute,
   } as any)
-const AppDashboardProductsIndexRoute =
-  AppDashboardProductsIndexRouteImport.update({
-    id: '/dashboard/products/',
-    path: '/dashboard/products/',
+const AppDashboardRecurringNewRoute =
+  AppDashboardRecurringNewRouteImport.update({
+    id: '/dashboard/recurring/new',
+    path: '/dashboard/recurring/new',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDashboardScansIndexRoute = AppDashboardScansIndexRouteImport.update({
+  id: '/dashboard/scans/',
+  path: '/dashboard/scans/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardScansScanIdRoute = AppDashboardScansScanIdRouteImport.update({
+  id: '/dashboard/scans/$scanId',
+  path: '/dashboard/scans/$scanId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardShoppingIndexRoute =
+  AppDashboardShoppingIndexRouteImport.update({
+    id: '/dashboard/shopping/',
+    path: '/dashboard/shopping/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDashboardShortcutsIndexRoute =
+  AppDashboardShortcutsIndexRouteImport.update({
+    id: '/dashboard/shortcuts/',
+    path: '/dashboard/shortcuts/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDashboardShortcutsNewRoute =
+  AppDashboardShortcutsNewRouteImport.update({
+    id: '/dashboard/shortcuts/new',
+    path: '/dashboard/shortcuts/new',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDashboardTagsIndexRoute = AppDashboardTagsIndexRouteImport.update({
+  id: '/dashboard/tags/',
+  path: '/dashboard/tags/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardTagsTagIdRoute = AppDashboardTagsTagIdRouteImport.update({
+  id: '/dashboard/tags/$tagId',
+  path: '/dashboard/tags/$tagId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardTransactionsIndexRoute =
+  AppDashboardTransactionsIndexRouteImport.update({
+    id: '/dashboard/transactions/',
+    path: '/dashboard/transactions/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDashboardTransactionsNewRoute =
+  AppDashboardTransactionsNewRouteImport.update({
+    id: '/dashboard/transactions/new',
+    path: '/dashboard/transactions/new',
     getParentRoute: () => AppRoute,
   } as any)
 const ApiInternalRecurringRunRoute = ApiInternalRecurringRunRouteImport.update({
@@ -142,49 +175,10 @@ const ApiInternalRecurringRunRoute = ApiInternalRecurringRunRouteImport.update({
   path: '/api/internal/recurring/run',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppDashboardTransactionsNewRoute =
-  AppDashboardTransactionsNewRouteImport.update({
-    id: '/dashboard/transactions/new',
-    path: '/dashboard/transactions/new',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppDashboardTagsTagIdRoute = AppDashboardTagsTagIdRouteImport.update({
-  id: '/dashboard/tags/$tagId',
-  path: '/dashboard/tags/$tagId',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDashboardShortcutsNewRoute =
-  AppDashboardShortcutsNewRouteImport.update({
-    id: '/dashboard/shortcuts/new',
-    path: '/dashboard/shortcuts/new',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppDashboardScansScanIdRoute = AppDashboardScansScanIdRouteImport.update({
-  id: '/dashboard/scans/$scanId',
-  path: '/dashboard/scans/$scanId',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDashboardRecurringNewRoute =
-  AppDashboardRecurringNewRouteImport.update({
-    id: '/dashboard/recurring/new',
-    path: '/dashboard/recurring/new',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppDashboardProductsNewRoute = AppDashboardProductsNewRouteImport.update({
-  id: '/dashboard/products/new',
-  path: '/dashboard/products/new',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDashboardTransactionsIdIndexRoute =
-  AppDashboardTransactionsIdIndexRouteImport.update({
-    id: '/dashboard/transactions/$id/',
-    path: '/dashboard/transactions/$id/',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppDashboardShoppingCheckoutIndexRoute =
-  AppDashboardShoppingCheckoutIndexRouteImport.update({
-    id: '/dashboard/shopping/checkout/',
-    path: '/dashboard/shopping/checkout/',
+const AppDashboardProductsIdIndexRoute =
+  AppDashboardProductsIdIndexRouteImport.update({
+    id: '/dashboard/products/$id/',
+    path: '/dashboard/products/$id/',
     getParentRoute: () => AppRoute,
   } as any)
 const AppDashboardRecurringIdIndexRoute =
@@ -193,16 +187,16 @@ const AppDashboardRecurringIdIndexRoute =
     path: '/dashboard/recurring/$id/',
     getParentRoute: () => AppRoute,
   } as any)
-const AppDashboardProductsIdIndexRoute =
-  AppDashboardProductsIdIndexRouteImport.update({
-    id: '/dashboard/products/$id/',
-    path: '/dashboard/products/$id/',
+const AppDashboardRecurringIdEditRoute =
+  AppDashboardRecurringIdEditRouteImport.update({
+    id: '/dashboard/recurring/$id/edit',
+    path: '/dashboard/recurring/$id/edit',
     getParentRoute: () => AppRoute,
   } as any)
-const AppDashboardTransactionsIdEditRoute =
-  AppDashboardTransactionsIdEditRouteImport.update({
-    id: '/dashboard/transactions/$id/edit',
-    path: '/dashboard/transactions/$id/edit',
+const AppDashboardShoppingCheckoutIndexRoute =
+  AppDashboardShoppingCheckoutIndexRouteImport.update({
+    id: '/dashboard/shopping/checkout/',
+    path: '/dashboard/shopping/checkout/',
     getParentRoute: () => AppRoute,
   } as any)
 const AppDashboardShortcutsIdEditRoute =
@@ -211,10 +205,16 @@ const AppDashboardShortcutsIdEditRoute =
     path: '/dashboard/shortcuts/$id/edit',
     getParentRoute: () => AppRoute,
   } as any)
-const AppDashboardRecurringIdEditRoute =
-  AppDashboardRecurringIdEditRouteImport.update({
-    id: '/dashboard/recurring/$id/edit',
-    path: '/dashboard/recurring/$id/edit',
+const AppDashboardTransactionsIdIndexRoute =
+  AppDashboardTransactionsIdIndexRouteImport.update({
+    id: '/dashboard/transactions/$id/',
+    path: '/dashboard/transactions/$id/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDashboardTransactionsIdEditRoute =
+  AppDashboardTransactionsIdEditRouteImport.update({
+    id: '/dashboard/transactions/$id/edit',
+    path: '/dashboard/transactions/$id/edit',
     getParentRoute: () => AppRoute,
   } as any)
 
@@ -429,11 +429,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_auth': {
-      id: '/_auth'
-      path: ''
+    '/': {
+      id: '/'
+      path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AuthRouteImport
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app': {
@@ -443,11 +443,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
+    '/_auth': {
+      id: '/_auth'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/login': {
@@ -464,32 +464,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/api/integrations/transactions': {
-      id: '/api/integrations/transactions'
-      path: '/api/integrations/transactions'
-      fullPath: '/api/integrations/transactions'
-      preLoaderRoute: typeof ApiIntegrationsTransactionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/$': {
-      id: '/api/auth/$'
-      path: '/api/auth/$'
-      fullPath: '/api/auth/$'
-      preLoaderRoute: typeof ApiAuthSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_app/dashboard/profile': {
-      id: '/_app/dashboard/profile'
-      path: '/dashboard/profile'
-      fullPath: '/dashboard/profile'
-      preLoaderRoute: typeof AppDashboardProfileRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dashboard/more': {
-      id: '/_app/dashboard/more'
-      path: '/dashboard/more'
-      fullPath: '/dashboard/more'
-      preLoaderRoute: typeof AppDashboardMoreRouteImport
+    '/_app/dashboard/analytics': {
+      id: '/_app/dashboard/analytics'
+      path: '/dashboard/analytics'
+      fullPath: '/dashboard/analytics'
+      preLoaderRoute: typeof AppDashboardAnalyticsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dashboard/integrations': {
@@ -499,102 +478,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardIntegrationsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/dashboard/analytics': {
-      id: '/_app/dashboard/analytics'
-      path: '/dashboard/analytics'
-      fullPath: '/dashboard/analytics'
-      preLoaderRoute: typeof AppDashboardAnalyticsRouteImport
+    '/_app/dashboard/more': {
+      id: '/_app/dashboard/more'
+      path: '/dashboard/more'
+      fullPath: '/dashboard/more'
+      preLoaderRoute: typeof AppDashboardMoreRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/dashboard/transactions/': {
-      id: '/_app/dashboard/transactions/'
-      path: '/dashboard/transactions'
-      fullPath: '/dashboard/transactions/'
-      preLoaderRoute: typeof AppDashboardTransactionsIndexRouteImport
+    '/_app/dashboard/profile': {
+      id: '/_app/dashboard/profile'
+      path: '/dashboard/profile'
+      fullPath: '/dashboard/profile'
+      preLoaderRoute: typeof AppDashboardProfileRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/dashboard/tags/': {
-      id: '/_app/dashboard/tags/'
-      path: '/dashboard/tags'
-      fullPath: '/dashboard/tags/'
-      preLoaderRoute: typeof AppDashboardTagsIndexRouteImport
-      parentRoute: typeof AppRoute
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/dashboard/shortcuts/': {
-      id: '/_app/dashboard/shortcuts/'
-      path: '/dashboard/shortcuts'
-      fullPath: '/dashboard/shortcuts/'
-      preLoaderRoute: typeof AppDashboardShortcutsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dashboard/shopping/': {
-      id: '/_app/dashboard/shopping/'
-      path: '/dashboard/shopping'
-      fullPath: '/dashboard/shopping/'
-      preLoaderRoute: typeof AppDashboardShoppingIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dashboard/scans/': {
-      id: '/_app/dashboard/scans/'
-      path: '/dashboard/scans'
-      fullPath: '/dashboard/scans/'
-      preLoaderRoute: typeof AppDashboardScansIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dashboard/recurring/': {
-      id: '/_app/dashboard/recurring/'
-      path: '/dashboard/recurring'
-      fullPath: '/dashboard/recurring/'
-      preLoaderRoute: typeof AppDashboardRecurringIndexRouteImport
-      parentRoute: typeof AppRoute
+    '/api/integrations/transactions': {
+      id: '/api/integrations/transactions'
+      path: '/api/integrations/transactions'
+      fullPath: '/api/integrations/transactions'
+      preLoaderRoute: typeof ApiIntegrationsTransactionsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/dashboard/products/': {
       id: '/_app/dashboard/products/'
       path: '/dashboard/products'
       fullPath: '/dashboard/products/'
       preLoaderRoute: typeof AppDashboardProductsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/api/internal/recurring/run': {
-      id: '/api/internal/recurring/run'
-      path: '/api/internal/recurring/run'
-      fullPath: '/api/internal/recurring/run'
-      preLoaderRoute: typeof ApiInternalRecurringRunRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_app/dashboard/transactions/new': {
-      id: '/_app/dashboard/transactions/new'
-      path: '/dashboard/transactions/new'
-      fullPath: '/dashboard/transactions/new'
-      preLoaderRoute: typeof AppDashboardTransactionsNewRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dashboard/tags/$tagId': {
-      id: '/_app/dashboard/tags/$tagId'
-      path: '/dashboard/tags/$tagId'
-      fullPath: '/dashboard/tags/$tagId'
-      preLoaderRoute: typeof AppDashboardTagsTagIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dashboard/shortcuts/new': {
-      id: '/_app/dashboard/shortcuts/new'
-      path: '/dashboard/shortcuts/new'
-      fullPath: '/dashboard/shortcuts/new'
-      preLoaderRoute: typeof AppDashboardShortcutsNewRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dashboard/scans/$scanId': {
-      id: '/_app/dashboard/scans/$scanId'
-      path: '/dashboard/scans/$scanId'
-      fullPath: '/dashboard/scans/$scanId'
-      preLoaderRoute: typeof AppDashboardScansScanIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dashboard/recurring/new': {
-      id: '/_app/dashboard/recurring/new'
-      path: '/dashboard/recurring/new'
-      fullPath: '/dashboard/recurring/new'
-      preLoaderRoute: typeof AppDashboardRecurringNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dashboard/products/new': {
@@ -604,18 +520,95 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardProductsNewRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/dashboard/transactions/$id/': {
-      id: '/_app/dashboard/transactions/$id/'
-      path: '/dashboard/transactions/$id'
-      fullPath: '/dashboard/transactions/$id/'
-      preLoaderRoute: typeof AppDashboardTransactionsIdIndexRouteImport
+    '/_app/dashboard/recurring/': {
+      id: '/_app/dashboard/recurring/'
+      path: '/dashboard/recurring'
+      fullPath: '/dashboard/recurring/'
+      preLoaderRoute: typeof AppDashboardRecurringIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/dashboard/shopping/checkout/': {
-      id: '/_app/dashboard/shopping/checkout/'
-      path: '/dashboard/shopping/checkout'
-      fullPath: '/dashboard/shopping/checkout/'
-      preLoaderRoute: typeof AppDashboardShoppingCheckoutIndexRouteImport
+    '/_app/dashboard/recurring/new': {
+      id: '/_app/dashboard/recurring/new'
+      path: '/dashboard/recurring/new'
+      fullPath: '/dashboard/recurring/new'
+      preLoaderRoute: typeof AppDashboardRecurringNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard/scans/': {
+      id: '/_app/dashboard/scans/'
+      path: '/dashboard/scans'
+      fullPath: '/dashboard/scans/'
+      preLoaderRoute: typeof AppDashboardScansIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard/scans/$scanId': {
+      id: '/_app/dashboard/scans/$scanId'
+      path: '/dashboard/scans/$scanId'
+      fullPath: '/dashboard/scans/$scanId'
+      preLoaderRoute: typeof AppDashboardScansScanIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard/shopping/': {
+      id: '/_app/dashboard/shopping/'
+      path: '/dashboard/shopping'
+      fullPath: '/dashboard/shopping/'
+      preLoaderRoute: typeof AppDashboardShoppingIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard/shortcuts/': {
+      id: '/_app/dashboard/shortcuts/'
+      path: '/dashboard/shortcuts'
+      fullPath: '/dashboard/shortcuts/'
+      preLoaderRoute: typeof AppDashboardShortcutsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard/shortcuts/new': {
+      id: '/_app/dashboard/shortcuts/new'
+      path: '/dashboard/shortcuts/new'
+      fullPath: '/dashboard/shortcuts/new'
+      preLoaderRoute: typeof AppDashboardShortcutsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard/tags/': {
+      id: '/_app/dashboard/tags/'
+      path: '/dashboard/tags'
+      fullPath: '/dashboard/tags/'
+      preLoaderRoute: typeof AppDashboardTagsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard/tags/$tagId': {
+      id: '/_app/dashboard/tags/$tagId'
+      path: '/dashboard/tags/$tagId'
+      fullPath: '/dashboard/tags/$tagId'
+      preLoaderRoute: typeof AppDashboardTagsTagIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard/transactions/': {
+      id: '/_app/dashboard/transactions/'
+      path: '/dashboard/transactions'
+      fullPath: '/dashboard/transactions/'
+      preLoaderRoute: typeof AppDashboardTransactionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard/transactions/new': {
+      id: '/_app/dashboard/transactions/new'
+      path: '/dashboard/transactions/new'
+      fullPath: '/dashboard/transactions/new'
+      preLoaderRoute: typeof AppDashboardTransactionsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/api/internal/recurring/run': {
+      id: '/api/internal/recurring/run'
+      path: '/api/internal/recurring/run'
+      fullPath: '/api/internal/recurring/run'
+      preLoaderRoute: typeof ApiInternalRecurringRunRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/dashboard/products/$id/': {
+      id: '/_app/dashboard/products/$id/'
+      path: '/dashboard/products/$id'
+      fullPath: '/dashboard/products/$id/'
+      preLoaderRoute: typeof AppDashboardProductsIdIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dashboard/recurring/$id/': {
@@ -625,18 +618,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRecurringIdIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/dashboard/products/$id/': {
-      id: '/_app/dashboard/products/$id/'
-      path: '/dashboard/products/$id'
-      fullPath: '/dashboard/products/$id/'
-      preLoaderRoute: typeof AppDashboardProductsIdIndexRouteImport
+    '/_app/dashboard/recurring/$id/edit': {
+      id: '/_app/dashboard/recurring/$id/edit'
+      path: '/dashboard/recurring/$id/edit'
+      fullPath: '/dashboard/recurring/$id/edit'
+      preLoaderRoute: typeof AppDashboardRecurringIdEditRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/dashboard/transactions/$id/edit': {
-      id: '/_app/dashboard/transactions/$id/edit'
-      path: '/dashboard/transactions/$id/edit'
-      fullPath: '/dashboard/transactions/$id/edit'
-      preLoaderRoute: typeof AppDashboardTransactionsIdEditRouteImport
+    '/_app/dashboard/shopping/checkout/': {
+      id: '/_app/dashboard/shopping/checkout/'
+      path: '/dashboard/shopping/checkout'
+      fullPath: '/dashboard/shopping/checkout/'
+      preLoaderRoute: typeof AppDashboardShoppingCheckoutIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dashboard/shortcuts/$id/edit': {
@@ -646,11 +639,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardShortcutsIdEditRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/dashboard/recurring/$id/edit': {
-      id: '/_app/dashboard/recurring/$id/edit'
-      path: '/dashboard/recurring/$id/edit'
-      fullPath: '/dashboard/recurring/$id/edit'
-      preLoaderRoute: typeof AppDashboardRecurringIdEditRouteImport
+    '/_app/dashboard/transactions/$id/': {
+      id: '/_app/dashboard/transactions/$id/'
+      path: '/dashboard/transactions/$id'
+      fullPath: '/dashboard/transactions/$id/'
+      preLoaderRoute: typeof AppDashboardTransactionsIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard/transactions/$id/edit': {
+      id: '/_app/dashboard/transactions/$id/edit'
+      path: '/dashboard/transactions/$id/edit'
+      fullPath: '/dashboard/transactions/$id/edit'
+      preLoaderRoute: typeof AppDashboardTransactionsIdEditRouteImport
       parentRoute: typeof AppRoute
     }
   }
