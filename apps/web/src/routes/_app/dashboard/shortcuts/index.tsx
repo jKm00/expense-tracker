@@ -9,7 +9,6 @@ import {
   EmptyStateAction,
   EmptyStateMessage,
 } from "@/components/custom/empty-state";
-import { BetaBadge } from "@/components/custom/beta-badge";
 import {
   PageHeader,
   PageHeaderActions,
@@ -40,7 +39,7 @@ function RouteComponent() {
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader>
         <PageHeaderTitle>
-          Shortcuts <BetaBadge enabled className="ml-2 align-middle" />
+          Shortcuts
         </PageHeaderTitle>
         <PageHeaderDescription>
           Tap a shortcut to log a transaction you make often

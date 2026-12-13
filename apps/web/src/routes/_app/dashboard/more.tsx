@@ -48,7 +48,7 @@ function RouteComponent() {
       description: "One-tap transactions",
       href: "/dashboard/shortcuts",
       icon: Zap,
-      version: "beta",
+      version: undefined,
     },
     {
       label: "Tags",

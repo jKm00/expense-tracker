@@ -56,12 +56,7 @@ const navSections = [
     items: [
       { label: "Products", href: "/dashboard/products", icon: PackageIcon },
       { label: "Recurring", href: "/dashboard/recurring", icon: RepeatIcon },
-      {
-        label: "Shortcuts",
-        href: "/dashboard/shortcuts",
-        icon: Zap,
-        beta: true,
-      },
+      { label: "Shortcuts", href: "/dashboard/shortcuts", icon: Zap },
       { label: "Tags", href: "/dashboard/tags", icon: Tag },
     ],
   },
