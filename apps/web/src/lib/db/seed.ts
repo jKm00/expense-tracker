@@ -11,8 +11,9 @@ config({
   path: [path.join(appRoot, ".env.local"), path.join(appRoot, ".env")],
 });
 
-const minDate = new Date("2025-01-01");
-const maxDate = new Date("2026-07-25");
+// Data runs up to today so the current month always has transactions.
+const maxDate = new Date();
+const minDate = new Date(maxDate.getFullYear(), maxDate.getMonth() - 17, 1);
 const targetMonthlyIncome = { min: 25000, max: 60000 };
 const targetExpenseRatio = { min: 0.82, max: 0.95 };
 
@@ -613,10 +614,9 @@ const main = async () => {
       { weight: 0.3, value: "income" },
     ]) as "expense" | "income";
 
-    const start = rng.date(new Date("2024-01-01"), new Date("2024-06-30"));
-    const end = rng.boolean(0.7)
-      ? null
-      : rng.date(new Date("2024-07-01"), new Date("2025-12-31"));
+    const halfway = new Date(minDate.getFullYear(), minDate.getMonth() + 6, 1);
+    const start = rng.date(minDate, halfway);
+    const end = rng.boolean(0.7) ? null : rng.date(halfway, maxDate);
 
     await db.insert(schema.recurring).values({
       productId: rng.pick(products).id,
