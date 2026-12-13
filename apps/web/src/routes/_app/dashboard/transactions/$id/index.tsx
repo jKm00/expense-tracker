@@ -12,37 +12,21 @@ import {
   PageHeaderActions,
 } from "@/components/custom/page-header";
 import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { productQueries } from "@/features/products/products.queries";
 import { DeleteTransactionDialog } from "@/features/transactions/components/delete-transaction.alert";
-import {
-  EntryList,
-  EntryListEmpty,
-  EntryListEmptyAction,
-  EntryListTitle,
-} from "@/features/transactions/components/entry-list";
+import { TransactionDraftWorkspace } from "@/features/transactions/components/transaction-draft-workspace";
 import { tagsQueries } from "@/features/tags/tags.queries";
 import { transactionQueries } from "@/features/transactions/transactions.queries";
 import { formatAmount } from "@/utils/format";
 import { toCapitalized } from "@/utils/typography";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import {
   Braces,
   Calendar,
   CircleDollarSign,
   Package,
-  SquarePen,
   Trash,
   TriangleAlert,
 } from "lucide-react";
@@ -56,6 +40,7 @@ export const Route = createFileRoute("/_app/dashboard/transactions/$id/")({
         transactionQueries.getTransactionOptions(params.id),
       ),
       context.queryClient.prefetchQuery(tagsQueries.getTagsOptions()),
+      context.queryClient.prefetchQuery(productQueries.getProductsOptions()),
     ]);
   },
   component: RouteComponent,
@@ -70,22 +55,16 @@ function RouteComponent() {
         <PageHeaderBackButton />
         <PageHeaderTitle>Transaction Details</PageHeaderTitle>
         <PageHeaderDescription>
-          View and edit details about the transaction
+          View and edit the transaction
         </PageHeaderDescription>
         <PageHeaderActions>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/dashboard/transactions/$id/edit" params={{ id }}>
-              <SquarePen className="size-4" />
-              <span className="@max-lg:sr-only">Edit</span>
-            </Link>
-          </Button>
           <DeleteTransactionDialog transactionId={id}>
             <Trash className="size-4" />
             <span className="@max-lg:sr-only">Delete</span>
           </DeleteTransactionDialog>
         </PageHeaderActions>
       </PageHeader>
-      <Suspense fallback={<SkeletonForm fields={2} />}>
+      <Suspense fallback={<SkeletonForm fields={4} />}>
         <TransactionDetails />
       </Suspense>
     </div>
@@ -102,8 +81,12 @@ function TransactionDetails() {
     data: [expectedTagsError, tags],
     error: unexpectedTagsError,
   } = useSuspenseQuery(tagsQueries.getTagsOptions());
+  const {
+    data: [expectedProductsError, products],
+    error: unexpectedProductsError,
+  } = useSuspenseQuery(productQueries.getProductsOptions());
 
-  if (unexpectedError || unexpectedTagsError) {
+  if (unexpectedError || unexpectedTagsError || unexpectedProductsError) {
     return <UnexpectedError />;
   }
 
@@ -165,6 +148,31 @@ function TransactionDetails() {
     );
   }
 
+  if (expectedProductsError) {
+    let title: string;
+    let message: string;
+
+    const reason = expectedProductsError.reason;
+    switch (reason) {
+      case "UNEXPECTED_DB_ERROR":
+        title = "Database error";
+        message =
+          "Something went wrong trying to fetch your products from the database. Please try again!";
+        break;
+      default:
+        title = "Unexpected error";
+        message = `Something unexpected happened: ${reason satisfies never}. Please try again!`;
+        break;
+    }
+
+    return (
+      <ExpectedError>
+        <ExpectedErrorTitle>{title}</ExpectedErrorTitle>
+        <ExpectedErrorMessage>{message}</ExpectedErrorMessage>
+      </ExpectedError>
+    );
+  }
+
   return (
     <div className="space-y-6 @container">
       <div className="grid gap-3 @xl:grid-cols-2 @2xl:grid-cols-4">
@@ -203,58 +211,18 @@ function TransactionDetails() {
           <TriangleAlert />
           <AlertTitle>Needs Review</AlertTitle>
           <AlertDescription>
-            This transaction was automatically created. Review and edit to
-            confirm it.
+            This transaction was automatically created. Review and edit the items
+            below to confirm it.
           </AlertDescription>
         </Alert>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>General</CardTitle>
-          <CardDescription>
-            General information about the transaction
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Store</Label>
-            <Input
-              defaultValue={transaction.store || ""}
-              readOnly
-              placeholder="Not specified..."
-              className="bg-muted/30"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Description</Label>
-            <Textarea
-              defaultValue={transaction.description || ""}
-              readOnly
-              placeholder="Not specified..."
-              className="resize-none"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <EntryList
-        entries={transaction.entries}
-        transactionId={transaction.id}
-        availableTags={tags || []}
-      >
-        <EntryListTitle>Transaction Items</EntryListTitle>
-        <EntryListEmpty>
-          This transaction does not have any items yet.
-        </EntryListEmpty>
-        <EntryListEmptyAction>
-          <Button asChild size="sm" variant="outline">
-            <Link to="/dashboard/transactions/$id/edit" params={{ id: transaction.id }}>
-              Add items
-            </Link>
-          </Button>
-        </EntryListEmptyAction>
-      </EntryList>
+      <TransactionDraftWorkspace
+        kind="edit"
+        products={products}
+        tags={tags || []}
+        transaction={transaction}
+      />
     </div>
   );
 }

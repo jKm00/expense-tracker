@@ -232,7 +232,7 @@ describe("TransactionDraftWorkspace product tags", () => {
     fireEvent.click(await screen.findByRole("option", { name: bakery.name }));
     expectEntryTags(dairy.name, entryTag.name, bakery.name);
     fireEvent.click(editor().getByRole("button", { name: "Expense" }));
-    fireEvent.click(screen.getByRole("button", { name: "Update transaction" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(mocks.update.mock.calls[0][0].entries[0].tagIds).toEqual([
       dairy.id, entryTag.id, bakery.id,
@@ -313,13 +313,14 @@ describe("TransactionDraftWorkspace product tags", () => {
     expectProductTags(...expected);
     await expectEntryTagOptions(...expected);
     expectEntryTags(entryTag.name);
+    fireEvent.change(editor().getByDisplayValue("1"), { target: { value: "2" } });
     fireEvent.click(editor().getByRole("button", { name: "Expense" }));
-    fireEvent.click(screen.getByRole("button", { name: "Update transaction" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(mocks.update).toHaveBeenCalledTimes(1);
     expect(mocks.update.mock.calls[0][0].entries).toEqual([{
       id: "entry-1", product: { id: milk.id, name: savedProduct.name },
-      quantity: "1", price: "5", type: "expense", tagIds: [entryTag.id],
+      quantity: "2", price: "5", type: "expense", tagIds: [entryTag.id],
     }]);
   });
 
@@ -389,5 +390,19 @@ describe("TransactionDraftWorkspace product tags", () => {
       shoppingItemId: "shopping-item", product: { id: milk.id, name: milk.name },
       quantity: "1", price: "5", type: "expense", tagIds: [],
     }]);
+  });
+
+  it("enables Save only when the edited transaction differs from the saved one", () => {
+    render(<TransactionDraftWorkspace kind="edit" transaction={transaction(milk)} products={products} tags={tags} />);
+    const save = screen.getByRole("button", { name: "Save" });
+    const store = screen.getByPlaceholderText("Store");
+    expect(save).toHaveProperty("disabled", true);
+
+    fireEvent.change(store, { target: { value: "Other store" } });
+    expect(save).toHaveProperty("disabled", false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(save).toHaveProperty("disabled", true);
+    expect(store).toHaveProperty("value", "Store");
   });
 });
