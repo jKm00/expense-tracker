@@ -1,4 +1,5 @@
-import { FullTransaction } from "./transactions.models";
+import { RestoreTransactionDTO } from "./transactions.dtos";
+import { Entry, FullTransaction, Transaction } from "./transactions.models";
 
 function group(transactions: FullTransaction[]) {
   // Sort transactions by date descending (spread to avoid mutating the cached array)
@@ -26,6 +27,38 @@ function group(transactions: FullTransaction[]) {
     .map(([, group]) => group);
 }
 
+
+
+/**
+ * What it takes to put this version of the transaction back later (undo).
+ * Entries carry no ids: the current ones are replaced.
+ */
+function toRestoreTransactionDTO(
+  transaction: Transaction & {
+    entries: (Entry & {
+      products: { name: string } | null;
+      tags: { id: string }[];
+    })[];
+  },
+): RestoreTransactionDTO {
+  return {
+    transactionId: transaction.id,
+    store: transaction.store,
+    description: transaction.description,
+    source: transaction.source,
+    date: transaction.date,
+    needsReview: transaction.needsReview,
+    entries: transaction.entries.map((entry) => ({
+      product: { id: entry.productId, name: entry.products?.name ?? "" },
+      quantity: String(entry.quantity),
+      price: String(entry.price),
+      type: entry.type,
+      tagIds: entry.tags.map((tag) => tag.id),
+    })),
+  };
+}
+
 export const transactionUtils = {
+  toRestoreTransactionDTO,
   group,
 };

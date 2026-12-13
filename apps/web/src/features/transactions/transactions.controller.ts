@@ -9,6 +9,7 @@ import {
   deleteTransactionSchema,
   getTransactionSchema,
   getTransactionsSchema,
+  restoreTransactionSchema,
   saveTransactionSchema,
   updateTransactionSchema,
 } from "./transactions.dtos";
@@ -91,7 +92,20 @@ const updateTransaction = createServerFn({ method: "POST" })
     });
   });
 
+const restoreTransaction = createServerFn({ method: "POST" })
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
+  .validator(restoreTransactionSchema)
+  .handler(async ({ context, data }) => {
+    const userId = context.user.id;
+    const { transactionId, entries, ...transaction } = data;
+    return await transactionService.updateTransaction(userId, transactionId, {
+      transaction,
+      entries,
+    });
+  });
+
 export const transactionController = {
+  restoreTransaction,
   getTransactions,
   getTransactionsNeedingReview,
   getTransactionKpis,

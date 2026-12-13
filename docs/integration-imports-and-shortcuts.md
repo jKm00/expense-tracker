@@ -22,8 +22,9 @@ Options 1, 3 and 4 can all use the `needsReview` flag and `source = "integration
 - **Applying a shortcut** (`shortcutService.applyShortcut`) replaces all items with the shortcut's product (quantity 1, no tags) and clears `needsReview`.
   - `source = "integration"`: store, date and amount come from the payment, so only the items change. The price is the transaction's amount; the shortcut's price is ignored and never asked for.
   - Any other source: the store becomes the shortcut's store (kept when the shortcut has none) and the price is the shortcut's price, or asked for when the shortcut has none (prefilled with the current total). The date is kept.
+- **Undo** (details page only): the success toast has an Undo action. The page keeps the transaction as it was before the shortcut and sends it back through `restoreTransaction`, which restores the items, store, description and `needsReview`.
 
 ## Ideas for later
 
-- Undo after applying a shortcut (would need the previous items stored somewhere).
+- Undo from the home review list (the details page has it). The previous version lives only in the page, so Undo is gone after a reload.
 - Option 1 is the next step: it removes the extra tap for the common case.

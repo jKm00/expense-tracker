@@ -62,4 +62,14 @@ export const updateTransactionSchema = z.object({
 
 export type UpdateTransactionDTO = z.infer<typeof updateTransactionSchema>;
 
+// Puts back a previous version of a transaction (undo), review flag included
+export const restoreTransactionSchema = updateTransactionSchema.extend({
+  // null clears the field, so a store added by a shortcut can be removed again
+  store: z.string().nullable(),
+  description: z.string().nullable(),
+  needsReview: z.boolean(),
+});
+
+export type RestoreTransactionDTO = z.infer<typeof restoreTransactionSchema>;
+
 export type GetTransactionsDTO = z.infer<typeof getTransactionsSchema>;
