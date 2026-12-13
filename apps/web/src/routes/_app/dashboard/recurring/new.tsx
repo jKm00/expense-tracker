@@ -11,8 +11,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/recurring/new")({
-  loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(
       productQueries.getProductsOptions(),
     );
   },

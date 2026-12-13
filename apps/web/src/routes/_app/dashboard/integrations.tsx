@@ -155,11 +155,11 @@ print(response.text)`;
 }
 
 export const Route = createFileRoute("/_app/dashboard/integrations")({
-  loader: async ({ context }) => {
-    await context.queryClient.prefetchQuery(
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(
       integrationQueries.getIntegrationTokensOptions(),
     );
-    await context.queryClient.prefetchInfiniteQuery(
+    void context.queryClient.prefetchInfiniteQuery(
       integrationQueries.getIntegrationRequestLogsOptions(null),
     );
   },

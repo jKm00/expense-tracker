@@ -1,15 +1,12 @@
 import { AuthProvider } from "@/features/auth/auth.provider";
 import { OfflineBanner } from "@/components/custom/offline-banner";
-import { getSession } from "@/features/auth/auth.utils";
 import { MobileNav } from "@/components/custom/mobile-nav";
 import { DesktopSidebar } from "@/features/sidebar/desktop-sidebar";
-import { getSidebarCollapsedPreference } from "@/features/sidebar/sidebar-preferences.queries";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import z from "zod";
 import { zodValidator } from "@tanstack/zod-adapter";
 import { FeatureFlagsProvider } from "@/features/feature-flags/feature-flags.provider";
-import { featureFlagController } from "@/features/feature-flags/feature-flags.controller";
-import { themesController } from "@/features/themes/themes.controller";
+import { appShellQueries } from "@/features/app-shell/app-shell.queries";
 
 const appSearchSchema = z.object({
   month: z.number().optional(),
@@ -17,24 +14,22 @@ const appSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/_app")({
-  beforeLoad: async ({ location }) => {
-    const session = await getSession();
+  beforeLoad: async ({ context, location }) => {
+    // Cached after the first load (and hydrated from SSR), so client-side
+    // navigations don't wait on a server round trip here.
+    const shell = await context.queryClient.ensureQueryData({
+      ...appShellQueries.getAppShellOptions(),
+      revalidateIfStale: true,
+    });
 
-    if (!session) {
+    if (!shell) {
       throw redirect({
         to: "/login",
         search: { redirect: location.href },
       });
     }
 
-    const [, theme] = await themesController.getTheme();
-
-    return {
-      user: session.user,
-      sidebarCollapsed: await getSidebarCollapsedPreference(),
-      featureFlags: await featureFlagController.getFeatureFlags(),
-      theme,
-    };
+    return shell;
   },
   validateSearch: zodValidator(appSearchSchema),
   component: AppLayout,

@@ -1,3 +1,4 @@
+import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -17,8 +18,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/recurring/$id/edit")({
-  loader: async ({ context, params }) => {
-    await context.queryClient.ensureQueryData(
+  loader: ({ context, params }) => {
+    void context.queryClient.prefetchQuery(
       recurringQueries.getRecurringOptions(params.id),
     );
   },
@@ -33,7 +34,7 @@ function RouteComponent() {
         <PageHeaderTitle>Edit Recurring</PageHeaderTitle>
         <PageHeaderDescription>Modify recurring item details</PageHeaderDescription>
       </PageHeader>
-      <Suspense fallback={null}>
+      <Suspense fallback={<SkeletonForm fields={6} />}>
         <EditRecurringFormWrapper />
       </Suspense>
     </div>

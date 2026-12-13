@@ -1,3 +1,4 @@
+import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -25,10 +26,10 @@ const newTransactionSearchSchema = z.object({
 
 export const Route = createFileRoute("/_app/dashboard/transactions/new")({
   validateSearch: zodValidator(newTransactionSearchSchema),
-  loader: async ({ context }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(productQueries.getProductsOptions()),
-      context.queryClient.ensureQueryData(tagsQueries.getTagsOptions()),
+  loader: ({ context }) => {
+    void Promise.all([
+      context.queryClient.prefetchQuery(productQueries.getProductsOptions()),
+      context.queryClient.prefetchQuery(tagsQueries.getTagsOptions()),
     ]);
   },
   component: RouteComponent,
@@ -44,7 +45,7 @@ function RouteComponent() {
           Document a new transaction manually or from a receipt scan
         </PageHeaderDescription>
       </PageHeader>
-      <Suspense>
+      <Suspense fallback={<SkeletonForm fields={4} />}>
         <NewTransactionContent />
       </Suspense>
     </div>

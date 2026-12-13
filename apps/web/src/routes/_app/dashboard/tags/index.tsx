@@ -38,8 +38,8 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_app/dashboard/tags/")({
-  loader: async ({ context }) => {
-    await Promise.all([
+  loader: ({ context }) => {
+    void Promise.all([
       context.queryClient.prefetchQuery(tagsQueries.getTagKpisOptions()),
       context.queryClient.prefetchInfiniteQuery(
         tagsQueries.getTagListOptions(),

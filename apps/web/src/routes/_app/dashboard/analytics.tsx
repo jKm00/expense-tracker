@@ -28,9 +28,9 @@ export const Route = createFileRoute("/_app/dashboard/analytics")({
     year,
     comparison,
   }),
-  loader: async ({ context, deps }) => {
+  loader: ({ context, deps }) => {
     // Prefetch current month transactions
-    context.queryClient.prefetchQuery(
+    void context.queryClient.prefetchQuery(
       transactionQueries.getTransactionsOptions(deps.year, deps.month),
     );
 
@@ -40,15 +40,15 @@ export const Route = createFileRoute("/_app/dashboard/analytics")({
       deps.month,
       deps.comparison,
     );
-    context.queryClient.prefetchQuery(
+    void context.queryClient.prefetchQuery(
       transactionQueries.getTransactionsOptions(compareYear, compareMonth),
     );
 
     // Prefetch recurring entries for the recurring expenses chart
-    context.queryClient.prefetchQuery(recurringQueries.getRecurringsOptions());
-    context.queryClient.prefetchQuery(analyticsQueries.getPreferencesOptions());
-    context.queryClient.prefetchQuery(productQueries.getProductsOptions());
-    context.queryClient.prefetchQuery(tagsQueries.getTagsOptions());
+    void context.queryClient.prefetchQuery(recurringQueries.getRecurringsOptions());
+    void context.queryClient.prefetchQuery(analyticsQueries.getPreferencesOptions());
+    void context.queryClient.prefetchQuery(productQueries.getProductsOptions());
+    void context.queryClient.prefetchQuery(tagsQueries.getTagsOptions());
   },
   component: RouteComponent,
   validateSearch: zodValidator(anaylyticsSchema),

@@ -11,6 +11,10 @@ export function getContext() {
         // Keep cached data for 24 hours so it survives page reloads
         // and is available when the app launches offline.
         gcTime: ONE_DAY_MS,
+        // Treat data as fresh for a short while so revisiting a page renders
+        // straight from the cache instead of refetching on every mount and
+        // route preload. Mutations keep the cache current in the meantime.
+        staleTime: 1000 * 30,
       },
     },
   });

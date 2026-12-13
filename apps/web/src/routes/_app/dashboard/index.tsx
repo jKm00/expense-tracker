@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   PageHeader,
   PageHeaderTitle,
@@ -22,9 +23,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/")({
-  loader: async ({ context }) => {
+  loader: ({ context }) => {
     const now = new Date();
-    await Promise.all([
+    void Promise.all([
       context.queryClient.prefetchQuery(productQueries.getProductsOptions()),
       context.queryClient.prefetchQuery(shortcutQueries.getShortcutsOptions()),
       context.queryClient.prefetchQuery(homeQueries.getHomeWidgetsOptions()),
@@ -51,7 +52,7 @@ function RouteComponent() {
           Your month at a glance.
         </PageHeaderDescription>
         <PageHeaderActions>
-          <Suspense fallback={null}>
+          <Suspense fallback={<Skeleton className="size-8 rounded-md" />}>
             <CustomizeHomeDialog />
           </Suspense>
         </PageHeaderActions>
@@ -63,7 +64,7 @@ function RouteComponent() {
         <FinancialOverviewSection />
       </Suspense>
 
-      <Suspense>
+      <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
         <HomeWidgets />
       </Suspense>
     </div>
