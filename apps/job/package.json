@@ -10,12 +10,12 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "dotenv": "^16.0.0"
+    "dotenv": "^16.6.1"
   },
   "devDependencies": {
-    "@types/node": "^22.10.2",
-    "tsx": "^4.0.0",
-    "typescript": "5.7.2",
-    "vitest": "^3.2.1"
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "^3.2.7"
   }
 }
