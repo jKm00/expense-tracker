@@ -42,22 +42,16 @@ function AppLayout() {
     <AuthProvider>
       <FeatureFlagsProvider featureFlags={featureFlags}>
         <OfflineBanner />
-        <div className="min-h-screen bg-background">
-          {/* Desktop: sidebar + content */}
-          <div className="hidden md:flex">
+        {/* One <Outlet />: the page renders once. Desktop shows the sidebar,
+            mobile the bottom nav. */}
+        <div className="min-h-screen bg-background md:flex">
+          <div className="sticky top-0 hidden h-screen self-start md:block">
             <DesktopSidebar defaultCollapsed={sidebarCollapsed} />
-            <main className="flex-1 min-w-0">
-              <div className="px-6 py-8">
-                <Outlet />
-              </div>
-            </main>
           </div>
-
-          {/* Mobile: content + bottom nav */}
-          <div className="md:hidden flex flex-col min-h-screen">
-            <main className="flex-1 px-4 pt-6 pb-28">
-              <Outlet />
-            </main>
+          <main className="min-w-0 flex-1 px-4 pt-6 pb-28 md:px-6 md:py-8">
+            <Outlet />
+          </main>
+          <div className="md:hidden">
             <MobileNav />
           </div>
         </div>
