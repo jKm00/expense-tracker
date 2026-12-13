@@ -55,7 +55,7 @@ export function YearOverviewSkeleton() {
         </CardHeader>
         <CardContent className="space-y-4">
           <Skeleton className="h-9 w-64" />
-          <div className="grid gap-4 @4xl/year:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="grid grid-cols-1 gap-4 @4xl/year:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div className="space-y-3">
               <Skeleton className="h-8 w-full" />
               {Array.from({ length: 6 }, (_, i) => (
