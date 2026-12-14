@@ -713,7 +713,20 @@ describe("productService", () => {
       expect(transactionService.reassignProduct).not.toHaveBeenCalled();
     });
 
-    it("rejects archived products", async () => {
+    it("merges an archived product, moving its past purchases", async () => {
+      mockOwned(makeProduct({ ...source, deletedAt: new Date() }), target);
+
+      const [error] = await productService.mergeProducts("user-1", "source", "target");
+
+      expect(error).toBeNull();
+      expect(transactionService.reassignProduct).toHaveBeenCalledWith(
+        "source",
+        "target",
+        "tx-client",
+      );
+    });
+
+    it("rejects merging into an archived product", async () => {
       mockOwned(source, makeProduct({ ...target, deletedAt: new Date() }));
 
       const [error] = await productService.mergeProducts("user-1", "source", "target");

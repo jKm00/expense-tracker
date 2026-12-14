@@ -308,9 +308,10 @@ async function mergeInto(
       .onConflictDoNothing();
   }
 
+  // An already archived source keeps its original archive date
   return await client
     .update(products)
-    .set({ deletedAt: new Date() })
+    .set({ deletedAt: sql`coalesce(${products.deletedAt}, now())` })
     .where(eq(products.id, sourceId))
     .returning();
 }
