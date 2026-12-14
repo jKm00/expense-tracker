@@ -17,6 +17,7 @@ import { KpiCard } from "@/features/analytics/components/kpi-card";
 import { LinkTagForm } from "@/features/products/components/link-tag.form";
 import { DeleteProductDialog } from "@/features/products/components/delete-product.dialog";
 import { MergeProductDialog } from "@/features/products/components/merge-product.dialog";
+import { DeleteProductPermanentlyDialog } from "@/features/products/components/delete-product-permanently.dialog";
 import { ProductAliasManager } from "@/features/products/components/product-alias-manager";
 import { ProductForm } from "@/features/products/components/product.form";
 import { ProductWithTag } from "@/features/products/products.models";
@@ -45,8 +46,6 @@ export const Route = createFileRoute("/_app/dashboard/products/$id/")({
 });
 
 function RouteComponent() {
-  const { id } = Route.useParams();
-
   return (
     <div className="mx-auto max-w-4xl space-y-6 @container">
       <PageHeader>
@@ -57,12 +56,8 @@ function RouteComponent() {
         </PageHeaderDescription>
         <PageHeaderActions>
           <Suspense fallback={null}>
-            <MergeProductAction />
+            <ProductHeaderActions />
           </Suspense>
-          <DeleteProductDialog productId={id}>
-            <Trash className="size-4" />
-            <span className="@max-lg:sr-only">Delete</span>
-          </DeleteProductDialog>
         </PageHeaderActions>
       </PageHeader>
       <Suspense fallback={<SkeletonForm fields={5} />}>
@@ -72,7 +67,7 @@ function RouteComponent() {
   );
 }
 
-function MergeProductAction() {
+function ProductHeaderActions() {
   const { id } = Route.useParams();
   const {
     data: [, product],
@@ -82,10 +77,23 @@ function MergeProductAction() {
   if (!product) return null;
 
   return (
-    <MergeProductDialog product={product}>
-      <Merge className="size-4" />
-      <span className="@max-lg:sr-only">Merge</span>
-    </MergeProductDialog>
+    <>
+      <MergeProductDialog product={product}>
+        <Merge className="size-4" />
+        <span className="@max-lg:sr-only">Merge</span>
+      </MergeProductDialog>
+      {product.deletedAt ? (
+        <DeleteProductPermanentlyDialog product={product}>
+          <Trash className="size-4" />
+          <span className="@max-lg:sr-only">Delete permanently</span>
+        </DeleteProductPermanentlyDialog>
+      ) : (
+        <DeleteProductDialog productId={product.id}>
+          <Trash className="size-4" />
+          <span className="@max-lg:sr-only">Delete</span>
+        </DeleteProductDialog>
+      )}
+    </>
   );
 }
 
@@ -155,7 +163,8 @@ function ProductDetails() {
           <AlertTitle>This product is archived</AlertTitle>
           <AlertDescription>
             It no longer shows in your product list, but its past purchases
-            still use it. Merge it into another product to move them there.
+            still use it. Merge it into another product to move them there,
+            then it can be deleted permanently.
           </AlertDescription>
         </Alert>
       ) : null}

@@ -279,7 +279,13 @@ async function renameStores(
   return await shortcutRepo.renameStores(userId, storeNames, newName, client);
 }
 
+/** How many of this feature's records use the product. */
+async function countProductUses(productId: string) {
+  return await shortcutRepo.countProductUses(productId);
+}
+
 export const shortcutService = {
+  countProductUses,
   renameStores,
   reassignProduct,
   applyShortcut,

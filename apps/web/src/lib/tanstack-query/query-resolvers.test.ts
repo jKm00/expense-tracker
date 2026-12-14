@@ -33,6 +33,7 @@ describe("resolveRefreshableQuery", () => {
     ["product KPIs", productQueries.getProductKpisOptions().queryKey],
     ["product", productQueries.getProductOptions("p-1").queryKey],
     ["product stats", productQueries.getProductStatsOptions("p-1").queryKey],
+    ["product usage", productQueries.getProductUsageOptions("p-1").queryKey],
     ["tags", tagsQueries.getTagsOptions().queryKey],
     ["tag KPIs", tagsQueries.getTagKpisOptions().queryKey],
     ["tag", tagsQueries.getTagOptions("t-1").queryKey],

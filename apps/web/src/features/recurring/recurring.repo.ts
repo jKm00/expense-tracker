@@ -2,7 +2,7 @@ import { db, type DbClient } from "@/lib/db";
 import { entries, recurring, transactions } from "@/lib/db/schema";
 import { products } from "@/features/products/products.schema";
 import { NewRecurring, RecurringWithProduct, UpdateRecurring } from "./recurring.models";
-import { and, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
 async function getAll(userId: string): Promise<RecurringWithProduct[]> {
   const rows = await db
@@ -132,7 +132,16 @@ async function renameStores(
     .returning({ id: recurring.id });
 }
 
+async function countProductUses(productId: string) {
+  const [row] = await db
+    .select({ uses: count(recurring.id) })
+    .from(recurring)
+    .where(and(eq(recurring.productId, productId), isNull(recurring.deletedAt)));
+  return Number(row?.uses ?? 0);
+}
+
 export const recurringRepo = {
+  countProductUses,
   renameStores,
   reassignProduct,
   getAll,

@@ -21,6 +21,7 @@ import {
   updateProductAliasSchema,
   deleteProductAliasSchema,
   mergeProductsSchema,
+  productIdSchema,
 } from "./products.dtos";
 import { ANALYTICS_PREFERENCES_QUERY_KEY } from "@/features/analytics/analytics.queries";
 import { MONTHLY_REPORT_QUERY_KEY } from "@/features/monthly-report/monthly-report.queries";
@@ -106,6 +107,20 @@ const mergeProducts = createServerFn({ method: "POST" })
     });
   });
 
+const getProductUsage = createServerFn({ method: "GET" })
+  .middleware([authenticated])
+  .validator(productIdSchema)
+  .handler(async ({ context, data }) => {
+    return await productService.getProductUsage(context.user.id, data.productId);
+  });
+
+const deleteProductPermanently = createServerFn({ method: "POST" })
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TAG_QUERY_KEY, ANALYTICS_PREFERENCES_QUERY_KEY])])
+  .validator(productIdSchema)
+  .handler(async ({ context, data }) => {
+    return await productService.deleteProductPermanently(context.user.id, data.productId);
+  });
+
 const linkTagToProduct = createServerFn({ method: "POST" })
   .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TAG_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(linkTagSchema)
@@ -161,6 +176,8 @@ export const productController = {
   updateProduct,
   deleteProduct,
   mergeProducts,
+  getProductUsage,
+  deleteProductPermanently,
   linkTagToProduct,
   unlinkTagFromProduct,
   addProductAlias,

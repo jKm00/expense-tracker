@@ -198,7 +198,16 @@ async function renameStores(
     .returning({ id: transactions.id });
 }
 
+async function countProductUses(productId: string) {
+  const [row] = await db
+    .select({ uses: count(sql`distinct ${entries.transactionId}`) })
+    .from(entries)
+    .where(eq(entries.productId, productId));
+  return Number(row?.uses ?? 0);
+}
+
 export const transactionRepo = {
+  countProductUses,
   reassignProduct,
   getStores,
   renameStores,

@@ -778,7 +778,78 @@ async function mergeProducts(
   return ok(target);
 }
 
+/** Where a product is still used. A product can only be deleted for good when every count is 0. */
+async function getProductUsage(userId: string, productId: string) {
+  getLogger().addAttrs({ productAction: "getProductUsage", productId });
+
+  const [productError] = await getOwnedProduct(userId, productId);
+  if (productError) {
+    return err(productError);
+  }
+
+  try {
+    const [transactions, recurring, shoppingListItems, shortcuts] = await Promise.all([
+      transactionService.countProductUses(productId),
+      recurringService.countProductUses(productId),
+      shoppingService.countProductUses(productId),
+      shortcutService.countProductUses(productId),
+    ]);
+    const usage = { transactions, recurring, shoppingListItems, shortcuts };
+    return ok({
+      ...usage,
+      total: transactions + recurring + shoppingListItems + shortcuts,
+    });
+  } catch (error) {
+    return err({
+      reason: "PRODUCT_DB_ERROR" as const,
+      message: `Failed to check where product (${productId}) is used`,
+    });
+  }
+}
+
+/**
+ * Deletes an archived product for good. Only allowed once nothing uses it,
+ * since deleting a product also deletes the purchases that reference it.
+ */
+async function deleteProductPermanently(userId: string, productId: string) {
+  getLogger().addAttrs({ productAction: "deleteProductPermanently", productId });
+
+  const [productError, product] = await getOwnedProduct(userId, productId);
+  if (productError) {
+    return err(productError);
+  }
+  if (!product.deletedAt) {
+    return err({
+      reason: "PRODUCT_NOT_ARCHIVED" as const,
+      message: "Only archived products can be deleted for good",
+    });
+  }
+
+  const [usageError, usage] = await getProductUsage(userId, productId);
+  if (usageError) {
+    return err(usageError);
+  }
+  if (usage.total > 0) {
+    return err({
+      reason: "PRODUCT_IN_USE" as const,
+      message: "This product is still used. Merge it into another product first.",
+    });
+  }
+
+  try {
+    await productRepo.remove(productId);
+    return ok({ success: true as const });
+  } catch (error) {
+    return err({
+      reason: "PRODUCT_DB_ERROR" as const,
+      message: `Failed to delete product (${productId})`,
+    });
+  }
+}
+
 export const productService = {
+  getProductUsage,
+  deleteProductPermanently,
   mergeProducts,
   getProducts,
   listProducts,

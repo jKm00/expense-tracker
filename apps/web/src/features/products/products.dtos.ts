@@ -61,6 +61,12 @@ export const mergeProductsSchema = z.object({
 
 export type MergeProductsDTO = z.infer<typeof mergeProductsSchema>;
 
+export const productIdSchema = z.object({
+  productId: z.string(),
+});
+
+export type ProductIdDTO = z.infer<typeof productIdSchema>;
+
 export const addProductAliasSchema = z.object({
   productId: z.string(),
   name: aliasNameSchema,

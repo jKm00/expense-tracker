@@ -1,6 +1,6 @@
 import { db, type DbClient } from "@/lib/db";
 import { products, shortcutProducts, shortcuts } from "@/lib/db/schema";
-import { and, asc, eq, inArray, isNull, max, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import {
   NewShortcut,
   Shortcut,
@@ -219,7 +219,17 @@ async function renameStores(
     .returning({ id: shortcuts.id });
 }
 
+async function countProductUses(productId: string) {
+  const [row] = await db
+    .select({ uses: count(shortcutProducts.shortcutId) })
+    .from(shortcutProducts)
+    .innerJoin(shortcuts, eq(shortcutProducts.shortcutId, shortcuts.id))
+    .where(and(eq(shortcutProducts.productId, productId), isNull(shortcuts.deletedAt)));
+  return Number(row?.uses ?? 0);
+}
+
 export const shortcutRepo = {
+  countProductUses,
   reassignProduct,
   renameStores,
   reorder,
