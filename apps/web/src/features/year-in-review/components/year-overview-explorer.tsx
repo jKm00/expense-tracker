@@ -66,6 +66,7 @@ export function YearOverviewExplorer({ details }: { details: YearDetails }) {
 
   function select(item: YearDetailsItem) {
     void navigate({
+      from: "/dashboard/year-overview",
       to: "/dashboard/year-overview",
       search: (prev) => ({ ...prev, item: getYearDetailsItemKey(item) }),
       replace: true,
