@@ -12,6 +12,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { TriangleAlert } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -63,6 +65,7 @@ function MergeProductForm({
 }) {
   const navigate = useNavigate();
   const [target, setTarget] = useState<ProductWithTag | null>(null);
+  const [deleteSource, setDeleteSource] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const mutation = productMutations.mergeProducts();
   const { data, error: unexpectedError, isPending } = useQuery(
@@ -85,7 +88,7 @@ function MergeProductForm({
     if (!target) return;
 
     mutation.mutate(
-      { sourceProductId: product.id, targetProductId: target.id },
+      { sourceProductId: product.id, targetProductId: target.id, deleteSource },
       {
         onSuccess: ([error]) => {
           if (error) {
@@ -114,7 +117,11 @@ function MergeProductForm({
             return;
           }
 
-          toast.success(`Merged into ${target.name}`);
+          toast.success(`Merged into ${target.name}`, {
+            description: deleteSource
+              ? `${product.name} was deleted.`
+              : `${product.name} is in your archived products.`,
+          });
           onDone();
           navigate({
             to: "/dashboard/products/$id",
@@ -149,6 +156,21 @@ function MergeProductForm({
         {submitError ? (
           <p className="text-xs text-destructive">{submitError}</p>
         ) : null}
+      </div>
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id="merge-delete-source"
+          className="mt-0.5"
+          checked={deleteSource}
+          onCheckedChange={(checked) => setDeleteSource(checked === true)}
+        />
+        <Label htmlFor="merge-delete-source" className="block font-normal leading-snug">
+          Delete &lsquo;{product.name}&rsquo; afterwards
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            Nothing uses it after the merge. Otherwise it stays in your archived
+            products.
+          </span>
+        </Label>
       </div>
       <MergeWarning>
         {target

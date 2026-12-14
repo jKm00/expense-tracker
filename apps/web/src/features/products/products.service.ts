@@ -701,15 +701,18 @@ async function deleteProduct(userId: string, productId: string) {
  * recurring, shopping list, shortcuts, receipt mappings) moves to the target,
  * its tags and aliases are added to the target, and its name becomes an alias
  * so future scans and imports resolve to the target. The source is archived
- * (or stays archived, when it already was).
+ * (or stays archived, when it already was), or deleted for good with
+ * `deleteSource`, since nothing references it after the merge.
  */
 async function mergeProducts(
   userId: string,
   sourceProductId: string,
   targetProductId: string,
+  options: { deleteSource?: boolean } = {},
 ) {
   getLogger().addAttrs({
     productAction: "mergeProducts",
+    productMergeDeletesSource: Boolean(options.deleteSource),
     productId: sourceProductId,
     targetProductId,
   });
@@ -761,6 +764,7 @@ async function mergeProducts(
         source.id,
         { id: target.id, normalizedName: targetNormalizedName },
         sourceAlias,
+        Boolean(options.deleteSource),
         client,
       );
     });

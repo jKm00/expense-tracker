@@ -100,8 +100,10 @@ const mergeProducts = createServerFn({ method: "POST" })
   .validator(mergeProductsSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
-    const { sourceProductId, targetProductId } = data;
-    return await productService.mergeProducts(userId, sourceProductId, targetProductId);
+    const { sourceProductId, targetProductId, deleteSource } = data;
+    return await productService.mergeProducts(userId, sourceProductId, targetProductId, {
+      deleteSource,
+    });
   });
 
 const linkTagToProduct = createServerFn({ method: "POST" })
