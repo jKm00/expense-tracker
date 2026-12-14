@@ -284,7 +284,13 @@ async function countProductUses(productId: string) {
   return await shortcutRepo.countProductUses(productId);
 }
 
+/** Store names used on the user's shortcuts. Throws on failure. */
+async function getStoreNames(userId: string) {
+  return await shortcutRepo.getStoreNames(userId);
+}
+
 export const shortcutService = {
+  getStoreNames,
   countProductUses,
   renameStores,
   reassignProduct,

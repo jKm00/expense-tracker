@@ -21,11 +21,11 @@ vi.mock("../transactions/transactions.service", () => ({
 }));
 
 vi.mock("../shortcuts/shortcuts.service", () => ({
-  shortcutService: { renameStores: vi.fn() },
+  shortcutService: { renameStores: vi.fn(), getStoreNames: vi.fn() },
 }));
 
 vi.mock("../recurring/recurring.service", () => ({
-  recurringService: { renameStores: vi.fn() },
+  recurringService: { renameStores: vi.fn(), getStoreNames: vi.fn() },
 }));
 
 import { storeService } from "./stores.service";
@@ -53,6 +53,8 @@ function makeAlias(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  shortcuts.getStoreNames.mockResolvedValue([]);
+  vi.mocked(recurringService.getStoreNames).mockResolvedValue([]);
 });
 
 describe("storeService", () => {
@@ -72,6 +74,29 @@ describe("storeService", () => {
       expect(error).toBeNull();
       expect(stores?.[0].aliases).toEqual([makeAlias()]);
       expect(stores?.[1].aliases).toEqual([]);
+    });
+
+    it("also lists stores only used on shortcuts, recurring items or as alias targets", async () => {
+      transactions.getStores.mockResolvedValue([
+        null,
+        [{ name: "Kiwi", visitCount: 3, lastVisitedAt: null }],
+      ] as never);
+      shortcuts.getStoreNames.mockResolvedValue(["Kiwi", "Rema"]);
+      vi.mocked(recurringService.getStoreNames).mockResolvedValue(["Telia"]);
+      repo.getAliases.mockResolvedValue([
+        makeAlias({ storeName: "Coop" }),
+      ] as never);
+
+      const [error, stores] = await storeService.getStores("user-1");
+
+      expect(error).toBeNull();
+      expect(stores?.map((store) => [store.name, store.visitCount])).toEqual([
+        ["Kiwi", 3],
+        ["Coop", 0],
+        ["Rema", 0],
+        ["Telia", 0],
+      ]);
+      expect(stores?.find((store) => store.name === "Coop")?.aliases).toHaveLength(1);
     });
 
     it("returns STORE_DB_ERROR when stores can't be loaded", async () => {

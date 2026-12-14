@@ -21,14 +21,35 @@ async function getStores(userId: string) {
   }
 
   let aliases: StoreAlias[];
+  let otherNames: string[];
   try {
-    aliases = await storeRepo.getAliases(userId);
+    const [aliasRows, shortcutNames, recurringNames] = await Promise.all([
+      storeRepo.getAliases(userId),
+      shortcutService.getStoreNames(userId),
+      recurringService.getStoreNames(userId),
+    ]);
+    aliases = aliasRows;
+    // Stores only used on shortcuts or recurring items, or only left as an
+    // alias target, must still be listed so they can be merged and their
+    // aliases removed
+    otherNames = [
+      ...shortcutNames,
+      ...recurringNames,
+      ...aliasRows.map((alias) => alias.storeName),
+    ];
   } catch (error) {
     return err({
       reason: "STORE_DB_ERROR" as const,
-      message: `Failed to fetch store aliases for user ${userId}`,
+      message: `Failed to fetch stores for user ${userId}`,
     });
   }
+
+  const listed = new Set(stores.map((store) => store.name));
+  const unvisited = [...new Set(otherNames)]
+    .filter((name) => !listed.has(name))
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => ({ name, visitCount: 0, lastVisitedAt: null }));
+  const allStores = [...stores, ...unvisited];
 
   const aliasesByStore = new Map<string, StoreAlias[]>();
   for (const alias of aliases) {
@@ -38,9 +59,9 @@ async function getStores(userId: string) {
     ]);
   }
 
-  getLogger().addAttrs({ storeCount: stores.length, storeAliasCount: aliases.length });
+  getLogger().addAttrs({ storeCount: allStores.length, storeAliasCount: aliases.length });
   return ok<Store[]>(
-    stores.map((store) => ({
+    allStores.map((store) => ({
       ...store,
       aliases: aliasesByStore.get(store.name) ?? [],
     })),

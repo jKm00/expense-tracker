@@ -113,7 +113,7 @@ function MergeStoresForm({
       <DialogHeader>
         <DialogTitle>Merge {stores.length} stores?</DialogTitle>
         <DialogDescription>
-          All {visitCount} transactions and any shortcuts using these stores get
+          All {visitCount} transactions and any shortcuts and recurring items using these stores get
           the name below, so the other names no longer show up as separate
           stores. They are saved as aliases, so new transactions and bank
           imports with those names get the new name too.
