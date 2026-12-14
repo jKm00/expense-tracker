@@ -7,6 +7,7 @@ import {
 } from "@/components/custom/errors/root-error-pages";
 import { registerSingleFlightQueryClient } from "@/lib/tanstack-query/single-flight";
 import { SkeletonPage } from "@/components/custom/skeletons/skeleton-page";
+import { recordRenderError } from "@/features/logger/logger.context";
 
 // Import the generated route tree
 import { routeTree } from "./routeTree.gen";
@@ -29,6 +30,17 @@ export const getRouter = () => {
     defaultNotFoundComponent: RootNotFoundPage,
     defaultErrorComponent: RootUnexpectedErrorPage,
   });
+
+  // The router calls onError only on the route whose beforeLoad/loader failed,
+  // and has no router-wide option, so attach it to every route. On the server
+  // this puts the cause on the request log; in the browser it's a no-op.
+  for (const route of Object.values(router.routesById)) {
+    const onError = route.options.onError;
+    route.options.onError = (error: unknown) => {
+      recordRenderError(error);
+      onError?.(error);
+    };
+  }
 
   setupRouterSsrQueryIntegration({
     router,
