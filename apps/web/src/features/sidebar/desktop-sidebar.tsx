@@ -7,6 +7,7 @@ import {
   ShoppingBag,
   PackageIcon,
   RepeatIcon,
+  Store,
   Plug,
   ChartPie,
   CalendarRange,
@@ -61,6 +62,7 @@ const navSections = [
     label: "Organize",
     items: [
       { label: "Products", href: "/dashboard/products", icon: PackageIcon },
+      { label: "Stores", href: "/dashboard/stores", icon: Store },
       { label: "Recurring", href: "/dashboard/recurring", icon: RepeatIcon },
       { label: "Shortcuts", href: "/dashboard/shortcuts", icon: Zap },
       { label: "Tags", href: "/dashboard/tags", icon: Tag },

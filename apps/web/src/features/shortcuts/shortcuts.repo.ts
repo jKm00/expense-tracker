@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, type DbClient } from "@/lib/db";
 import { products, shortcutProducts, shortcuts } from "@/lib/db/schema";
 import { and, asc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import {
@@ -172,7 +172,56 @@ async function reorder(userId: string, shortcutIds: string[]) {
   await db.transaction((tx) => reorderInTx(tx, userId, shortcutIds));
 }
 
+/**
+ * Points shortcuts at another product. A shortcut that already has the target
+ * product drops the old one instead (one row per shortcut and product).
+ */
+async function reassignProduct(
+  fromProductId: string,
+  toProductId: string,
+  client: DbClient = db,
+) {
+  const shortcutsWithTarget = client
+    .select({ id: shortcutProducts.shortcutId })
+    .from(shortcutProducts)
+    .where(eq(shortcutProducts.productId, toProductId));
+
+  await client
+    .delete(shortcutProducts)
+    .where(
+      and(
+        eq(shortcutProducts.productId, fromProductId),
+        inArray(shortcutProducts.shortcutId, shortcutsWithTarget),
+      ),
+    );
+
+  return await client
+    .update(shortcutProducts)
+    .set({ productId: toProductId })
+    .where(eq(shortcutProducts.productId, fromProductId))
+    .returning({ shortcutId: shortcutProducts.shortcutId });
+}
+
+const trimmedStore = sql<string>`trim(${shortcuts.store})`;
+
+async function renameStores(
+  userId: string,
+  storeNames: string[],
+  newName: string,
+  client: DbClient = db,
+) {
+  if (storeNames.length === 0) return [];
+
+  return await client
+    .update(shortcuts)
+    .set({ store: newName, updatedAt: new Date() })
+    .where(and(eq(shortcuts.userId, userId), inArray(trimmedStore, storeNames)))
+    .returning({ id: shortcuts.id });
+}
+
 export const shortcutRepo = {
+  reassignProduct,
+  renameStores,
   reorder,
   reorderInTx,
   setShowOnHomeInTx,

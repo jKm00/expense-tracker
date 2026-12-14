@@ -36,7 +36,14 @@ vi.mock("../tags/tags.service", () => ({
   },
 }));
 
+vi.mock("../stores/stores.service", () => ({
+  storeService: {
+    resolveStoreName: vi.fn(),
+  },
+}));
+
 import { transactionService } from "./transactions.service";
+import { storeService } from "../stores/stores.service";
 import { transactionRepo } from "./transactions.repo";
 import { productService } from "../products/products.service";
 import { tagsService } from "../tags/tags.service";
@@ -44,12 +51,14 @@ import { tagsService } from "../tags/tags.service";
 const mockTransactionRepo = vi.mocked(transactionRepo);
 const mockProductService = vi.mocked(productService);
 const mockTagsService = vi.mocked(tagsService);
+const mockStoreService = vi.mocked(storeService);
 
 beforeEach(() => {
   vi.resetAllMocks();
   mockTagsService.getTag.mockResolvedValue([null, makeTag()] as any);
   mockTransactionRepo.removeAllEntryTagLinks.mockResolvedValue([] as any);
   mockTransactionRepo.saveEntryTagLink.mockResolvedValue([{}] as any);
+  mockStoreService.resolveStoreName.mockImplementation(async (_userId, store) => store);
 });
 
 // Helper to build a full transaction with entries for getTransaction mock
@@ -240,6 +249,23 @@ describe("transactionService", () => {
 
       expect(error).toBeNull();
       expect(data).toEqual(tx);
+    });
+
+    it("saves the merged store name when the store is an alias", async () => {
+      mockTransactionRepo.save.mockResolvedValue([makeTransaction()] as any);
+      mockProductService.getProduct.mockResolvedValue([null, makeProduct()] as any);
+      mockTransactionRepo.saveEntry.mockResolvedValue([makeEntry()] as any);
+      mockStoreService.resolveStoreName.mockResolvedValue("Kiwi");
+
+      await transactionService.saveTransaction({
+        transaction: { userId: "user-1", store: "KIWI 501", source: "integration", date: new Date() },
+        entries: [baseEntry],
+      });
+
+      expect(mockStoreService.resolveStoreName).toHaveBeenCalledWith("user-1", "KIWI 501");
+      expect(mockTransactionRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ store: "Kiwi" }),
+      );
     });
 
     it("calculates totalPrice correctly for expense entries", async () => {
@@ -457,6 +483,33 @@ describe("transactionService", () => {
         "tx-1",
         expect.objectContaining({ needsReview: false }),
       );
+    });
+
+    it("saves the merged store name when the new store is an alias", async () => {
+      setupSuccessfulUpdate();
+      mockStoreService.resolveStoreName.mockResolvedValue("Kiwi");
+
+      await transactionService.updateTransaction("user-1", "tx-1", {
+        transaction: { store: "kiwi 123" },
+        entries: [baseUpdateEntry],
+      });
+
+      expect(mockTransactionRepo.update).toHaveBeenCalledWith(
+        "tx-1",
+        expect.objectContaining({ store: "Kiwi" }),
+      );
+    });
+
+    it("leaves the store alone when the update doesn't change it", async () => {
+      setupSuccessfulUpdate();
+
+      await transactionService.updateTransaction("user-1", "tx-1", {
+        transaction: {},
+        entries: [baseUpdateEntry],
+      });
+
+      expect(mockStoreService.resolveStoreName).not.toHaveBeenCalled();
+      expect(mockTransactionRepo.update.mock.calls[0][1]).not.toHaveProperty("store");
     });
 
     it("returns err early when getTransaction fails", async () => {

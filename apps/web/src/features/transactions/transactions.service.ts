@@ -2,11 +2,13 @@ import { ok } from "@/utils/result";
 import { err } from "../logger/logger.result";
 import { getLogger } from "../logger/logger.context";
 import { transactionRepo } from "./transactions.repo";
+import type { DbClient } from "@/lib/db";
 import dayjs from "dayjs";
 import { GetTransactionsDTO, NewEntryDTO, UpdateEntryDTO } from "./transactions.dtos";
 import { NewTransaction, Transaction, TransactionKpis } from "./transactions.models";
 import { productService } from "../products/products.service";
 import { tagsService } from "../tags/tags.service";
+import { storeService } from "../stores/stores.service";
 
 async function getTransactions(userId: string, year?: number, month?: number) {
   const logger = getLogger();
@@ -177,11 +179,16 @@ async function saveTransaction({
   });
 
   const totalPrice = calculateTotalPrice(entries);
+  const store = await storeService.resolveStoreName(
+    transaction.userId,
+    transaction.store,
+  );
 
   let savedTransactions: Transaction[];
   try {
     savedTransactions = await transactionRepo.save({
       ...transaction,
+      store,
       totalPrice: String(totalPrice),
     });
   } catch (error) {
@@ -335,10 +342,16 @@ async function updateTransaction(
       ? false
       : existingTransaction.needsReview);
 
+  const store =
+    transaction.store === undefined
+      ? undefined
+      : await storeService.resolveStoreName(userId, transaction.store);
+
   // Update transaction
   try {
     const updated = await transactionRepo.update(transactionId, {
       ...transaction,
+      ...(store === undefined ? {} : { store }),
       needsReview: nextNeedsReview,
       totalPrice: String(totalPrice),
     });
@@ -557,7 +570,48 @@ async function resolveProduct(
   return await productService.getProduct(userId, product.id);
 }
 
+/** Moves every reference from one product to another. Runs in the caller's transaction and throws on failure. */
+async function reassignProduct(
+  fromProductId: string,
+  toProductId: string,
+  client: DbClient,
+) {
+  return await transactionRepo.reassignProduct(fromProductId, toProductId, client);
+}
+
+/** Every store name used on the user's transactions, with visit counts. */
+async function getStores(userId: string) {
+  try {
+    const rows = await transactionRepo.getStores(userId);
+    return ok(
+      rows.map((row) => ({
+        name: row.name,
+        visitCount: Number(row.visitCount),
+        lastVisitedAt: row.lastVisitedAt,
+      })),
+    );
+  } catch (error) {
+    return err({
+      reason: "TRANSACTION_DB_ERROR" as const,
+      message: `Failed to fetch stores for user ${userId}`,
+    });
+  }
+}
+
+/** Renames stores on every transaction. Runs in the caller's transaction and throws on failure. */
+async function renameStores(
+  userId: string,
+  storeNames: string[],
+  newName: string,
+  client: DbClient,
+) {
+  return await transactionRepo.renameStores(userId, storeNames, newName, client);
+}
+
 export const transactionService = {
+  getStores,
+  renameStores,
+  reassignProduct,
   getTransactions,
   getTransactionsForYear,
   getTransactionsBetween,

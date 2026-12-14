@@ -19,7 +19,30 @@ vi.mock("./products.repo", () => ({
     softDelete: vi.fn(),
     saveTagLink: vi.fn(),
     removeTagLink: vi.fn(),
+    mergeInto: vi.fn(),
   },
+}));
+
+vi.mock("@/lib/db", () => ({
+  withTransaction: vi.fn(async (callback: (client: unknown) => unknown) =>
+    callback("tx-client"),
+  ),
+}));
+
+vi.mock("../transactions/transactions.service", () => ({
+  transactionService: { reassignProduct: vi.fn() },
+}));
+
+vi.mock("../recurring/recurring.service", () => ({
+  recurringService: { reassignProduct: vi.fn() },
+}));
+
+vi.mock("../shopping/shopping.service", () => ({
+  shoppingService: { reassignProduct: vi.fn() },
+}));
+
+vi.mock("../shortcuts/shortcuts.service", () => ({
+  shortcutService: { reassignProduct: vi.fn() },
 }));
 
 vi.mock("../tags/tags.service", () => ({
@@ -31,18 +54,26 @@ vi.mock("../tags/tags.service", () => ({
 vi.mock("../analytics/analytics.service", () => ({
   analyticsService: {
     removeExcludedProduct: vi.fn(),
+    removeExcludedProductInTransaction: vi.fn(),
   },
 }));
 
 vi.mock("../receipt-scanning/receipt-mappings.service", () => ({
   receiptMappingsService: {
     deleteMappingsForProduct: vi.fn(),
+    reassignProduct: vi.fn(),
   },
 }));
 
 import { productService } from "./products.service";
 import { productRepo } from "./products.repo";
 import { tagsService } from "../tags/tags.service";
+import { transactionService } from "../transactions/transactions.service";
+import { recurringService } from "../recurring/recurring.service";
+import { shoppingService } from "../shopping/shopping.service";
+import { shortcutService } from "../shortcuts/shortcuts.service";
+import { receiptMappingsService } from "../receipt-scanning/receipt-mappings.service";
+import { analyticsService } from "../analytics/analytics.service";
 
 const mockProductRepo = vi.mocked(productRepo);
 const mockTagsService = vi.mocked(tagsService);
@@ -607,6 +638,98 @@ describe("productService", () => {
 
       expect(error).toBeNull();
       expect(data?.success).toBe(true);
+    });
+  });
+
+  describe("mergeProducts", () => {
+    const source = makeProduct({ id: "source", name: "Lewis Monster", aliases: [] });
+    const target = makeProduct({ id: "target", name: "Monster", aliases: [] });
+
+    function mockOwned(...products: ReturnType<typeof makeProduct>[]) {
+      mockProductRepo.getOne.mockImplementation(
+        async (id: string) => products.find((p) => p.id === id) as any,
+      );
+    }
+
+    it("moves every reference to the target in one transaction and keeps the old name as an alias", async () => {
+      mockOwned(source, target);
+
+      const [error, data] = await productService.mergeProducts("user-1", "source", "target");
+
+      expect(error).toBeNull();
+      expect(data).toEqual(target);
+      for (const service of [
+        transactionService,
+        recurringService,
+        shoppingService,
+        shortcutService,
+        receiptMappingsService,
+      ]) {
+        expect(vi.mocked(service.reassignProduct)).toHaveBeenCalledWith(
+          "source",
+          "target",
+          "tx-client",
+        );
+      }
+      expect(analyticsService.removeExcludedProductInTransaction).toHaveBeenCalledWith(
+        "user-1",
+        "source",
+        "tx-client",
+      );
+      expect(mockProductRepo.mergeInto).toHaveBeenCalledWith(
+        "source",
+        { id: "target", normalizedName: "monster" },
+        { name: "Lewis Monster", normalizedName: "lewis monster" },
+        "tx-client",
+      );
+    });
+
+    it("adds no alias when both products have the same name", async () => {
+      mockOwned(source, makeProduct({ ...target, name: "lewis monster!" }));
+
+      await productService.mergeProducts("user-1", "source", "target");
+
+      expect(mockProductRepo.mergeInto).toHaveBeenCalledWith(
+        "source",
+        expect.anything(),
+        null,
+        "tx-client",
+      );
+    });
+
+    it("rejects merging a product into itself", async () => {
+      const [error] = await productService.mergeProducts("user-1", "source", "source");
+
+      expect(error?.reason).toBe("PRODUCT_MERGE_SAME_PRODUCT");
+      expect(mockProductRepo.mergeInto).not.toHaveBeenCalled();
+    });
+
+    it("rejects another user's product", async () => {
+      mockOwned(source, makeProduct({ ...target, userId: "user-2" }));
+
+      const [error] = await productService.mergeProducts("user-1", "source", "target");
+
+      expect(error?.reason).toBe("PRODUCT_UNAUTHORIZED");
+      expect(transactionService.reassignProduct).not.toHaveBeenCalled();
+    });
+
+    it("rejects archived products", async () => {
+      mockOwned(source, makeProduct({ ...target, deletedAt: new Date() }));
+
+      const [error] = await productService.mergeProducts("user-1", "source", "target");
+
+      expect(error?.reason).toBe("PRODUCT_NOT_FOUND");
+      expect(transactionService.reassignProduct).not.toHaveBeenCalled();
+    });
+
+    it("returns UNEXPECTED_DB_ERROR when any step fails", async () => {
+      mockOwned(source, target);
+      vi.mocked(shoppingService.reassignProduct).mockRejectedValueOnce(new Error("boom"));
+
+      const [error] = await productService.mergeProducts("user-1", "source", "target");
+
+      expect(error?.reason).toBe("UNEXPECTED_DB_ERROR");
+      expect(mockProductRepo.mergeInto).not.toHaveBeenCalled();
     });
   });
 });

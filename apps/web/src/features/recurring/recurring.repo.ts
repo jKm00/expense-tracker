@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, type DbClient } from "@/lib/db";
 import { entries, recurring, transactions } from "@/lib/db/schema";
 import { products } from "@/features/products/products.schema";
 import { NewRecurring, RecurringWithProduct, UpdateRecurring } from "./recurring.models";
@@ -93,7 +93,20 @@ async function hasTransactionForDate({
   return existing.length > 0;
 }
 
+async function reassignProduct(
+  fromProductId: string,
+  toProductId: string,
+  client: DbClient = db,
+) {
+  return await client
+    .update(recurring)
+    .set({ productId: toProductId, updatedAt: new Date() })
+    .where(eq(recurring.productId, fromProductId))
+    .returning({ id: recurring.id });
+}
+
 export const recurringRepo = {
+  reassignProduct,
   getAll,
   getOne,
   save,

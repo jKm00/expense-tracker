@@ -4,6 +4,8 @@ import { getLogger } from "../logger/logger.context";
 import { productService } from "../products/products.service";
 import { transactionService } from "../transactions/transactions.service";
 import { shortcutRepo } from "./shortcuts.repo";
+import { storeService } from "../stores/stores.service";
+import type { DbClient } from "@/lib/db";
 import { CreateShortcutDTO } from "./shortcuts.dtos";
 
 type ShortcutInput = Omit<CreateShortcutDTO, "price" | "store"> & {
@@ -47,10 +49,10 @@ async function getShortcut(userId: string, shortcutId: string) {
   }
 }
 
-function toRow(data: ShortcutInput) {
+async function toRow(userId: string, data: ShortcutInput) {
   return {
     name: data.name,
-    store: data.store || null,
+    store: (await storeService.resolveStoreName(userId, data.store)) || null,
     type: data.type,
     price: data.price ?? null,
   };
@@ -75,7 +77,7 @@ async function createShortcut(userId: string, data: ShortcutInput) {
 
   try {
     const saved = await shortcutRepo.save(
-      { userId, ...toRow(data) },
+      { userId, ...(await toRow(userId, data)) },
       productIds,
     );
     getLogger().addAttrs({ shortcutId: saved.id });
@@ -113,7 +115,7 @@ async function updateShortcut(
     const updated = await shortcutRepo.update(
       userId,
       shortcutId,
-      toRow(data),
+      await toRow(userId, data),
       productIds,
     );
     return ok(updated);
@@ -258,7 +260,28 @@ async function applyShortcut(
   return ok(updated);
 }
 
+/** Moves every reference from one product to another. Runs in the caller's transaction and throws on failure. */
+async function reassignProduct(
+  fromProductId: string,
+  toProductId: string,
+  client: DbClient,
+) {
+  return await shortcutRepo.reassignProduct(fromProductId, toProductId, client);
+}
+
+/** Renames stores on every shortcut. Runs in the caller's transaction and throws on failure. */
+async function renameStores(
+  userId: string,
+  storeNames: string[],
+  newName: string,
+  client: DbClient,
+) {
+  return await shortcutRepo.renameStores(userId, storeNames, newName, client);
+}
+
 export const shortcutService = {
+  renameStores,
+  reassignProduct,
   applyShortcut,
   reorderShortcuts,
   getShortcuts,

@@ -25,7 +25,14 @@ vi.mock("../transactions/transactions.service", () => ({
   },
 }));
 
+vi.mock("../stores/stores.service", () => ({
+  storeService: {
+    resolveStoreName: vi.fn(),
+  },
+}));
+
 import { shortcutService } from "./shortcuts.service";
+import { storeService } from "../stores/stores.service";
 import { transactionService } from "../transactions/transactions.service";
 import { shortcutRepo } from "./shortcuts.repo";
 import { productService } from "../products/products.service";
@@ -81,6 +88,9 @@ const input = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(storeService.resolveStoreName).mockImplementation(
+    async (_userId, store) => store,
+  );
 });
 
 describe("shortcutService", () => {
@@ -133,6 +143,19 @@ describe("shortcutService", () => {
       ]);
       expect(repo.save).toHaveBeenCalledWith(
         expect.objectContaining({ userId: "u1", price: null, store: null }),
+        ["p1", "p2"],
+      );
+    });
+
+    it("saves the merged store name when the store is an alias", async () => {
+      products.assertProductsOwned.mockResolvedValue([null, null] as never);
+      repo.save.mockResolvedValue(makeShortcut() as never);
+      vi.mocked(storeService.resolveStoreName).mockResolvedValueOnce("Kiwi");
+
+      await shortcutService.createShortcut("u1", { ...input, store: "kiwi 501" });
+
+      expect(repo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ store: "Kiwi" }),
         ["p1", "p2"],
       );
     });

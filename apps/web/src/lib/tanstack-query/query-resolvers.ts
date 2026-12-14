@@ -7,6 +7,7 @@ import { receiptScanningQueryResolver } from "@/features/receipt-scanning/receip
 import { productQueryResolver } from "@/features/products/products.queries";
 import { recurringQueryResolver } from "@/features/recurring/recurring.queries";
 import { shoppingQueryResolver } from "@/features/shopping/shopping.queries";
+import { storeQueryResolver } from "@/features/stores/stores.queries";
 import { shortcutQueryResolver } from "@/features/shortcuts/shortcuts.queries";
 import { tagQueryResolver } from "@/features/tags/tags.queries";
 import { transactionQueryResolver } from "@/features/transactions/transactions.queries";
@@ -39,6 +40,7 @@ function getResolvers(): Record<string, QueryResolver> {
     ...recurringQueryResolver,
     ...shoppingQueryResolver,
     ...shortcutQueryResolver,
+    ...storeQueryResolver,
     ...tagQueryResolver,
     ...transactionQueryResolver,
     ...yearInReviewQueryResolver,

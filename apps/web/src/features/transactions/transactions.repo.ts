@@ -1,7 +1,7 @@
-import { db } from "@/lib/db";
+import { db, type DbClient } from "@/lib/db";
 import { entries, entryTags, transactions } from "@/lib/db/schema";
 import { NewEntry, NewTransaction } from "./transactions.models";
-import { and, count, eq, gte, lt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNotNull, lt, max, sql } from "drizzle-orm";
 
 async function getAll(userId: string, start: Date, end: Date) {
   return await db.query.transactions.findMany({
@@ -150,7 +150,58 @@ async function removeAllEntryTagLinks(entryId: string) {
   return await db.delete(entryTags).where(eq(entryTags.entryId, entryId)).returning();
 }
 
+async function reassignProduct(
+  fromProductId: string,
+  toProductId: string,
+  client: DbClient = db,
+) {
+  return await client
+    .update(entries)
+    .set({ productId: toProductId })
+    .where(eq(entries.productId, fromProductId))
+    .returning({ id: entries.id });
+}
+
+const trimmedStore = sql<string>`trim(${transactions.store})`;
+
+async function getStores(userId: string) {
+  return await db
+    .select({
+      name: trimmedStore,
+      visitCount: count(transactions.id),
+      lastVisitedAt: max(transactions.date),
+    })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        isNotNull(transactions.store),
+        sql`${trimmedStore} <> ''`,
+      ),
+    )
+    .groupBy(trimmedStore)
+    .orderBy(desc(count(transactions.id)), trimmedStore);
+}
+
+async function renameStores(
+  userId: string,
+  storeNames: string[],
+  newName: string,
+  client: DbClient = db,
+) {
+  if (storeNames.length === 0) return [];
+
+  return await client
+    .update(transactions)
+    .set({ store: newName, updatedAt: new Date() })
+    .where(and(eq(transactions.userId, userId), inArray(trimmedStore, storeNames)))
+    .returning({ id: transactions.id });
+}
+
 export const transactionRepo = {
+  reassignProduct,
+  getStores,
+  renameStores,
   getAll,
   getNeedingReview,
   getKpis,
