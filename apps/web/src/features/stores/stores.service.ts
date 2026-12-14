@@ -5,6 +5,7 @@ import { withTransaction } from "@/lib/db";
 import { normalizeName } from "@/utils/normalize-name";
 import { transactionService } from "../transactions/transactions.service";
 import { shortcutService } from "../shortcuts/shortcuts.service";
+import { recurringService } from "../recurring/recurring.service";
 import { storeRepo } from "./stores.repo";
 import { Store, StoreAlias } from "./stores.models";
 
@@ -47,7 +48,7 @@ async function getStores(userId: string) {
 }
 
 /**
- * Merges stores into one name: every transaction and shortcut using one of
+ * Merges stores into one name: every transaction, shortcut and recurring item using one of
  * the source names gets the target name, and the source names become aliases
  * so new transactions with those spellings get the target name too.
  */
@@ -84,6 +85,7 @@ async function mergeStores(userId: string, sourceNames: string[], targetName: st
     await withTransaction(async (client) => {
       await transactionService.renameStores(userId, sources, name, client);
       await shortcutService.renameStores(userId, sources, name, client);
+      await recurringService.renameStores(userId, sources, name, client);
       await storeRepo.mergeAliases(
         userId,
         [...aliases].map(([normalizedName, aliasName]) => ({

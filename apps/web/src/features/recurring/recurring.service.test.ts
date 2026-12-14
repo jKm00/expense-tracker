@@ -32,7 +32,14 @@ vi.mock("../products/products.service", () => ({
   },
 }));
 
+vi.mock("../stores/stores.service", () => ({
+  storeService: {
+    resolveStoreName: vi.fn(),
+  },
+}));
+
 import { recurringService } from "./recurring.service";
+import { storeService } from "../stores/stores.service";
 import { recurringRepo } from "./recurring.repo";
 import { productService } from "../products/products.service";
 import { transactionService } from "../transactions/transactions.service";
@@ -43,6 +50,9 @@ const mockTransactionService = vi.mocked(transactionService);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(storeService.resolveStoreName).mockImplementation(
+    async (_userId, store) => store,
+  );
 });
 
 const baseCreateData = {
@@ -169,6 +179,34 @@ describe("recurringService", () => {
       });
     });
 
+    it("saves no store when none is given, so the product name is used", async () => {
+      mockProductService.addProduct.mockResolvedValue([null, makeProduct()] as any);
+      mockRecurringRepo.save.mockResolvedValue([makeRecurring()] as any);
+
+      await recurringService.createRecurring("user-1", { ...baseCreateData, store: "  " });
+
+      expect(mockRecurringRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ store: null }),
+      );
+      expect(storeService.resolveStoreName).not.toHaveBeenCalled();
+    });
+
+    it("saves the given store, using the merged name for an alias", async () => {
+      mockProductService.addProduct.mockResolvedValue([null, makeProduct()] as any);
+      mockRecurringRepo.save.mockResolvedValue([makeRecurring()] as any);
+      vi.mocked(storeService.resolveStoreName).mockResolvedValueOnce("Telia");
+
+      await recurringService.createRecurring("user-1", {
+        ...baseCreateData,
+        store: " telia norge ",
+      });
+
+      expect(storeService.resolveStoreName).toHaveBeenCalledWith("user-1", "telia norge");
+      expect(mockRecurringRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ store: "Telia" }),
+      );
+    });
+
     it("fetches existing product and saves when product.id provided", async () => {
       const product = makeProduct();
       const item = makeRecurring();
@@ -237,6 +275,26 @@ describe("recurringService", () => {
       expect(error).toBeNull();
       expect(data).toEqual(updated);
       expect(mockProductService.getProduct).not.toHaveBeenCalled();
+    });
+
+    it("updates the store, and clears it when emptied", async () => {
+      setupGetRecurring();
+      mockRecurringRepo.update.mockResolvedValue([makeRecurring()] as any);
+
+      await recurringService.updateRecurring("user-1", "rec-1", { store: "Telia" });
+      await recurringService.updateRecurring("user-1", "rec-1", { store: "" });
+
+      expect(mockRecurringRepo.update).toHaveBeenNthCalledWith(1, "rec-1", { store: "Telia" });
+      expect(mockRecurringRepo.update).toHaveBeenNthCalledWith(2, "rec-1", { store: null });
+    });
+
+    it("leaves the store alone when the update doesn't include it", async () => {
+      setupGetRecurring();
+      mockRecurringRepo.update.mockResolvedValue([makeRecurring()] as any);
+
+      await recurringService.updateRecurring("user-1", "rec-1", { price: "5" });
+
+      expect(mockRecurringRepo.update.mock.calls[0][1]).not.toHaveProperty("store");
     });
 
     it("resolves and updates productId when data.product provided", async () => {
@@ -420,6 +478,30 @@ describe("recurringService", () => {
           },
         ],
       });
+    });
+
+    it("uses the recurring item's store when it has one", async () => {
+      mockRecurringRepo.getActiveRecurringForDate.mockResolvedValue([
+        {
+          recurring: makeRecurring({
+            interval: "monthly",
+            start: new Date("2024-01-15T12:00:00.000Z"),
+            store: "Telia",
+          }),
+          userId: "user-1",
+          productName: "Mobile plan",
+        },
+      ] as any);
+      mockRecurringRepo.hasTransactionForDate.mockResolvedValue(false);
+      mockTransactionService.saveTransaction.mockResolvedValue([null, makeRecurring()] as any);
+
+      await recurringService.processRecurringJob("test-job-token");
+
+      expect(mockTransactionService.saveTransaction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          transaction: expect.objectContaining({ store: "Telia" }),
+        }),
+      );
     });
 
     it("skips non-due and already-existing transactions", async () => {

@@ -49,6 +49,7 @@ function RecurringList({
                     <span>
                       {formatAmount(item.price)}/{item.interval}
                     </span>
+                    {item.store ? <span className="truncate">· {item.store}</span> : null}
                     <Badge
                       variant={
                         item.type === "expense" ? "destructive" : "default"

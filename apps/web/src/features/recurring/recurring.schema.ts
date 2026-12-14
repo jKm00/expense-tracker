@@ -3,6 +3,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  text,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -20,6 +21,8 @@ export const recurring = pgTable("recurring", {
   productId: uuid("product_id")
     .notNull()
     .references(() => products.id, { onDelete: "cascade" }),
+  // NULL means the product name is used as the store
+  store: text("store"),
   price: numeric("price", { precision: 10, scale: 2 }).notNull(),
   interval: recurringInterval().notNull(),
   type: entryType().notNull(),

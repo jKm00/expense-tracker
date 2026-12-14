@@ -140,6 +140,19 @@ export function NewRecurringForm() {
         </FormField>
 
         <FormField>
+          <FormFieldLabel>
+            Store{" "}
+            <span className="text-muted-foreground/60">(Optional)</span>
+          </FormFieldLabel>
+          <Input {...register("store")} placeholder="Defaults to the product name" />
+          <p className="text-xs text-muted-foreground">
+            Shown as the store on each transaction this creates. Leave empty to
+            use the product name.
+          </p>
+          <FormFieldError>{errors.store?.message}</FormFieldError>
+        </FormField>
+
+        <FormField>
           <FormFieldLabel required>Price</FormFieldLabel>
           <Input
             {...register("price")}
