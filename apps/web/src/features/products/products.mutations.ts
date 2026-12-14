@@ -76,6 +76,20 @@ function mergeProducts() {
   });
 }
 
+function restoreProduct() {
+  return useMutation({
+    mutationFn: async (data: ProductIdDTO) => {
+      assertOnline();
+      return await productController.restoreProduct({ data });
+    },
+    onError: () => {
+      toast.error(
+        "Something unexpected happened trying to restore your product. Please try again!",
+      );
+    },
+  });
+}
+
 function deleteProductPermanently() {
   return useMutation({
     mutationFn: async (data: ProductIdDTO) => {
@@ -220,6 +234,7 @@ export const productMutations = {
   deleteProduct,
   mergeProducts,
   deleteProductPermanently,
+  restoreProduct,
   linkTagToProduct,
   unlinkTagFromProduct,
   addProductAlias,

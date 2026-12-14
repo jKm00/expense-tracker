@@ -231,6 +231,14 @@ async function softDelete(id: string) {
     .returning();
 }
 
+async function restore(id: string) {
+  return await db
+    .update(products)
+    .set({ deletedAt: null, updatedAt: new Date() })
+    .where(eq(products.id, id))
+    .returning();
+}
+
 async function saveTagLink(productId: string, tagId: string) {
   return await db
     .insert(productTags)
@@ -348,6 +356,7 @@ export const productRepo = {
   update,
   remove,
   softDelete,
+  restore,
   removeTagLink,
   getAlias,
   getAliasByNormalizedName,

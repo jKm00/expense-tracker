@@ -847,7 +847,58 @@ async function deleteProductPermanently(userId: string, productId: string) {
   }
 }
 
+/**
+ * Brings an archived product back. Refused when an active product already
+ * uses its name or one of its aliases, since names must stay unique.
+ */
+async function restoreProduct(userId: string, productId: string) {
+  getLogger().addAttrs({ productAction: "restoreProduct", productId });
+
+  const [productError, product] = await getOwnedProduct(userId, productId);
+  if (productError) {
+    return err(productError);
+  }
+  if (!product.deletedAt) {
+    return err({
+      reason: "PRODUCT_NOT_ARCHIVED" as const,
+      message: "This product isn't archived",
+    });
+  }
+
+  try {
+    const names = [
+      normalizeName(product.name),
+      ...product.aliases.map((alias) => alias.normalizedName || normalizeName(alias.name)),
+    ];
+    for (const name of new Set(names)) {
+      const conflict = await findActiveProductByNormalizedNameOrAlias(userId, name);
+      if (conflict) {
+        return err({
+          reason: "PRODUCT_NAME_ALREADY_EXISTS" as const,
+          message: `${conflict.name} already uses this name. Merge into it instead.`,
+          conflictingProduct: { id: conflict.id, name: conflict.name },
+        });
+      }
+    }
+
+    const res = await productRepo.restore(productId);
+    if (res.length === 0) {
+      return err({
+        reason: "PRODUCT_NOT_FOUND" as const,
+        message: `Product with id ${productId} not found`,
+      });
+    }
+    return ok(res[0]);
+  } catch (error) {
+    return err({
+      reason: "PRODUCT_DB_ERROR" as const,
+      message: `Failed to restore product (${productId})`,
+    });
+  }
+}
+
 export const productService = {
+  restoreProduct,
   getProductUsage,
   deleteProductPermanently,
   mergeProducts,
