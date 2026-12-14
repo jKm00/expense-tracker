@@ -30,15 +30,25 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Archive, LoaderCircle, Package, PackageX, Plus, Tag } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
+import z from "zod";
+import { zodValidator } from "@tanstack/zod-adapter";
 
-type ProductTab = "untagged" | "tagged" | "archived";
+const productTabs = ["tagged", "untagged", "archived"] as const;
+type ProductTab = (typeof productTabs)[number];
+
+const productsSearchSchema = z.object({
+  // The active tab, so going back from a product returns to it. Defaults to tagged.
+  tab: z.enum(productTabs).optional(),
+});
 
 export const Route = createFileRoute("/_app/dashboard/products/")({
-  loader: ({ context }) => {
+  validateSearch: zodValidator(productsSearchSchema),
+  loaderDeps: ({ search: { tab } }) => ({ tab }),
+  loader: ({ context, deps }) => {
     void Promise.all([
       context.queryClient.prefetchQuery(productQueries.getProductKpisOptions()),
       context.queryClient.prefetchInfiniteQuery(
-        productQueries.getProductListOptions({ group: "tagged" }),
+        productQueries.getProductListOptions({ group: deps.tab ?? "tagged" }),
       ),
     ]);
   },
@@ -127,7 +137,14 @@ const TAB_LABELS: Record<ProductTab, string> = {
 
 function ProductsContent() {
   const [search, setSearch] = useState("");
-  const [activeTab, setActiveTab] = useState<ProductTab>("tagged");
+  const { tab: activeTab = "tagged" } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const setActiveTab = (tab: ProductTab) =>
+    void navigate({
+      search: (prev) => ({ ...prev, tab: tab === "tagged" ? undefined : tab }),
+      replace: true,
+      resetScroll: false,
+    });
   const debouncedSearch = useDebouncedValue(search, 300);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
@@ -239,7 +256,7 @@ function ProductsContent() {
         onChange={(e) => setSearch(e.target.value)}
       />
       <div className="inline-flex rounded-xl border border-border bg-muted/40 p-1">
-        {(["tagged", "untagged", "archived"] as const).map((tab) => (
+        {productTabs.map((tab) => (
           <button
             key={tab}
             type="button"
