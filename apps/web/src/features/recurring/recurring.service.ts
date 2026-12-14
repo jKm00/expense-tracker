@@ -349,7 +349,13 @@ async function renameStores(
   return await recurringRepo.renameStores(userId, storeNames, newName, client);
 }
 
+/** How many of this feature's records use the product. */
+async function countProductUses(productId: string) {
+  return await recurringRepo.countProductUses(productId);
+}
+
 export const recurringService = {
+  countProductUses,
   renameStores,
   reassignProduct,
   getRecurrings,

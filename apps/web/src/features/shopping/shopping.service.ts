@@ -373,7 +373,13 @@ async function reassignProduct(
   return await shoppingRepo.reassignProduct(fromProductId, toProductId, client);
 }
 
+/** How many of this feature's records use the product. */
+async function countProductUses(productId: string) {
+  return await shoppingRepo.countProductUses(productId);
+}
+
 export const shoppingService = {
+  countProductUses,
   reassignProduct,
   getShoppingList,
   addShoppingItem,

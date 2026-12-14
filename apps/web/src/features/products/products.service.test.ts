@@ -30,19 +30,19 @@ vi.mock("@/lib/db", () => ({
 }));
 
 vi.mock("../transactions/transactions.service", () => ({
-  transactionService: { reassignProduct: vi.fn() },
+  transactionService: { reassignProduct: vi.fn(), countProductUses: vi.fn() },
 }));
 
 vi.mock("../recurring/recurring.service", () => ({
-  recurringService: { reassignProduct: vi.fn() },
+  recurringService: { reassignProduct: vi.fn(), countProductUses: vi.fn() },
 }));
 
 vi.mock("../shopping/shopping.service", () => ({
-  shoppingService: { reassignProduct: vi.fn() },
+  shoppingService: { reassignProduct: vi.fn(), countProductUses: vi.fn() },
 }));
 
 vi.mock("../shortcuts/shortcuts.service", () => ({
-  shortcutService: { reassignProduct: vi.fn() },
+  shortcutService: { reassignProduct: vi.fn(), countProductUses: vi.fn() },
 }));
 
 vi.mock("../tags/tags.service", () => ({
@@ -774,6 +774,94 @@ describe("productService", () => {
 
       expect(error?.reason).toBe("UNEXPECTED_DB_ERROR");
       expect(mockProductRepo.mergeInto).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("deleteProductPermanently", () => {
+    const archived = makeProduct({ id: "product-1", deletedAt: new Date(), aliases: [] });
+
+    function mockUses(counts: { transactions?: number; recurring?: number; shopping?: number; shortcuts?: number }) {
+      vi.mocked(transactionService.countProductUses).mockResolvedValue(counts.transactions ?? 0);
+      vi.mocked(recurringService.countProductUses).mockResolvedValue(counts.recurring ?? 0);
+      vi.mocked(shoppingService.countProductUses).mockResolvedValue(counts.shopping ?? 0);
+      vi.mocked(shortcutService.countProductUses).mockResolvedValue(counts.shortcuts ?? 0);
+    }
+
+    it("deletes an archived product nothing uses", async () => {
+      mockProductRepo.getOne.mockResolvedValue(archived as any);
+      mockUses({});
+
+      const [error] = await productService.deleteProductPermanently("user-1", "product-1");
+
+      expect(error).toBeNull();
+      expect(mockProductRepo.remove).toHaveBeenCalledWith("product-1");
+    });
+
+    it.each([
+      ["transactions", { transactions: 3 }],
+      ["recurring items", { recurring: 1 }],
+      ["shopping list items", { shopping: 1 }],
+      ["shortcuts", { shortcuts: 1 }],
+    ])("refuses while %s still use it", async (_name, counts) => {
+      mockProductRepo.getOne.mockResolvedValue(archived as any);
+      mockUses(counts);
+
+      const [error] = await productService.deleteProductPermanently("user-1", "product-1");
+
+      expect(error?.reason).toBe("PRODUCT_IN_USE");
+      expect(mockProductRepo.remove).not.toHaveBeenCalled();
+    });
+
+    it("refuses an active product", async () => {
+      mockProductRepo.getOne.mockResolvedValue(makeProduct({ aliases: [] }) as any);
+
+      const [error] = await productService.deleteProductPermanently("user-1", "product-1");
+
+      expect(error?.reason).toBe("PRODUCT_NOT_ARCHIVED");
+      expect(mockProductRepo.remove).not.toHaveBeenCalled();
+    });
+
+    it("refuses another user's product", async () => {
+      mockProductRepo.getOne.mockResolvedValue(
+        makeProduct({ ...archived, userId: "user-2" }) as any,
+      );
+
+      const [error] = await productService.deleteProductPermanently("user-1", "product-1");
+
+      expect(error?.reason).toBe("PRODUCT_UNAUTHORIZED");
+      expect(mockProductRepo.remove).not.toHaveBeenCalled();
+    });
+
+    it("refuses when usage can't be checked", async () => {
+      mockProductRepo.getOne.mockResolvedValue(archived as any);
+      mockUses({});
+      vi.mocked(shortcutService.countProductUses).mockRejectedValue(new Error("boom"));
+
+      const [error] = await productService.deleteProductPermanently("user-1", "product-1");
+
+      expect(error?.reason).toBe("PRODUCT_DB_ERROR");
+      expect(mockProductRepo.remove).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("getProductUsage", () => {
+    it("returns the counts and their total", async () => {
+      mockProductRepo.getOne.mockResolvedValue(makeProduct({ aliases: [] }) as any);
+      vi.mocked(transactionService.countProductUses).mockResolvedValue(4);
+      vi.mocked(recurringService.countProductUses).mockResolvedValue(1);
+      vi.mocked(shoppingService.countProductUses).mockResolvedValue(0);
+      vi.mocked(shortcutService.countProductUses).mockResolvedValue(2);
+
+      const [error, usage] = await productService.getProductUsage("user-1", "product-1");
+
+      expect(error).toBeNull();
+      expect(usage).toEqual({
+        transactions: 4,
+        recurring: 1,
+        shoppingListItems: 0,
+        shortcuts: 2,
+        total: 7,
+      });
     });
   });
 });

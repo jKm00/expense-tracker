@@ -608,7 +608,13 @@ async function renameStores(
   return await transactionRepo.renameStores(userId, storeNames, newName, client);
 }
 
+/** How many of this feature's records use the product. */
+async function countProductUses(productId: string) {
+  return await transactionRepo.countProductUses(productId);
+}
+
 export const transactionService = {
+  countProductUses,
   getStores,
   renameStores,
   reassignProduct,

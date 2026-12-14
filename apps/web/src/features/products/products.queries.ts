@@ -61,7 +61,15 @@ function getProductStatsOptions(productId: string) {
   });
 }
 
+function getProductUsageOptions(productId: string) {
+  return queryOptions({
+    queryKey: [PRODUCT_QUERY_KEY, productId, "usage"],
+    queryFn: () => productController.getProductUsage({ data: { productId } }),
+  });
+}
+
 export const productQueries = {
+  getProductUsageOptions,
   getProductsOptions,
   getProductListOptions,
   getProductKpisOptions,
@@ -75,6 +83,7 @@ export const productQueryResolver: Record<string, QueryResolver> = {
     if (a === "kpis") return getProductKpisOptions();
     if (typeof a !== "string" || a === "list") return undefined;
     if (b === "stats") return getProductStatsOptions(a);
+    if (b === "usage") return getProductUsageOptions(a);
     return getProductOptions(a);
   },
 };

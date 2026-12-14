@@ -1,6 +1,6 @@
 import { db, type DbClient } from "@/lib/db";
 import { products } from "@/features/products/products.schema";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray } from "drizzle-orm";
 import {
   shoppingListItems,
   shoppingLists,
@@ -209,7 +209,16 @@ async function reassignProduct(
     .returning({ id: shoppingListItems.id });
 }
 
+async function countProductUses(productId: string) {
+  const [row] = await db
+    .select({ uses: count(shoppingListItems.id) })
+    .from(shoppingListItems)
+    .where(eq(shoppingListItems.productId, productId));
+  return Number(row?.uses ?? 0);
+}
+
 export const shoppingRepo = {
+  countProductUses,
   reassignProduct,
   getShoppingListByUser,
   getOrCreateShoppingList,
