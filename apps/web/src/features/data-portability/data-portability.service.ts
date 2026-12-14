@@ -403,6 +403,7 @@ async function exportData(userId: string, period: ExportPeriod) {
         store: transaction.store,
         description: transaction.description,
         source: transaction.source,
+        recurringId: transaction.recurringId,
         needsReview: transaction.needsReview,
         totalPrice: transaction.totalPrice,
         date: transaction.date.toISOString(),
@@ -1158,6 +1159,7 @@ async function applyImportPlan(
         store: transaction.store,
         description: transaction.description,
         source: transaction.source,
+        recurringId: transaction.recurringId ?? null,
         needsReview: transaction.needsReview,
         totalPrice: calculateTotal(
           payload.data.entries.filter((entry) => entry.transactionId === transaction.id),
