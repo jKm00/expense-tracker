@@ -90,7 +90,7 @@ function MergeProductForm({
     mutation.mutate(
       { sourceProductId: product.id, targetProductId: target.id, deleteSource },
       {
-        onSuccess: ([error]) => {
+        onSuccess: ([error, result]) => {
           if (error) {
             let message: string;
             const reason = error.reason;
@@ -117,10 +117,18 @@ function MergeProductForm({
             return;
           }
 
+          const skipped = result.skippedAliasNames;
           toast.success(`Merged into ${target.name}`, {
-            description: deleteSource
-              ? `${product.name} was deleted.`
-              : `${product.name} is in your archived products.`,
+            description: [
+              deleteSource
+                ? `${product.name} was deleted.`
+                : `${product.name} is in your archived products.`,
+              skipped.length > 0
+                ? `Not added as aliases, since other products already use them: ${skipped.join(", ")}.`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" "),
           });
           onDone();
           navigate({

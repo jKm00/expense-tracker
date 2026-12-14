@@ -743,10 +743,39 @@ async function mergeProducts(
 
   const targetNormalizedName = normalizeName(target.name);
   const sourceNormalizedName = normalizeName(source.name);
+
+  // Names another active product already answers to stay behind with the
+  // source, so no name ever points to two active products
+  let otherProducts: ActiveProduct[];
+  try {
+    otherProducts = (await productRepo.getAll(userId)).filter(
+      (product) => product.id !== source.id && product.id !== target.id,
+    );
+  } catch (error) {
+    return err({
+      reason: "UNEXPECTED_DB_ERROR" as const,
+      message: `Failed to check product names before merging (${source.id})`,
+    });
+  }
+  const isTaken = (normalizedName: string) =>
+    otherProducts.some((product) => productMatchesNormalizedName(product, normalizedName));
+
+  const skippedAliasNames = [
+    ...(sourceNormalizedName && isTaken(sourceNormalizedName) ? [trimName(source.name)] : []),
+    ...source.aliases
+      .filter((alias) => isTaken(alias.normalizedName || normalizeName(alias.name)))
+      .map((alias) => alias.name),
+  ];
   const sourceAlias =
-    sourceNormalizedName && sourceNormalizedName !== targetNormalizedName
+    sourceNormalizedName &&
+    sourceNormalizedName !== targetNormalizedName &&
+    !isTaken(sourceNormalizedName)
       ? { name: trimName(source.name), normalizedName: sourceNormalizedName }
       : null;
+  const keepAliasIds = source.aliases
+    .filter((alias) => isTaken(alias.normalizedName || normalizeName(alias.name)))
+    .map((alias) => alias.id);
+  getLogger().addAttrs({ productMergeSkippedAliasCount: skippedAliasNames.length });
 
   try {
     await withTransaction(async (client) => {
@@ -764,6 +793,7 @@ async function mergeProducts(
         source.id,
         { id: target.id, normalizedName: targetNormalizedName },
         sourceAlias,
+        keepAliasIds,
         Boolean(options.deleteSource),
         client,
       );
@@ -775,7 +805,7 @@ async function mergeProducts(
     });
   }
 
-  return ok(target);
+  return ok({ target, skippedAliasNames });
 }
 
 /** Where a product is still used. A product can only be deleted for good when every count is 0. */

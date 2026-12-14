@@ -670,7 +670,7 @@ describe("productService", () => {
       const [error, data] = await productService.mergeProducts("user-1", "source", "target");
 
       expect(error).toBeNull();
-      expect(data).toEqual(target);
+      expect(data).toEqual({ target, skippedAliasNames: [] });
       for (const service of [
         transactionService,
         recurringService,
@@ -693,6 +693,7 @@ describe("productService", () => {
         "source",
         { id: "target", normalizedName: "monster" },
         { name: "Lewis Monster", normalizedName: "lewis monster" },
+        [],
         false,
         "tx-client",
       );
@@ -707,6 +708,7 @@ describe("productService", () => {
         "source",
         expect.anything(),
         null,
+        [],
         false,
         "tx-client",
       );
@@ -741,6 +743,42 @@ describe("productService", () => {
       );
     });
 
+    it("keeps names another active product uses with the source", async () => {
+      const archivedMilk = makeProduct({
+        id: "source",
+        name: "Milk",
+        deletedAt: new Date(),
+        aliases: [
+          makeAlias({ id: "alias-a", productId: "source", name: "Melk lett", normalizedName: "melk lett" }),
+          makeAlias({ id: "alias-b", productId: "source", name: "Lettmelk", normalizedName: "lettmelk" }),
+        ],
+      });
+      const melk = makeProduct({ id: "target", name: "Melk", aliases: [] });
+      mockOwned(archivedMilk, melk);
+      mockProductRepo.getAll.mockResolvedValue([
+        melk,
+        makeProduct({ id: "other", name: "Milk", aliases: [] }),
+        makeProduct({
+          id: "other-2",
+          name: "Skummet",
+          aliases: [makeAlias({ name: "Lettmelk", normalizedName: "lettmelk" })],
+        }),
+      ] as any);
+
+      const [error, data] = await productService.mergeProducts("user-1", "source", "target");
+
+      expect(error).toBeNull();
+      expect(data?.skippedAliasNames).toEqual(["Milk", "Lettmelk"]);
+      expect(mockProductRepo.mergeInto).toHaveBeenCalledWith(
+        "source",
+        { id: "target", normalizedName: "melk" },
+        null,
+        ["alias-b"],
+        false,
+        "tx-client",
+      );
+    });
+
     it("deletes the source for good when asked", async () => {
       mockOwned(makeProduct({ ...source, deletedAt: new Date() }), target);
 
@@ -753,6 +791,7 @@ describe("productService", () => {
         "source",
         expect.anything(),
         expect.anything(),
+        [],
         true,
         "tx-client",
       );

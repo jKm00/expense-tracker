@@ -13,6 +13,7 @@ import {
   isNull,
   isNotNull,
   isNull as drizzleIsNull,
+  notInArray,
   or,
   sql,
   sum,
@@ -289,6 +290,7 @@ async function mergeInto(
   sourceId: string,
   target: { id: string; normalizedName: string },
   sourceAlias: { name: string; normalizedName: string } | null,
+  keepAliasIds: string[],
   deleteSource: boolean,
   client: DbClient = db,
 ) {
@@ -318,10 +320,16 @@ async function mergeInto(
         ),
       ),
     );
+  // Aliases the caller keeps (another active product uses the name) stay with the source
   await client
     .update(productAliases)
     .set({ productId: target.id, updatedAt: new Date() })
-    .where(eq(productAliases.productId, sourceId));
+    .where(
+      and(
+        eq(productAliases.productId, sourceId),
+        keepAliasIds.length > 0 ? notInArray(productAliases.id, keepAliasIds) : undefined,
+      ),
+    );
   if (sourceAlias) {
     await client
       .insert(productAliases)
