@@ -699,7 +699,8 @@ async function deleteProduct(userId: string, productId: string) {
  * Merges one product into another. Everything that used the source (purchases,
  * recurring, shopping list, shortcuts, receipt mappings) moves to the target,
  * its tags and aliases are added to the target, and its name becomes an alias
- * so future scans and imports resolve to the target. The source is archived.
+ * so future scans and imports resolve to the target. The source is archived
+ * (or stays archived, when it already was).
  */
 async function mergeProducts(
   userId: string,
@@ -727,10 +728,12 @@ async function mergeProducts(
   if (targetError) {
     return err(targetError);
   }
-  if (source.deletedAt || target.deletedAt) {
+  // An archived product can still be merged away (its old purchases move to
+  // the target), but it can't receive a merge
+  if (target.deletedAt) {
     return err({
       reason: "PRODUCT_NOT_FOUND" as const,
-      message: "Archived products cannot be merged",
+      message: "Cannot merge into an archived product",
     });
   }
 

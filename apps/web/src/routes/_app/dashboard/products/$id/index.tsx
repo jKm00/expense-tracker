@@ -25,7 +25,8 @@ import { tagsQueries } from "@/features/tags/tags.queries";
 import { formatAmount } from "@/utils/format";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Calendar, Merge, ShoppingCart, Trash } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Archive, Calendar, Merge, ShoppingCart, Trash } from "lucide-react";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/products/$id/")({
@@ -78,7 +79,7 @@ function MergeProductAction() {
   } = useSuspenseQuery(productQueries.getProductOptions(id));
 
   // The details section below already explains why a product couldn't load
-  if (!product || product.deletedAt) return null;
+  if (!product) return null;
 
   return (
     <MergeProductDialog product={product}>
@@ -148,6 +149,16 @@ function ProductDetails() {
 
   return (
     <div className="space-y-6 @container">
+      {product.deletedAt ? (
+        <Alert>
+          <Archive />
+          <AlertTitle>This product is archived</AlertTitle>
+          <AlertDescription>
+            It no longer shows in your product list, but its past purchases
+            still use it. Merge it into another product to move them there.
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <div className="grid gap-3 @xl:grid-cols-3">
         <KpiCard
           title="Purchases"
