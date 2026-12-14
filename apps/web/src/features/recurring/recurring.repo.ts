@@ -67,12 +67,19 @@ async function getActiveRecurringForDate(date: Date) {
     );
 }
 
+/**
+ * Whether this recurring item already created its transaction for the date.
+ * Transactions from before `recurring_id` existed have none, so for those the
+ * product is matched instead.
+ */
 async function hasTransactionForDate({
   userId,
+  recurringId,
   productId,
   date,
 }: {
   userId: string;
+  recurringId: string;
   productId: string;
   date: Date;
 }) {
@@ -85,7 +92,10 @@ async function hasTransactionForDate({
         eq(transactions.source, "recurring"),
         eq(transactions.userId, userId),
         eq(transactions.date, date),
-        eq(entries.productId, productId),
+        or(
+          eq(transactions.recurringId, recurringId),
+          and(isNull(transactions.recurringId), eq(entries.productId, productId)),
+        ),
       ),
     )
     .limit(1);
@@ -106,6 +116,21 @@ async function reassignProduct(
 }
 
 const trimmedStore = sql<string>`trim(${recurring.store})`;
+
+async function getStoreNames(userId: string) {
+  const rows = await db
+    .selectDistinct({ name: trimmedStore })
+    .from(recurring)
+    .innerJoin(products, eq(recurring.productId, products.id))
+    .where(
+      and(
+        eq(products.userId, userId),
+        isNull(recurring.deletedAt),
+        sql`${trimmedStore} <> ''`,
+      ),
+    );
+  return rows.map((row) => row.name);
+}
 
 async function renameStores(
   userId: string,
@@ -143,6 +168,7 @@ async function countProductUses(productId: string) {
 export const recurringRepo = {
   countProductUses,
   renameStores,
+  getStoreNames,
   reassignProduct,
   getAll,
   getOne,

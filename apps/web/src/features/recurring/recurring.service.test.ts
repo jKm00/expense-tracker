@@ -465,6 +465,7 @@ describe("recurringService", () => {
         transaction: expect.objectContaining({
           userId: "user-1",
           source: "recurring",
+          recurringId: "rec-1",
           store: "nito",
           description: "monthly",
         }),
@@ -501,6 +502,25 @@ describe("recurringService", () => {
         expect.objectContaining({
           transaction: expect.objectContaining({ store: "Telia" }),
         }),
+      );
+    });
+
+    it("creates a transaction for each recurring item sharing a product", async () => {
+      const start = new Date("2024-01-15T12:00:00.000Z");
+      mockRecurringRepo.getActiveRecurringForDate.mockResolvedValue([
+        { recurring: makeRecurring({ id: "rec-1", start }), userId: "user-1", productName: "Netflix" },
+        { recurring: makeRecurring({ id: "rec-2", start }), userId: "user-1", productName: "Netflix" },
+      ] as any);
+      mockRecurringRepo.hasTransactionForDate.mockResolvedValue(false);
+      mockTransactionService.saveTransaction.mockResolvedValue([null, makeRecurring()] as any);
+
+      const [error, data] = await recurringService.processRecurringJob("test-job-token");
+
+      expect(error).toBeNull();
+      expect(data?.created).toBe(2);
+      expect(mockRecurringRepo.hasTransactionForDate).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ recurringId: "rec-2", productId: "product-1" }),
       );
     });
 

@@ -274,6 +274,7 @@ async function processRecurringJob(jobToken: string) {
 
       const hasTransaction = await recurringRepo.hasTransactionForDate({
         userId: row.userId,
+        recurringId: rec.id,
         productId: rec.productId,
         date: todayStart,
       });
@@ -287,6 +288,7 @@ async function processRecurringJob(jobToken: string) {
         transaction: {
           userId: row.userId,
           source: "recurring",
+          recurringId: rec.id,
           store: rec.store || row.productName,
           description: rec.interval,
           date: todayStart,
@@ -354,7 +356,13 @@ async function countProductUses(productId: string) {
   return await recurringRepo.countProductUses(productId);
 }
 
+/** Store names used on the user's recurring items. Throws on failure. */
+async function getStoreNames(userId: string) {
+  return await recurringRepo.getStoreNames(userId);
+}
+
 export const recurringService = {
+  getStoreNames,
   countProductUses,
   renameStores,
   reassignProduct,

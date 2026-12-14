@@ -68,6 +68,8 @@ const exportTransactionSchema = z
     store: z.string().nullable(),
     description: z.string().nullable(),
     source: z.enum(transactionSources),
+    // Optional so exports from before it existed still import
+    recurringId: z.string().uuid().nullable().optional(),
     needsReview: z.boolean(),
     totalPrice: decimalString,
     date: isoDateString,

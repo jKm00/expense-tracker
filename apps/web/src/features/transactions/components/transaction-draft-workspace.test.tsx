@@ -85,7 +85,7 @@ const products = [milk, bread, water];
 function transaction(savedProduct: ProductWithTag): FullTransaction {
   return {
     id: "transaction-1", userId: "user-1", store: "Store", description: null,
-    source: "manual", needsReview: false, totalPrice: "-5", date,
+    source: "manual", recurringId: null, needsReview: false, totalPrice: "-5", date,
     createdAt: date, updatedAt: date,
     entries: [{
       id: "entry-1", transactionId: "transaction-1", productId: savedProduct.id,
