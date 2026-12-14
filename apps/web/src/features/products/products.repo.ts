@@ -275,12 +275,13 @@ async function getStats(productId: string) {
 /**
  * Folds one product into another: its tags and aliases move over (skipping
  * ones the target already has), its name becomes an alias of the target and
- * it is archived.
+ * it is archived, or deleted when asked.
  */
 async function mergeInto(
   sourceId: string,
   target: { id: string; normalizedName: string },
   sourceAlias: { name: string; normalizedName: string } | null,
+  deleteSource: boolean,
   client: DbClient = db,
 ) {
   const sourceTags = await client
@@ -318,6 +319,11 @@ async function mergeInto(
       .insert(productAliases)
       .values({ productId: target.id, ...sourceAlias })
       .onConflictDoNothing();
+  }
+
+  // Nothing references the source anymore, so it can go for good
+  if (deleteSource) {
+    return await client.delete(products).where(eq(products.id, sourceId)).returning();
   }
 
   // An already archived source keeps its original archive date

@@ -692,6 +692,7 @@ describe("productService", () => {
         "source",
         { id: "target", normalizedName: "monster" },
         { name: "Lewis Monster", normalizedName: "lewis monster" },
+        false,
         "tx-client",
       );
     });
@@ -705,6 +706,7 @@ describe("productService", () => {
         "source",
         expect.anything(),
         null,
+        false,
         "tx-client",
       );
     });
@@ -734,6 +736,23 @@ describe("productService", () => {
       expect(transactionService.reassignProduct).toHaveBeenCalledWith(
         "source",
         "target",
+        "tx-client",
+      );
+    });
+
+    it("deletes the source for good when asked", async () => {
+      mockOwned(makeProduct({ ...source, deletedAt: new Date() }), target);
+
+      const [error] = await productService.mergeProducts("user-1", "source", "target", {
+        deleteSource: true,
+      });
+
+      expect(error).toBeNull();
+      expect(mockProductRepo.mergeInto).toHaveBeenCalledWith(
+        "source",
+        expect.anything(),
+        expect.anything(),
+        true,
         "tx-client",
       );
     });
