@@ -134,6 +134,7 @@ describe("productService", () => {
       mockProductRepo.getKpis.mockResolvedValue({
         total: 12,
         tagged: 7,
+        archived: 2,
       } as any);
 
       const [error, data] = await productService.getProductKpis("user-1");
@@ -143,6 +144,7 @@ describe("productService", () => {
         total: 12,
         tagged: 7,
         untagged: 5,
+        archived: 2,
       });
     });
 
@@ -185,6 +187,16 @@ describe("productService", () => {
         group: "tagged",
         search: "melk",
       });
+    });
+
+    it("passes the archived group to the repo", async () => {
+      mockProductRepo.getPage.mockResolvedValue([] as any);
+
+      await productService.listProducts("user-1", { group: "archived" });
+
+      expect(mockProductRepo.getPage).toHaveBeenCalledWith(
+        expect.objectContaining({ group: "archived" }),
+      );
     });
 
     it("returns an empty page without nextOffset when repo returns no results", async () => {

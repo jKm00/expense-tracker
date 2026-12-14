@@ -215,13 +215,14 @@ async function getProductKpis(userId: string) {
   logger.addAttrs({ productAction: "getProductKpis" });
 
   try {
-    const { total, tagged } = await productRepo.getKpis(userId);
-    logger.addAttrs({ productTotal: total, productTagged: tagged });
+    const { total, tagged, archived } = await productRepo.getKpis(userId);
+    logger.addAttrs({ productTotal: total, productTagged: tagged, productArchived: archived });
 
     return ok<ProductKpis>({
       total,
       tagged,
       untagged: total - tagged,
+      archived,
     });
   } catch (error) {
     return err({

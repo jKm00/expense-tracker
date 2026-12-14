@@ -12,6 +12,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { TriangleAlert } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -41,7 +43,7 @@ export function MergeProductDialog({
             All purchases, recurring items, shortcuts and shopping list items
             move to the product you pick. Its tags and aliases are added there,
             &lsquo;{product.name}&rsquo; becomes an alias, and this product is
-            archived. This can&apos;t be undone.
+            archived.
           </DialogDescription>
         </DialogHeader>
         {open ? (
@@ -148,6 +150,11 @@ function MergeProductForm({
           <p className="text-xs text-destructive">{submitError}</p>
         ) : null}
       </div>
+      <MergeWarning>
+        {target
+          ? `Everything moves to ${target.name} for good. There is no way to split ${product.name} back out afterwards.`
+          : `Everything moves to the product you pick for good. There is no way to split ${product.name} back out afterwards.`}
+      </MergeWarning>
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="outline" size="sm">
@@ -164,5 +171,15 @@ function MergeProductForm({
         </LoaderButton>
       </DialogFooter>
     </>
+  );
+}
+
+function MergeWarning({ children }: { children: React.ReactNode }) {
+  return (
+    <Alert variant="destructive" className="border-destructive/30 bg-destructive/5">
+      <TriangleAlert />
+      <AlertTitle>This can&apos;t be undone</AlertTitle>
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
   );
 }

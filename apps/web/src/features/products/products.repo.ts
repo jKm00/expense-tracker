@@ -35,9 +35,10 @@ async function getPage(options: {
   userId: string;
   offset: number;
   limit: number;
-  group?: "tagged" | "untagged";
+  group?: "tagged" | "untagged" | "archived";
   search?: string;
 }) {
+  const archived = options.group === "archived";
   const searchPattern = options.search ? `%${options.search}%` : null;
 
   const productRows = await db
@@ -50,7 +51,7 @@ async function getPage(options: {
     .where(
       and(
         eq(products.userId, options.userId),
-        drizzleIsNull(products.deletedAt),
+        archived ? isNotNull(products.deletedAt) : drizzleIsNull(products.deletedAt),
         options.group === "tagged"
           ? isNotNull(productTags.tagId)
           : options.group === "untagged"
@@ -65,7 +66,10 @@ async function getPage(options: {
       ),
     )
     .groupBy(products.id)
-    .orderBy(desc(products.createdAt), desc(products.id))
+    .orderBy(
+      archived ? desc(products.deletedAt) : desc(products.createdAt),
+      desc(products.id),
+    )
     .limit(options.limit)
     .offset(options.offset);
 
@@ -111,9 +115,17 @@ async function getKpis(userId: string) {
     .innerJoin(productTags, eq(productTags.productId, products.id))
     .where(and(eq(products.userId, userId), isNull(products.deletedAt)));
 
+  const [{ archived }] = await db
+    .select({
+      archived: count(products.id),
+    })
+    .from(products)
+    .where(and(eq(products.userId, userId), isNotNull(products.deletedAt)));
+
   return {
     total: Number(total ?? 0),
     tagged: Number(tagged ?? 0),
+    archived: Number(archived ?? 0),
   };
 }
 
