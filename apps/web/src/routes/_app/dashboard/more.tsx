@@ -12,6 +12,7 @@ import {
   Package,
   Plug,
   Repeat,
+  Store,
   Tag,
   User,
   Zap,
@@ -42,6 +43,13 @@ function RouteComponent() {
       description: "Manage your product catalog",
       href: "/dashboard/products",
       icon: Package,
+      version: undefined,
+    },
+    {
+      label: "Stores",
+      description: "Merge store names",
+      href: "/dashboard/stores",
+      icon: Store,
       version: undefined,
     },
     {

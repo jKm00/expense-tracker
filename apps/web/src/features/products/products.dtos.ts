@@ -53,6 +53,13 @@ export const deleteProductSchema = z.object({
   productId: z.string(),
 });
 
+export const mergeProductsSchema = z.object({
+  sourceProductId: z.string(),
+  targetProductId: z.string(),
+});
+
+export type MergeProductsDTO = z.infer<typeof mergeProductsSchema>;
+
 export const addProductAliasSchema = z.object({
   productId: z.string(),
   name: aliasNameSchema,

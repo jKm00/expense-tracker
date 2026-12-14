@@ -20,7 +20,9 @@ import {
   addProductAliasSchema,
   updateProductAliasSchema,
   deleteProductAliasSchema,
+  mergeProductsSchema,
 } from "./products.dtos";
+import { ANALYTICS_PREFERENCES_QUERY_KEY } from "@/features/analytics/analytics.queries";
 import { MONTHLY_REPORT_QUERY_KEY } from "@/features/monthly-report/monthly-report.queries";
 
 const getProducts = createServerFn({ method: "GET" })
@@ -93,6 +95,15 @@ const deleteProduct = createServerFn({ method: "POST" })
     return await productService.deleteProduct(userId, productId);
   });
 
+const mergeProducts = createServerFn({ method: "POST" })
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TAG_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, RECURRING_QUERY_KEY, SHORTCUT_QUERY_KEY, SHOPPING_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY, ANALYTICS_PREFERENCES_QUERY_KEY])])
+  .validator(mergeProductsSchema)
+  .handler(async ({ context, data }) => {
+    const userId = context.user.id;
+    const { sourceProductId, targetProductId } = data;
+    return await productService.mergeProducts(userId, sourceProductId, targetProductId);
+  });
+
 const linkTagToProduct = createServerFn({ method: "POST" })
   .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TAG_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(linkTagSchema)
@@ -147,6 +158,7 @@ export const productController = {
   addProduct,
   updateProduct,
   deleteProduct,
+  mergeProducts,
   linkTagToProduct,
   unlinkTagFromProduct,
   addProductAlias,

@@ -16,6 +16,7 @@ import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
 import { KpiCard } from "@/features/analytics/components/kpi-card";
 import { LinkTagForm } from "@/features/products/components/link-tag.form";
 import { DeleteProductDialog } from "@/features/products/components/delete-product.dialog";
+import { MergeProductDialog } from "@/features/products/components/merge-product.dialog";
 import { ProductAliasManager } from "@/features/products/components/product-alias-manager";
 import { ProductForm } from "@/features/products/components/product.form";
 import { ProductWithTag } from "@/features/products/products.models";
@@ -24,7 +25,7 @@ import { tagsQueries } from "@/features/tags/tags.queries";
 import { formatAmount } from "@/utils/format";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Calendar, ShoppingCart, Trash } from "lucide-react";
+import { Calendar, Merge, ShoppingCart, Trash } from "lucide-react";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/products/$id/")({
@@ -54,6 +55,9 @@ function RouteComponent() {
           View details about this product
         </PageHeaderDescription>
         <PageHeaderActions>
+          <Suspense fallback={null}>
+            <MergeProductAction />
+          </Suspense>
           <DeleteProductDialog productId={id}>
             <Trash className="size-4" />
             <span className="@max-lg:sr-only">Delete</span>
@@ -64,6 +68,23 @@ function RouteComponent() {
         <ProductDetails />
       </Suspense>
     </div>
+  );
+}
+
+function MergeProductAction() {
+  const { id } = Route.useParams();
+  const {
+    data: [, product],
+  } = useSuspenseQuery(productQueries.getProductOptions(id));
+
+  // The details section below already explains why a product couldn't load
+  if (!product || product.deletedAt) return null;
+
+  return (
+    <MergeProductDialog product={product}>
+      <Merge className="size-4" />
+      <span className="@max-lg:sr-only">Merge</span>
+    </MergeProductDialog>
   );
 }
 

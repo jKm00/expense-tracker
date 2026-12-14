@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, type DbClient } from "@/lib/db";
 import {
   analyticsChartPreferences,
   analyticsExcludedProducts,
@@ -126,8 +126,12 @@ async function replaceExcludedProducts(
   });
 }
 
-async function removeExcludedProduct(userId: string, productId: string) {
-  return await db
+async function removeExcludedProduct(
+  userId: string,
+  productId: string,
+  client: DbClient = db,
+) {
+  return await client
     .delete(analyticsExcludedProducts)
     .where(
       and(

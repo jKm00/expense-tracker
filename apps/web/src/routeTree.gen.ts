@@ -18,6 +18,7 @@ import { Route as AppDashboardAnalyticsRouteImport } from './routes/_app/dashboa
 import { Route as AppDashboardIntegrationsRouteImport } from './routes/_app/dashboard/integrations'
 import { Route as AppDashboardMoreRouteImport } from './routes/_app/dashboard/more'
 import { Route as AppDashboardProfileRouteImport } from './routes/_app/dashboard/profile'
+import { Route as AppDashboardStoresRouteImport } from './routes/_app/dashboard/stores'
 import { Route as AppDashboardYearInReviewRouteImport } from './routes/_app/dashboard/year-in-review'
 import { Route as AppDashboardYearOverviewRouteImport } from './routes/_app/dashboard/year-overview'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -84,6 +85,11 @@ const AppDashboardMoreRoute = AppDashboardMoreRouteImport.update({
 const AppDashboardProfileRoute = AppDashboardProfileRouteImport.update({
   id: '/dashboard/profile',
   path: '/dashboard/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardStoresRoute = AppDashboardStoresRouteImport.update({
+  id: '/dashboard/stores',
+  path: '/dashboard/stores',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDashboardYearInReviewRoute =
@@ -225,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/integrations': typeof AppDashboardIntegrationsRoute
   '/dashboard/more': typeof AppDashboardMoreRoute
   '/dashboard/profile': typeof AppDashboardProfileRoute
+  '/dashboard/stores': typeof AppDashboardStoresRoute
   '/dashboard/year-in-review': typeof AppDashboardYearInReviewRoute
   '/dashboard/year-overview': typeof AppDashboardYearOverviewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -257,6 +264,7 @@ export interface FileRoutesByTo {
   '/dashboard/integrations': typeof AppDashboardIntegrationsRoute
   '/dashboard/more': typeof AppDashboardMoreRoute
   '/dashboard/profile': typeof AppDashboardProfileRoute
+  '/dashboard/stores': typeof AppDashboardStoresRoute
   '/dashboard/year-in-review': typeof AppDashboardYearInReviewRoute
   '/dashboard/year-overview': typeof AppDashboardYearOverviewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/_app/dashboard/integrations': typeof AppDashboardIntegrationsRoute
   '/_app/dashboard/more': typeof AppDashboardMoreRoute
   '/_app/dashboard/profile': typeof AppDashboardProfileRoute
+  '/_app/dashboard/stores': typeof AppDashboardStoresRoute
   '/_app/dashboard/year-in-review': typeof AppDashboardYearInReviewRoute
   '/_app/dashboard/year-overview': typeof AppDashboardYearOverviewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -326,6 +335,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/more'
     | '/dashboard/profile'
+    | '/dashboard/stores'
     | '/dashboard/year-in-review'
     | '/dashboard/year-overview'
     | '/api/auth/$'
@@ -358,6 +368,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/more'
     | '/dashboard/profile'
+    | '/dashboard/stores'
     | '/dashboard/year-in-review'
     | '/dashboard/year-overview'
     | '/api/auth/$'
@@ -392,6 +403,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard/integrations'
     | '/_app/dashboard/more'
     | '/_app/dashboard/profile'
+    | '/_app/dashboard/stores'
     | '/_app/dashboard/year-in-review'
     | '/_app/dashboard/year-overview'
     | '/api/auth/$'
@@ -490,6 +502,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard/profile'
       fullPath: '/dashboard/profile'
       preLoaderRoute: typeof AppDashboardProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard/stores': {
+      id: '/_app/dashboard/stores'
+      path: '/dashboard/stores'
+      fullPath: '/dashboard/stores'
+      preLoaderRoute: typeof AppDashboardStoresRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dashboard/year-in-review': {
@@ -661,6 +680,7 @@ interface AppRouteChildren {
   AppDashboardIntegrationsRoute: typeof AppDashboardIntegrationsRoute
   AppDashboardMoreRoute: typeof AppDashboardMoreRoute
   AppDashboardProfileRoute: typeof AppDashboardProfileRoute
+  AppDashboardStoresRoute: typeof AppDashboardStoresRoute
   AppDashboardYearInReviewRoute: typeof AppDashboardYearInReviewRoute
   AppDashboardYearOverviewRoute: typeof AppDashboardYearOverviewRoute
   AppDashboardIndexRoute: typeof AppDashboardIndexRoute
@@ -689,6 +709,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardIntegrationsRoute: AppDashboardIntegrationsRoute,
   AppDashboardMoreRoute: AppDashboardMoreRoute,
   AppDashboardProfileRoute: AppDashboardProfileRoute,
+  AppDashboardStoresRoute: AppDashboardStoresRoute,
   AppDashboardYearInReviewRoute: AppDashboardYearInReviewRoute,
   AppDashboardYearOverviewRoute: AppDashboardYearOverviewRoute,
   AppDashboardIndexRoute: AppDashboardIndexRoute,

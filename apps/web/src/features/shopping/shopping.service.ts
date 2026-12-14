@@ -8,6 +8,7 @@ import {
   CompleteShoppingDTO,
 } from "./shopping.dtos";
 import { shoppingRepo } from "./shopping.repo";
+import type { DbClient } from "@/lib/db";
 
 async function getShoppingList(userId: string) {
   const logger = getLogger();
@@ -363,7 +364,17 @@ async function completeShopping(userId: string, data: CompleteShoppingDTO) {
   return ok(transaction);
 }
 
+/** Moves every reference from one product to another. Runs in the caller's transaction and throws on failure. */
+async function reassignProduct(
+  fromProductId: string,
+  toProductId: string,
+  client: DbClient,
+) {
+  return await shoppingRepo.reassignProduct(fromProductId, toProductId, client);
+}
+
 export const shoppingService = {
+  reassignProduct,
   getShoppingList,
   addShoppingItem,
   toggleShoppingItem,

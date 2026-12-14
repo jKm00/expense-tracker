@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, type DbClient } from "@/lib/db";
 import { products } from "@/features/products/products.schema";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import {
@@ -179,7 +179,38 @@ async function clearShoppingList(listId: string) {
     .returning();
 }
 
+/**
+ * Points list items at another product. A list that already holds the target
+ * product keeps that item and drops the old one (one item per product).
+ */
+async function reassignProduct(
+  fromProductId: string,
+  toProductId: string,
+  client: DbClient = db,
+) {
+  const listsWithTarget = client
+    .select({ id: shoppingListItems.shoppingListId })
+    .from(shoppingListItems)
+    .where(eq(shoppingListItems.productId, toProductId));
+
+  await client
+    .delete(shoppingListItems)
+    .where(
+      and(
+        eq(shoppingListItems.productId, fromProductId),
+        inArray(shoppingListItems.shoppingListId, listsWithTarget),
+      ),
+    );
+
+  return await client
+    .update(shoppingListItems)
+    .set({ productId: toProductId, updatedAt: new Date() })
+    .where(eq(shoppingListItems.productId, fromProductId))
+    .returning({ id: shoppingListItems.id });
+}
+
 export const shoppingRepo = {
+  reassignProduct,
   getShoppingListByUser,
   getOrCreateShoppingList,
   getShoppingListItemById,

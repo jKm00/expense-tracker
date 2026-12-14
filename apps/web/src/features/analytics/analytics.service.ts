@@ -2,6 +2,7 @@ import { ok } from "@/utils/result";
 import { err } from "@/features/logger/logger.result";
 import { getLogger } from "@/features/logger/logger.context";
 import { analyticsRepo } from "./analytics.repo";
+import type { DbClient } from "@/lib/db";
 import { AnalyticsExclusionType } from "./analytics.dtos";
 
 async function getPreferences(userId: string) {
@@ -88,7 +89,17 @@ async function removeExcludedProduct(userId: string, productId: string) {
   }
 }
 
+/** Drops a merged-away product's exclusion. Runs in the caller's transaction and throws on failure. */
+async function removeExcludedProductInTransaction(
+  userId: string,
+  productId: string,
+  client: DbClient,
+) {
+  return await analyticsRepo.removeExcludedProduct(userId, productId, client);
+}
+
 export const analyticsService = {
+  removeExcludedProductInTransaction,
   getPreferences,
   updateExclusions,
   removeExcludedProduct,

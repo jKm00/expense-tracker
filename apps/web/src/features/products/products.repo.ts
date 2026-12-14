@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, type DbClient } from "@/lib/db";
 import { products, productTags, productAliases } from "./products.schema";
 import { tags } from "../tags/tags.schema";
 import { entries, transactions } from "../transactions/transactions.schema";
@@ -260,7 +260,63 @@ async function getStats(productId: string) {
   };
 }
 
+/**
+ * Folds one product into another: its tags and aliases move over (skipping
+ * ones the target already has), its name becomes an alias of the target and
+ * it is archived.
+ */
+async function mergeInto(
+  sourceId: string,
+  target: { id: string; normalizedName: string },
+  sourceAlias: { name: string; normalizedName: string } | null,
+  client: DbClient = db,
+) {
+  const sourceTags = await client
+    .select({ tagId: productTags.tagId })
+    .from(productTags)
+    .where(eq(productTags.productId, sourceId));
+  if (sourceTags.length > 0) {
+    await client
+      .insert(productTags)
+      .values(sourceTags.map(({ tagId }) => ({ productId: target.id, tagId })))
+      .onConflictDoNothing();
+  }
+
+  const targetAliasNames = client
+    .select({ normalizedName: productAliases.normalizedName })
+    .from(productAliases)
+    .where(eq(productAliases.productId, target.id));
+  await client
+    .delete(productAliases)
+    .where(
+      and(
+        eq(productAliases.productId, sourceId),
+        or(
+          eq(productAliases.normalizedName, target.normalizedName),
+          inArray(productAliases.normalizedName, targetAliasNames),
+        ),
+      ),
+    );
+  await client
+    .update(productAliases)
+    .set({ productId: target.id, updatedAt: new Date() })
+    .where(eq(productAliases.productId, sourceId));
+  if (sourceAlias) {
+    await client
+      .insert(productAliases)
+      .values({ productId: target.id, ...sourceAlias })
+      .onConflictDoNothing();
+  }
+
+  return await client
+    .update(products)
+    .set({ deletedAt: new Date() })
+    .where(eq(products.id, sourceId))
+    .returning();
+}
+
 export const productRepo = {
+  mergeInto,
   getAll,
   getPage,
   getKpis,

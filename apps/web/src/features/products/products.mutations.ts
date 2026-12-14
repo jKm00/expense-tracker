@@ -12,6 +12,7 @@ import {
   AddProductDTO,
   DeleteProductAliasDTO,
   DeleteProductDTO,
+  MergeProductsDTO,
   UpdateProductAliasDTO,
   UpdateProductDTO,
 } from "./products.dtos";
@@ -55,6 +56,20 @@ function deleteProduct() {
     onError: () => {
       toast.error(
         "Something unexpected happened trying to delete your product. Please try again!",
+      );
+    },
+  });
+}
+
+function mergeProducts() {
+  return useMutation({
+    mutationFn: async (data: MergeProductsDTO) => {
+      assertOnline();
+      return await productController.mergeProducts({ data });
+    },
+    onError: () => {
+      toast.error(
+        "Something unexpected happened trying to merge your products. Please try again!",
       );
     },
   });
@@ -188,6 +203,7 @@ export const productMutations = {
   createProduct,
   updateProduct,
   deleteProduct,
+  mergeProducts,
   linkTagToProduct,
   unlinkTagFromProduct,
   addProductAlias,

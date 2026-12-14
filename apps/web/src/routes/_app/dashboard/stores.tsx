@@ -1,0 +1,89 @@
+import {
+  ExpectedError,
+  ExpectedErrorMessage,
+  ExpectedErrorTitle,
+} from "@/components/custom/errors/expected-error";
+import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
+import {
+  PageHeader,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@/components/custom/page-header";
+import { SkeletonList } from "@/components/custom/skeletons/skeleton-list";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StoreList } from "@/features/stores/components/store-list";
+import { storeQueries } from "@/features/stores/stores.queries";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { Suspense } from "react";
+
+export const Route = createFileRoute("/_app/dashboard/stores")({
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(storeQueries.getStoresOptions());
+  },
+  component: RouteComponent,
+});
+
+function RouteComponent() {
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader>
+        <PageHeaderTitle>Stores</PageHeaderTitle>
+        <PageHeaderDescription>
+          Merge different spellings of the same store
+        </PageHeaderDescription>
+      </PageHeader>
+      <Suspense fallback={<StoresSkeleton />}>
+        <StoresContent />
+      </Suspense>
+    </div>
+  );
+}
+
+function StoresSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2">
+        <Skeleton className="h-9 flex-1" />
+        <Skeleton className="h-9 w-40" />
+      </div>
+      <SkeletonList rows={6} />
+    </div>
+  );
+}
+
+function StoresContent() {
+  const {
+    data: [expectedError, stores],
+    error: unexpectedError,
+  } = useSuspenseQuery(storeQueries.getStoresOptions());
+
+  if (unexpectedError) {
+    return <UnexpectedError />;
+  }
+
+  if (expectedError) {
+    let title: string;
+    let message: string;
+    const reason = expectedError.reason;
+    switch (reason) {
+      case "STORE_DB_ERROR":
+        title = "Database error";
+        message =
+          "Something went wrong trying to fetch your stores from the database. Please try again!";
+        break;
+      default:
+        title = "Unexpected error";
+        message = `Something unexpected happened: ${reason satisfies never}. Please try again!`;
+        break;
+    }
+    return (
+      <ExpectedError>
+        <ExpectedErrorTitle>{title}</ExpectedErrorTitle>
+        <ExpectedErrorMessage>{message}</ExpectedErrorMessage>
+      </ExpectedError>
+    );
+  }
+
+  return <StoreList stores={stores} />;
+}

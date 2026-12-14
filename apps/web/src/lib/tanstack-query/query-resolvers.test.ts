@@ -6,6 +6,7 @@ import { productQueries } from "@/features/products/products.queries";
 import { tagsQueries } from "@/features/tags/tags.queries";
 import { recurringQueries } from "@/features/recurring/recurring.queries";
 import { shortcutQueries } from "@/features/shortcuts/shortcuts.queries";
+import { storeQueries } from "@/features/stores/stores.queries";
 import { shoppingQueries } from "@/features/shopping/shopping.queries";
 import { homeQueries } from "@/features/home/home.queries";
 import { analyticsQueries } from "@/features/analytics/analytics.queries";
@@ -39,6 +40,7 @@ describe("resolveRefreshableQuery", () => {
     ["recurring", recurringQueries.getRecurringOptions("r-1").queryKey],
     ["shortcuts", shortcutQueries.getShortcutsOptions().queryKey],
     ["shortcut", shortcutQueries.getShortcutOptions("s-1").queryKey],
+    ["stores", storeQueries.getStoresOptions().queryKey],
     ["shopping list", shoppingQueries.getShoppingListOptions().queryKey],
     ["home widgets", homeQueries.getHomeWidgetsOptions().queryKey],
     ["analytics preferences", analyticsQueries.getPreferencesOptions().queryKey],

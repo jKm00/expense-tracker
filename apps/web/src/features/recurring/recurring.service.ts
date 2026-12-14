@@ -3,6 +3,7 @@ import { err } from "../logger/logger.result";
 import { env } from "@/config/env";
 import { getLogger } from "../logger/logger.context";
 import { recurringRepo } from "./recurring.repo";
+import type { DbClient } from "@/lib/db";
 import { NewRecurring, UpdateRecurring } from "./recurring.models";
 import { productService } from "../products/products.service";
 import { transactionService } from "../transactions/transactions.service";
@@ -317,7 +318,17 @@ async function processRecurringJob(jobToken: string) {
   }
 }
 
+/** Moves every reference from one product to another. Runs in the caller's transaction and throws on failure. */
+async function reassignProduct(
+  fromProductId: string,
+  toProductId: string,
+  client: DbClient,
+) {
+  return await recurringRepo.reassignProduct(fromProductId, toProductId, client);
+}
+
 export const recurringService = {
+  reassignProduct,
   getRecurrings,
   getRecurring,
   createRecurring,

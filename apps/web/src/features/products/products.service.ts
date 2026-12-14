@@ -5,6 +5,11 @@ import { ListProductsDTO } from "./products.dtos";
 import { tagsService } from "../tags/tags.service";
 import { analyticsService } from "../analytics/analytics.service";
 import { receiptMappingsService } from "../receipt-scanning/receipt-mappings.service";
+import { transactionService } from "../transactions/transactions.service";
+import { recurringService } from "../recurring/recurring.service";
+import { shoppingService } from "../shopping/shopping.service";
+import { shortcutService } from "../shortcuts/shortcuts.service";
+import { withTransaction } from "@/lib/db";
 import {
   NewProduct,
   Product,
@@ -14,18 +19,9 @@ import {
   UpdateProduct,
 } from "./products.models";
 import { productRepo } from "./products.repo";
+import { normalizeName } from "@/utils/normalize-name";
 
 type ActiveProduct = ProductWithTag;
-
-function normalizeName(value: string) {
-  return value
-    .normalize("NFKD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s-]+/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 function trimName(value: string) {
   return value.trim();
@@ -699,7 +695,83 @@ async function deleteProduct(userId: string, productId: string) {
   }
 }
 
+/**
+ * Merges one product into another. Everything that used the source (purchases,
+ * recurring, shopping list, shortcuts, receipt mappings) moves to the target,
+ * its tags and aliases are added to the target, and its name becomes an alias
+ * so future scans and imports resolve to the target. The source is archived.
+ */
+async function mergeProducts(
+  userId: string,
+  sourceProductId: string,
+  targetProductId: string,
+) {
+  getLogger().addAttrs({
+    productAction: "mergeProducts",
+    productId: sourceProductId,
+    targetProductId,
+  });
+
+  if (sourceProductId === targetProductId) {
+    return err({
+      reason: "PRODUCT_MERGE_SAME_PRODUCT" as const,
+      message: "A product cannot be merged into itself",
+    });
+  }
+
+  const [sourceError, source] = await getOwnedProduct(userId, sourceProductId);
+  if (sourceError) {
+    return err(sourceError);
+  }
+  const [targetError, target] = await getOwnedProduct(userId, targetProductId);
+  if (targetError) {
+    return err(targetError);
+  }
+  if (source.deletedAt || target.deletedAt) {
+    return err({
+      reason: "PRODUCT_NOT_FOUND" as const,
+      message: "Archived products cannot be merged",
+    });
+  }
+
+  const targetNormalizedName = normalizeName(target.name);
+  const sourceNormalizedName = normalizeName(source.name);
+  const sourceAlias =
+    sourceNormalizedName && sourceNormalizedName !== targetNormalizedName
+      ? { name: trimName(source.name), normalizedName: sourceNormalizedName }
+      : null;
+
+  try {
+    await withTransaction(async (client) => {
+      await transactionService.reassignProduct(source.id, target.id, client);
+      await recurringService.reassignProduct(source.id, target.id, client);
+      await shoppingService.reassignProduct(source.id, target.id, client);
+      await shortcutService.reassignProduct(source.id, target.id, client);
+      await receiptMappingsService.reassignProduct(source.id, target.id, client);
+      await analyticsService.removeExcludedProductInTransaction(
+        userId,
+        source.id,
+        client,
+      );
+      await productRepo.mergeInto(
+        source.id,
+        { id: target.id, normalizedName: targetNormalizedName },
+        sourceAlias,
+        client,
+      );
+    });
+  } catch (error) {
+    return err({
+      reason: "UNEXPECTED_DB_ERROR" as const,
+      message: `Failed to merge product (${source.id}) into (${target.id})`,
+    });
+  }
+
+  return ok(target);
+}
+
 export const productService = {
+  mergeProducts,
   getProducts,
   listProducts,
   getProductKpis,

@@ -1,4 +1,5 @@
 import { receiptScanningRepo } from "./receipt-scanning.repo";
+import type { DbClient } from "@/lib/db";
 import { normalizeReceiptName } from "./receipt-normalization";
 
 async function upsertMapping(input: {
@@ -43,7 +44,17 @@ async function deleteMappingsForProduct(productId: string) {
   return await receiptScanningRepo.deleteMappingsForProduct(productId);
 }
 
+/** Moves every reference from one product to another. Runs in the caller's transaction and throws on failure. */
+async function reassignProduct(
+  fromProductId: string,
+  toProductId: string,
+  client: DbClient,
+) {
+  return await receiptScanningRepo.reassignProduct(fromProductId, toProductId, client);
+}
+
 export const receiptMappingsService = {
+  reassignProduct,
   upsertMapping,
   deleteMappingsForProduct,
 };

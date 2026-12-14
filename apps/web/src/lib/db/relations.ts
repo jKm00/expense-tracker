@@ -25,6 +25,7 @@ import {
   shoppingLists,
 } from "@/features/shopping/shopping.schema";
 import { recurring } from "@/features/recurring/recurring.schema";
+import { storeAliases } from "@/features/stores/stores.schema";
 import { tags } from "@/features/tags/tags.schema";
 import {
   entries,
@@ -54,6 +55,8 @@ export const relations = defineRelations(
     integrationRequestLogs,
     // Receipt scanning
     receiptItemMappings,
+    // Stores
+    storeAliases,
     // Transactions
     transactions,
     entries,
