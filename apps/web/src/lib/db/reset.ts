@@ -21,6 +21,7 @@ const main = async () => {
     "entries",
     "transactions",
     "recurring",
+    "store_aliases",
     "product_tags",
     "products",
     "tags",

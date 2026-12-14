@@ -64,6 +64,7 @@ function makePayload(): DataPortabilityExport {
       entryTags: [],
       recurring: [],
       receiptItemMappings: [],
+      storeAliases: [],
       analytics: {
         chartPreferences: null,
         excludedTagIds: [],

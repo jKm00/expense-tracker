@@ -10,6 +10,7 @@ import {
   productTags,
   receiptItemMappings,
   recurring,
+  storeAliases,
   tags,
   transactions,
 } from "@/lib/db/schema";
@@ -44,6 +45,7 @@ type ImportPlan = {
   entriesToCreate: DataPortabilityData["entries"];
   entryTagsToCreate: DataPortabilityData["entryTags"];
   mappingsToCreate: DataPortabilityData["receiptItemMappings"];
+  storeAliasesToCreate: DataPortabilityData["storeAliases"];
 };
 
 function toIso(value: Date | null) {
@@ -164,6 +166,7 @@ function validatePayloadReferences(payload: DataPortabilityExport, summary: Impo
   validateUniqueIds(summary, "entry", data.entries);
   validateUniqueIds(summary, "recurring", data.recurring);
   validateUniqueIds(summary, "receiptMapping", data.receiptItemMappings);
+  validateUniqueIds(summary, "storeAlias", data.storeAliases);
 
   const productIds = new Set(data.products.map((product) => product.id));
   const tagIds = new Set(data.tags.map((tag) => tag.id));
@@ -345,6 +348,12 @@ async function exportData(userId: string, period: ExportPeriod) {
             .from(receiptItemMappings)
             .where(and(eq(receiptItemMappings.userId, userId), inArray(receiptItemMappings.productId, productIds)));
 
+    // Store aliases belong to the user rather than a period, so every export has them
+    const storeAliasRows = await db
+      .select()
+      .from(storeAliases)
+      .where(eq(storeAliases.userId, userId));
+
     const [chartPreferences] = await db
       .select()
       .from(analyticsChartPreferences)
@@ -440,6 +449,14 @@ async function exportData(userId: string, period: ExportPeriod) {
         createdAt: mapping.createdAt.toISOString(),
         updatedAt: mapping.updatedAt.toISOString(),
       })),
+      storeAliases: storeAliasRows.map((alias) => ({
+        id: alias.id,
+        name: alias.name,
+        normalizedName: alias.normalizedName,
+        storeName: alias.storeName,
+        createdAt: alias.createdAt.toISOString(),
+        updatedAt: alias.updatedAt.toISOString(),
+      })),
       analytics: {
         chartPreferences: chartPreferences
           ? {
@@ -473,6 +490,7 @@ async function exportData(userId: string, period: ExportPeriod) {
         entryTags: data.entryTags.length,
         recurring: data.recurring.length,
         receiptItemMappings: data.receiptItemMappings.length,
+        storeAliases: data.storeAliases.length,
       },
       data,
     };
@@ -587,6 +605,7 @@ async function buildImportPlan(
   const entriesToCreate: DataPortabilityData["entries"] = [];
   const entryTagsToCreate: DataPortabilityData["entryTags"] = [];
   const mappingsToCreate: DataPortabilityData["receiptItemMappings"] = [];
+  const storeAliasesToCreate: DataPortabilityData["storeAliases"] = [];
 
   const importedTagIds = data.tags.map((tag) => tag.id);
   const existingTagsById = new Map(
@@ -792,6 +811,7 @@ async function buildImportPlan(
     summary,
     mappingsToCreate,
   );
+  await planStoreAliases(client, userId, data, summary, storeAliasesToCreate);
 
   if (data.analytics.chartPreferences) {
     inc(summary.creates, "analyticsPreferences");
@@ -810,6 +830,7 @@ async function buildImportPlan(
     entriesToCreate,
     entryTagsToCreate,
     mappingsToCreate,
+    storeAliasesToCreate,
   };
 }
 
@@ -1021,6 +1042,46 @@ async function planMappings(
   }
 }
 
+async function planStoreAliases(
+  client: DbClient,
+  userId: string,
+  data: DataPortabilityData,
+  summary: ImportSummary,
+  storeAliasesToCreate: DataPortabilityData["storeAliases"],
+) {
+  const normalizedNames = unique(data.storeAliases.map((alias) => alias.normalizedName));
+  const existingByNormalizedName = new Map(
+    (normalizedNames.length === 0
+      ? []
+      : await client
+          .select()
+          .from(storeAliases)
+          .where(and(eq(storeAliases.userId, userId), inArray(storeAliases.normalizedName, normalizedNames)))
+    ).map((alias) => [alias.normalizedName, alias]),
+  );
+
+  const planned = new Set<string>();
+  for (const alias of data.storeAliases) {
+    const existing = existingByNormalizedName.get(alias.normalizedName);
+    if (existing || planned.has(alias.normalizedName)) {
+      inc(summary.skips, "storeAliases");
+      if (existing && existing.storeName !== alias.storeName) {
+        addReportItem(summary.conflicts, {
+          type: "storeAlias",
+          id: alias.id,
+          name: alias.name,
+          reason: `Already an alias of ${existing.storeName}; kept existing alias`,
+        });
+      }
+      continue;
+    }
+
+    planned.add(alias.normalizedName);
+    storeAliasesToCreate.push(alias);
+    inc(summary.creates, "storeAliases");
+  }
+}
+
 async function applyImportPlan(
   client: DbClient,
   userId: string,
@@ -1137,6 +1198,20 @@ async function applyImportPlan(
         lastConfirmedAt: new Date(mapping.lastConfirmedAt),
         createdAt: new Date(mapping.createdAt),
         updatedAt: new Date(mapping.updatedAt),
+      })),
+    ).onConflictDoNothing();
+  }
+
+  if (plan.storeAliasesToCreate.length > 0) {
+    await client.insert(storeAliases).values(
+      plan.storeAliasesToCreate.map((alias) => ({
+        id: alias.id,
+        userId,
+        name: alias.name,
+        normalizedName: alias.normalizedName,
+        storeName: alias.storeName,
+        createdAt: new Date(alias.createdAt),
+        updatedAt: new Date(alias.updatedAt),
       })),
     ).onConflictDoNothing();
   }
