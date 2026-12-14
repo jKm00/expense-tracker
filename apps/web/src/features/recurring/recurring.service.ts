@@ -7,6 +7,7 @@ import type { DbClient } from "@/lib/db";
 import { NewRecurring, UpdateRecurring } from "./recurring.models";
 import { productService } from "../products/products.service";
 import { transactionService } from "../transactions/transactions.service";
+import { storeService } from "../stores/stores.service";
 
 async function getRecurrings(userId: string) {
   const logger = getLogger();
@@ -72,6 +73,13 @@ async function resolveProduct(
   return await productService.getProduct(userId, product.id);
 }
 
+/** Empty means "use the product name"; otherwise the merged name when it's a store alias. */
+async function resolveStore(userId: string, store: string | null | undefined) {
+  const trimmed = store?.trim();
+  if (!trimmed) return null;
+  return await storeService.resolveStoreName(userId, trimmed);
+}
+
 async function createRecurring(
   userId: string,
   data: Omit<NewRecurring, "isActive" | "productId"> & {
@@ -93,9 +101,12 @@ async function createRecurring(
     return err(productError);
   }
 
+  const store = await resolveStore(userId, data.store);
+
   try {
     const res = await recurringRepo.save({
       productId: product.id,
+      store,
       price: data.price,
       interval: data.interval,
       type: data.type,
@@ -148,10 +159,11 @@ async function updateRecurring(
     resolvedProductId = product.id;
   }
 
-  const { product: _, ...rest } = data;
+  const { product: _, store, ...rest } = data;
   const updateData: UpdateRecurring = {
     ...rest,
     ...(resolvedProductId ? { productId: resolvedProductId } : {}),
+    ...(store === undefined ? {} : { store: await resolveStore(userId, store) }),
   };
 
   try {
@@ -275,7 +287,7 @@ async function processRecurringJob(jobToken: string) {
         transaction: {
           userId: row.userId,
           source: "recurring",
-          store: row.productName,
+          store: rec.store || row.productName,
           description: rec.interval,
           date: todayStart,
         },
@@ -327,7 +339,18 @@ async function reassignProduct(
   return await recurringRepo.reassignProduct(fromProductId, toProductId, client);
 }
 
+/** Renames stores on every recurring item. Runs in the caller's transaction and throws on failure. */
+async function renameStores(
+  userId: string,
+  storeNames: string[],
+  newName: string,
+  client: DbClient,
+) {
+  return await recurringRepo.renameStores(userId, storeNames, newName, client);
+}
+
 export const recurringService = {
+  renameStores,
   reassignProduct,
   getRecurrings,
   getRecurring,

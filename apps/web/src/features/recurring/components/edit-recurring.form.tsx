@@ -49,6 +49,7 @@ import { normalizeToNoonUTC } from "@/utils/date";
 function toFormValues(recurring: RecurringWithProduct) {
   return {
     product: { id: recurring.productId, name: recurring.products?.name ?? "" },
+    store: recurring.store ?? "",
     price: recurring.price,
     interval: recurring.interval,
     type: recurring.type,
@@ -71,6 +72,7 @@ export function EditRecurringForm({
     start: NonNullable<UpdateRecurringDTO["start"]>;
     isActive: NonNullable<UpdateRecurringDTO["isActive"]>;
     end?: UpdateRecurringDTO["end"];
+    store?: UpdateRecurringDTO["store"];
   };
 
   const {
@@ -202,6 +204,19 @@ export function EditRecurringForm({
                 onValueChange={handleProductSelect}
               />
               <FormFieldError>{errors.product?.id?.message ?? errors.product?.name?.message}</FormFieldError>
+            </FormField>
+
+            <FormField>
+              <FormFieldLabel>
+                Store{" "}
+                <span className="text-muted-foreground/60">(Optional)</span>
+              </FormFieldLabel>
+              <Input {...register("store")} placeholder="Defaults to the product name" />
+              <p className="text-xs text-muted-foreground">
+                Shown as the store on each transaction this creates. Leave empty to
+                use the product name.
+              </p>
+              <FormFieldError>{errors.store?.message}</FormFieldError>
             </FormField>
 
             <FormField>

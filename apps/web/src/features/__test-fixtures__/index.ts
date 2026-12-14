@@ -66,6 +66,7 @@ export function makeRecurring(
   return {
     id: "rec-1",
     productId: "product-1",
+    store: null,
     price: "9.99",
     interval: "monthly" as const,
     type: "expense" as const,

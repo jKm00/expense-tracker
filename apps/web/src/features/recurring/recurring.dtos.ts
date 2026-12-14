@@ -3,6 +3,8 @@ import { recurringIntervals } from "./recurring.models";
 import { entryTypes } from "../transactions/transactions.models";
 import { positiveNumberValidator } from "@/validators";
 
+const storeSchema = z.string().trim().max(120, "Store must be at most 120 characters");
+
 export const getRecurringSchema = z.object({
   recurringId: z.string(),
 });
@@ -14,6 +16,7 @@ export const createRecurringSchema = z.object({
     id: z.string().nullable(),
     name: z.string(),
   }),
+  store: storeSchema.optional(),
   price: positiveNumberValidator,
   interval: z.enum(recurringIntervals),
   type: z.enum(entryTypes),
@@ -32,6 +35,7 @@ export const updateRecurringSchema = z.object({
       name: z.string(),
     })
     .optional(),
+  store: storeSchema.optional(),
   price: positiveNumberValidator.optional(),
   interval: z.enum(recurringIntervals).optional(),
   type: z.enum(entryTypes).optional(),

@@ -98,6 +98,7 @@ const exportRecurringSchema = z
   .object({
     id: z.string().uuid(),
     productId: z.string().uuid(),
+    store: z.string().nullable().optional(),
     price: decimalString,
     interval: z.enum(["weekly", "monthly", "yearly"]),
     type: z.enum(entryTypes),

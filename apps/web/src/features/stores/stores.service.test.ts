@@ -24,10 +24,15 @@ vi.mock("../shortcuts/shortcuts.service", () => ({
   shortcutService: { renameStores: vi.fn() },
 }));
 
+vi.mock("../recurring/recurring.service", () => ({
+  recurringService: { renameStores: vi.fn() },
+}));
+
 import { storeService } from "./stores.service";
 import { storeRepo } from "./stores.repo";
 import { transactionService } from "../transactions/transactions.service";
 import { shortcutService } from "../shortcuts/shortcuts.service";
+import { recurringService } from "../recurring/recurring.service";
 
 const repo = vi.mocked(storeRepo);
 const transactions = vi.mocked(transactionService);
@@ -107,6 +112,12 @@ describe("storeService", () => {
         "tx-client",
       );
       expect(shortcuts.renameStores).toHaveBeenCalledWith(
+        "user-1",
+        ["Kiwi 501", "kiwi 123"],
+        "Kiwi",
+        "tx-client",
+      );
+      expect(recurringService.renameStores).toHaveBeenCalledWith(
         "user-1",
         ["Kiwi 501", "kiwi 123"],
         "Kiwi",

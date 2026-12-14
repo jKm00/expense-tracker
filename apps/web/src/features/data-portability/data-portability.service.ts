@@ -420,6 +420,7 @@ async function exportData(userId: string, period: ExportPeriod) {
       recurring: recurringRows.map((row) => ({
         id: row.recurring.id,
         productId: row.recurring.productId,
+        store: row.recurring.store,
         price: row.recurring.price,
         interval: row.recurring.interval,
         type: row.recurring.type,
@@ -1074,6 +1075,7 @@ async function applyImportPlan(
       plan.recurringToCreate.map((item) => ({
         id: item.id,
         productId: item.productId,
+        store: item.store ?? null,
         price: item.price,
         interval: item.interval,
         type: item.type,

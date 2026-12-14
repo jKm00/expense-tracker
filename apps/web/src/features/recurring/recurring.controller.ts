@@ -35,6 +35,7 @@ const createRecurring = createServerFn({ method: "POST" })
     const userId = context.user.id;
     return await recurringService.createRecurring(userId, {
       product: data.product,
+      store: data.store,
       price: data.price,
       interval: data.interval,
       type: data.type,
