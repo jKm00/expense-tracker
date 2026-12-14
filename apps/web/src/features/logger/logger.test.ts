@@ -16,7 +16,7 @@ vi.mock("pino", () => {
   };
 });
 
-import { getLogger, runWithLogContext } from "./logger.context";
+import { getLogger, recordRenderError, runWithLogContext } from "./logger.context";
 
 beforeEach(() => {
   infoMock.mockClear();
@@ -142,5 +142,35 @@ describe("logger context", () => {
       },
       "done B",
     );
+  });
+
+  it("attaches a render error to the request so the failure log has the cause", async () => {
+    const ctx = {
+      requestId: "req_123",
+      sampled: false,
+      attrs: {} as Record<string, unknown>,
+    };
+
+    await runWithLogContext(ctx, async () => {
+      recordRenderError(new TypeError("column \"recurring_id\" does not exist"));
+      getLogger().error("Request failed", { status: 500 });
+    });
+
+    expect(errorMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        requestId: "req_123",
+        appError: true,
+        error: 'column "recurring_id" does not exist',
+        errorName: "TypeError",
+        errorStack: expect.stringContaining("TypeError"),
+        status: 500,
+      }),
+      "Request failed",
+    );
+  });
+
+  it("ignores render errors outside a request, like in the browser", () => {
+    expect(() => recordRenderError(new Error("boom"))).not.toThrow();
+    expect(errorMock).not.toHaveBeenCalled();
   });
 });

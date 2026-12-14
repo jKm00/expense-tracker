@@ -1,7 +1,13 @@
 import { RequestLogContext } from "./logger.types";
 import pino from "pino";
 
-const baseLogger = pino();
+// Write the level as its name ("error"), not pino's number (50): log
+// platforms like Railway only recognise named levels and show the rest as info
+const baseLogger = pino({
+  formatters: {
+    level: (label) => ({ level: label }),
+  },
+});
 
 type RequestAsyncLocalStorage = import("node:async_hooks").AsyncLocalStorage<RequestLogContext>;
 
@@ -39,6 +45,22 @@ export async function runWithDetachedLogContext<T>(fn: () => T): Promise<T> {
     },
     fn,
   );
+}
+
+/**
+ * Records an error from a route's beforeLoad or loader during a server render.
+ * The router turns those into an error page and a 500 instead of throwing, so
+ * without this the request log only says "Request failed" with no cause.
+ */
+export function recordRenderError(error: unknown) {
+  const ctx = als?.getStore();
+  if (!ctx) return;
+
+  const details =
+    error instanceof Error
+      ? { error: error.message, errorName: error.name, errorStack: error.stack }
+      : { error: String(error) };
+  Object.assign(ctx.attrs, details, { appError: true });
 }
 
 export function getLogger() {
