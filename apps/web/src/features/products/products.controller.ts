@@ -107,6 +107,13 @@ const mergeProducts = createServerFn({ method: "POST" })
     });
   });
 
+const restoreProduct = createServerFn({ method: "POST" })
+  .middleware([authenticated, singleFlight(() => [PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, RECURRING_QUERY_KEY, SHORTCUT_QUERY_KEY, SHOPPING_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
+  .validator(productIdSchema)
+  .handler(async ({ context, data }) => {
+    return await productService.restoreProduct(context.user.id, data.productId);
+  });
+
 const getProductUsage = createServerFn({ method: "GET" })
   .middleware([authenticated])
   .validator(productIdSchema)
@@ -178,6 +185,7 @@ export const productController = {
   mergeProducts,
   getProductUsage,
   deleteProductPermanently,
+  restoreProduct,
   linkTagToProduct,
   unlinkTagFromProduct,
   addProductAlias,

@@ -18,6 +18,7 @@ import { LinkTagForm } from "@/features/products/components/link-tag.form";
 import { DeleteProductDialog } from "@/features/products/components/delete-product.dialog";
 import { MergeProductDialog } from "@/features/products/components/merge-product.dialog";
 import { DeleteProductPermanentlyDialog } from "@/features/products/components/delete-product-permanently.dialog";
+import { RestoreProductButton } from "@/features/products/components/restore-product.button";
 import { ProductAliasManager } from "@/features/products/components/product-alias-manager";
 import { ProductForm } from "@/features/products/components/product.form";
 import { ProductWithTag } from "@/features/products/products.models";
@@ -82,6 +83,7 @@ function ProductHeaderActions() {
         <Merge className="size-4" />
         <span className="@max-lg:sr-only">Merge</span>
       </MergeProductDialog>
+      {product.deletedAt ? <RestoreProductButton product={product} /> : null}
       {product.deletedAt ? (
         <DeleteProductPermanentlyDialog product={product}>
           <Trash className="size-4" />
@@ -163,8 +165,9 @@ function ProductDetails() {
           <AlertTitle>This product is archived</AlertTitle>
           <AlertDescription>
             It no longer shows in your product list, but its past purchases
-            still use it. Merge it into another product to move them there,
-            then it can be deleted permanently.
+            still use it. Restore it to use it again, or merge it into another
+            product to move its purchases there, after which it can be deleted
+            permanently.
           </AlertDescription>
         </Alert>
       ) : null}

@@ -17,6 +17,7 @@ vi.mock("./products.repo", () => ({
     update: vi.fn(),
     remove: vi.fn(),
     softDelete: vi.fn(),
+    restore: vi.fn(),
     saveTagLink: vi.fn(),
     removeTagLink: vi.fn(),
     mergeInto: vi.fn(),
@@ -862,6 +863,58 @@ describe("productService", () => {
         shortcuts: 2,
         total: 7,
       });
+    });
+  });
+
+  describe("restoreProduct", () => {
+    const archived = makeProduct({
+      id: "product-1",
+      name: "Lewis Monster",
+      deletedAt: new Date(),
+      aliases: [makeAlias({ name: "Lewis", normalizedName: "lewis" })],
+    });
+
+    it("restores an archived product", async () => {
+      mockProductRepo.getOne.mockResolvedValue(archived as any);
+      mockProductRepo.getAll.mockResolvedValue([]);
+      mockProductRepo.restore.mockResolvedValue([{ ...archived, deletedAt: null }] as any);
+
+      const [error] = await productService.restoreProduct("user-1", "product-1");
+
+      expect(error).toBeNull();
+      expect(mockProductRepo.restore).toHaveBeenCalledWith("product-1");
+    });
+
+    it("refuses when an active product uses one of its aliases", async () => {
+      mockProductRepo.getOne.mockResolvedValue(archived as any);
+      mockProductRepo.getAll.mockResolvedValue([
+        makeProduct({ id: "product-2", name: "Lewis", aliases: [] }),
+      ] as any);
+
+      const [error] = await productService.restoreProduct("user-1", "product-1");
+
+      expect(error?.reason).toBe("PRODUCT_NAME_ALREADY_EXISTS");
+      expect(error).toMatchObject({ conflictingProduct: { id: "product-2", name: "Lewis" } });
+      expect(mockProductRepo.restore).not.toHaveBeenCalled();
+    });
+
+    it("refuses a product that isn't archived", async () => {
+      mockProductRepo.getOne.mockResolvedValue(makeProduct({ aliases: [] }) as any);
+
+      const [error] = await productService.restoreProduct("user-1", "product-1");
+
+      expect(error?.reason).toBe("PRODUCT_NOT_ARCHIVED");
+      expect(mockProductRepo.restore).not.toHaveBeenCalled();
+    });
+
+    it("returns PRODUCT_DB_ERROR when restoring fails", async () => {
+      mockProductRepo.getOne.mockResolvedValue(archived as any);
+      mockProductRepo.getAll.mockResolvedValue([]);
+      mockProductRepo.restore.mockRejectedValue(new Error("boom"));
+
+      const [error] = await productService.restoreProduct("user-1", "product-1");
+
+      expect(error?.reason).toBe("PRODUCT_DB_ERROR");
     });
   });
 });
