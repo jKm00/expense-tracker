@@ -54,6 +54,13 @@ describe("dataPortabilityExportSchema", () => {
     expect(dataPortabilityExportSchema.safeParse(payload).success).toBe(true);
   });
 
+  it("accepts exports from before store aliases, defaulting them to none", () => {
+    const result = dataPortabilityExportSchema.safeParse(makePayload());
+
+    expect(result.success).toBe(true);
+    expect(result.data?.data.storeAliases).toEqual([]);
+  });
+
   it("rejects unknown top-level fields in v1", () => {
     const payload = makePayload({ extra: true });
 

@@ -123,6 +123,17 @@ const exportReceiptMappingSchema = z
   })
   .strict();
 
+const exportStoreAliasSchema = z
+  .object({
+    id: z.string().uuid(),
+    name: z.string().min(1),
+    normalizedName: z.string().min(1),
+    storeName: z.string().min(1),
+    createdAt: isoDateString,
+    updatedAt: isoDateString,
+  })
+  .strict();
+
 const exportAnalyticsSchema = z
   .object({
     chartPreferences: z
@@ -157,6 +168,8 @@ export const dataPortabilityExportSchema = z
         entryTags: z.array(exportEntryTagSchema),
         recurring: z.array(exportRecurringSchema),
         receiptItemMappings: z.array(exportReceiptMappingSchema),
+        // Optional so exports from before store aliases still import
+        storeAliases: z.array(exportStoreAliasSchema).default([]),
         analytics: exportAnalyticsSchema,
       })
       .strict(),

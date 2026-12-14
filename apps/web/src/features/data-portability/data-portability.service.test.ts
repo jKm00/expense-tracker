@@ -8,6 +8,7 @@ import {
   productTags,
   receiptItemMappings,
   recurring,
+  storeAliases,
   tags,
 } from "@/lib/db/schema";
 import type { DataPortabilityExport } from "./data-portability.dtos";
@@ -45,6 +46,7 @@ const entryId = "44444444-4444-4444-8444-444444444444";
 const aliasId = "55555555-5555-4555-8555-555555555555";
 const recurringId = "66666666-6666-4666-8666-666666666666";
 const mappingId = "77777777-7777-4777-8777-777777777777";
+const storeAliasId = "88888888-8888-4888-8888-888888888888";
 
 type TagRecord = DataPortabilityExport["data"]["tags"][number];
 type ProductRecord = DataPortabilityExport["data"]["products"][number];
@@ -53,6 +55,19 @@ type TransactionRecord = DataPortabilityExport["data"]["transactions"][number];
 type EntryRecord = DataPortabilityExport["data"]["entries"][number];
 type RecurringRecord = DataPortabilityExport["data"]["recurring"][number];
 type MappingRecord = DataPortabilityExport["data"]["receiptItemMappings"][number];
+type StoreAliasRecord = DataPortabilityExport["data"]["storeAliases"][number];
+
+function makeStoreAliasRecord(overrides: Partial<StoreAliasRecord> = {}): StoreAliasRecord {
+  return {
+    id: storeAliasId,
+    name: "Kiwi 501",
+    normalizedName: "kiwi 501",
+    storeName: "Kiwi",
+    createdAt: now,
+    updatedAt: now,
+    ...overrides,
+  };
+}
 
 function makeTagRecord(overrides: Partial<TagRecord> = {}): TagRecord {
   return { id: tagId, name: "Groceries", color: null, createdAt: now, updatedAt: now, ...overrides };
@@ -155,6 +170,7 @@ function makePayload(overrides: Partial<DataPortabilityExport["data"]> = {}): Da
       entryTags: [],
       recurring: [],
       receiptItemMappings: [],
+      storeAliases: [],
       analytics: {
         chartPreferences: null,
         excludedTagIds: [],
@@ -264,6 +280,7 @@ describe("dataPortabilityService", () => {
         entryTags: 0,
         recurring: 0,
         receiptItemMappings: 0,
+        storeAliases: 0,
       });
     });
 
@@ -370,6 +387,17 @@ describe("dataPortabilityService", () => {
       rowsByTable.set(analyticsExcludedProducts, [
         { userId: "user-1", productId, createdAt: new Date(now) },
       ]);
+      rowsByTable.set(storeAliases, [
+        {
+          id: storeAliasId,
+          userId: "user-1",
+          name: "Kiwi 501",
+          normalizedName: "kiwi 501",
+          storeName: "Kiwi",
+          createdAt: new Date(now),
+          updatedAt: new Date(now),
+        },
+      ]);
 
       const [error, payload] = await dataPortabilityService.exportData("user-1", { type: "all" });
 
@@ -398,6 +426,8 @@ describe("dataPortabilityService", () => {
       expect(payload?.data.receiptItemMappings).toEqual([
         expect.objectContaining({ id: mappingId, productId, normalizedItemName: "milk" }),
       ]);
+      expect(payload?.data.storeAliases).toEqual([makeStoreAliasRecord()]);
+      expect(payload?.counts.storeAliases).toBe(1);
       expect(payload?.data.analytics.chartPreferences?.hideUntagged).toBe(true);
       expect(payload?.data.analytics.excludedTagIds).toEqual([tagId]);
       expect(payload?.data.analytics.excludedProductIds).toEqual([productId]);
@@ -705,6 +735,40 @@ describe("dataPortabilityService", () => {
       ]);
     });
 
+    it("plans store aliases, skipping existing ones and reporting those pointing elsewhere", async () => {
+      rowsByTable.set(storeAliases, [
+        {
+          id: "00000000-0000-4000-8000-0000000000aa",
+          userId: "user-1",
+          name: "kiwi 123",
+          normalizedName: "kiwi 123",
+          storeName: "Kiwi Storo",
+          createdAt: new Date(now),
+          updatedAt: new Date(now),
+        },
+      ]);
+
+      const payload = makePayload({
+        storeAliases: [
+          makeStoreAliasRecord(),
+          makeStoreAliasRecord({
+            id: "00000000-0000-4000-8000-0000000000bb",
+            name: "Kiwi 123",
+            normalizedName: "kiwi 123",
+          }),
+        ],
+      });
+
+      const [error, summary] = await dataPortabilityService.previewImport("user-1", payload);
+
+      expect(error).toBeNull();
+      expect(summary?.creates.storeAliases).toBe(1);
+      expect(summary?.skips.storeAliases).toBe(1);
+      expect(summary?.conflicts).toEqual([
+        expect.objectContaining({ type: "storeAlias", name: "Kiwi 123" }),
+      ]);
+    });
+
     it("reports a conflict when an existing recurring rule is deleted", async () => {
       rowsByTable.set(recurring, [
         {
@@ -765,6 +829,29 @@ describe("dataPortabilityService", () => {
       });
       expect(mockDb.transaction).toHaveBeenCalledTimes(1);
       expect(mockDb.insert).toHaveBeenCalledTimes(3);
+    });
+
+    it("writes imported store aliases for the importing user", async () => {
+      const values = vi.fn(() => ({ onConflictDoNothing: vi.fn(() => Promise.resolve([])) }));
+      mockDb.insert.mockImplementation((table: unknown) =>
+        table === storeAliases ? { values } : mockInsertChain(),
+      );
+
+      const [error, summary] = await dataPortabilityService.applyImport(
+        "user-1",
+        makePayload({ storeAliases: [makeStoreAliasRecord()] }),
+      );
+
+      expect(error).toBeNull();
+      expect(summary?.creates).toEqual({ storeAliases: 1 });
+      expect(values).toHaveBeenCalledWith([
+        expect.objectContaining({
+          id: storeAliasId,
+          userId: "user-1",
+          normalizedName: "kiwi 501",
+          storeName: "Kiwi",
+        }),
+      ]);
     });
 
     it("applies an empty import without writing anything", async () => {
