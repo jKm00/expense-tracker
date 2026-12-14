@@ -204,6 +204,20 @@ async function reassignProduct(
 
 const trimmedStore = sql<string>`trim(${shortcuts.store})`;
 
+async function getStoreNames(userId: string) {
+  const rows = await db
+    .selectDistinct({ name: trimmedStore })
+    .from(shortcuts)
+    .where(
+      and(
+        eq(shortcuts.userId, userId),
+        isNull(shortcuts.deletedAt),
+        sql`${trimmedStore} <> ''`,
+      ),
+    );
+  return rows.map((row) => row.name);
+}
+
 async function renameStores(
   userId: string,
   storeNames: string[],
@@ -232,6 +246,7 @@ export const shortcutRepo = {
   countProductUses,
   reassignProduct,
   renameStores,
+  getStoreNames,
   reorder,
   reorderInTx,
   setShowOnHomeInTx,

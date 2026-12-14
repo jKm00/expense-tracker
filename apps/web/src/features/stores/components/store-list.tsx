@@ -132,7 +132,9 @@ function StoreRow({
         <label htmlFor={id} className="block cursor-pointer">
           <span className="block truncate text-sm font-medium">{store.name}</span>
           <span className="block text-xs text-muted-foreground">
-            {store.visitCount} transaction{store.visitCount !== 1 ? "s" : ""}
+            {store.visitCount === 0
+              ? "No transactions yet · used on shortcuts, recurring items or aliases"
+              : `${store.visitCount} transaction${store.visitCount !== 1 ? "s" : ""}`}
             {store.lastVisitedAt
               ? ` · last ${new Date(store.lastVisitedAt).toLocaleDateString("en-UK", {
                   day: "2-digit",
