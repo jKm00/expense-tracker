@@ -55,6 +55,11 @@ export function StoreList({ stores }: { stores: Store[] }) {
 
   return (
     <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        Select the stores that are really the same place and merge them into
+        one name. Removing an alias later only affects new transactions; past
+        ones keep the merged name.
+      </p>
       <div className="flex items-center gap-2">
         <Input
           aria-label="Search stores"
@@ -138,13 +143,18 @@ function StoreRow({
           </span>
         </label>
         {store.aliases.length > 0 ? (
-          <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={`Aliases of ${store.name}`}>
-            {store.aliases.map((alias) => (
-              <li key={alias.id}>
-                <AliasChip alias={alias} />
-              </li>
-            ))}
-          </ul>
+          <div className="mt-2 space-y-1.5">
+            <p className="text-xs text-muted-foreground">
+              New transactions with these names are saved as {store.name}:
+            </p>
+            <ul className="flex flex-wrap gap-1.5" aria-label={`Aliases of ${store.name}`}>
+              {store.aliases.map((alias) => (
+                <li key={alias.id}>
+                  <AliasChip alias={alias} />
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
       </div>
     </div>
@@ -173,7 +183,9 @@ function AliasChip({ alias }: { alias: StoreAlias }) {
             }
             return;
           }
-          toast.success(`'${alias.name}' is no longer an alias`);
+          toast.success(`'${alias.name}' is no longer saved as ${alias.storeName}`, {
+            description: `Only new transactions are affected. Past ones stay ${alias.storeName}.`,
+          });
         },
       },
     );
@@ -187,7 +199,7 @@ function AliasChip({ alias }: { alias: StoreAlias }) {
         className="grid size-5 place-items-center rounded hover:bg-background disabled:opacity-50"
         disabled={mutation.isPending}
         onClick={handleRemove}
-        aria-label={`Remove alias ${alias.name}`}
+        aria-label={`Stop saving ${alias.name} as ${alias.storeName}`}
       >
         <X className="size-3" />
       </button>
