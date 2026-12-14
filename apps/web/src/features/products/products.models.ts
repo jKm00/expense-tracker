@@ -33,4 +33,5 @@ export type ProductKpis = {
   total: number;
   tagged: number;
   untagged: number;
+  archived: number;
 };

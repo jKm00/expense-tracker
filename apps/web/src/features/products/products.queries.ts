@@ -13,7 +13,7 @@ function getProductsOptions() {
 }
 
 function getProductListOptions(input?: {
-  group?: "tagged" | "untagged";
+  group?: "tagged" | "untagged" | "archived";
   search?: string;
 }) {
   return infiniteQueryOptions({

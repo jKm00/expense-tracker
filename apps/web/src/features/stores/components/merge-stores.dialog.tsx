@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Store } from "../stores.models";
@@ -145,6 +147,11 @@ function MergeStoresForm({
           <p className="text-xs text-destructive">{submitError}</p>
         ) : null}
       </div>
+      <div className="mb-4">
+        <MergeWarning>
+          {`The old store names are replaced on your transactions for good. Removing an alias later won't bring them back.`}
+        </MergeWarning>
+      </div>
       <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="outline" size="sm">
@@ -157,9 +164,19 @@ function MergeStoresForm({
           isLoading={mutation.isPending}
           disabled={!trimmedTarget || mutation.isPending}
         >
-          Merge stores
+          {trimmedTarget ? `Merge into ${trimmedTarget}` : "Merge stores"}
         </LoaderButton>
       </DialogFooter>
     </form>
+  );
+}
+
+function MergeWarning({ children }: { children: React.ReactNode }) {
+  return (
+    <Alert variant="destructive" className="border-destructive/30 bg-destructive/5">
+      <TriangleAlert />
+      <AlertTitle>This can&apos;t be undone</AlertTitle>
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
   );
 }
