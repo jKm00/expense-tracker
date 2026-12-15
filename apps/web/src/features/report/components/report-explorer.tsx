@@ -48,6 +48,7 @@ import {
   toPurchasesInput,
   type PurchasesTarget,
 } from "./report-purchases-sheet";
+import { ReportSplitBar } from "./report-split-bar";
 
 const EXPLORER_ID = "report-explorer";
 
@@ -366,7 +367,7 @@ function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKi
   const unit = isMonth ? "days" : "months";
   const countLabel = tab === "products" ? "Bought" : tab === "tags" ? "Purchases" : "Visits";
   const perLabel = tab === "products" ? "Per item" : tab === "tags" ? "Per purchase" : "Per visit";
-  const relatedLabel = tab === "products" ? "Tagged as" : tab === "tags" ? "Mostly on" : "Mostly bought";
+  const relatedLabel = tab === "products" ? "Tagged as" : "Where it went";
   const usualChange = percentChange(item.amount, item.baselineAmount);
 
   return (
@@ -491,17 +492,23 @@ function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKi
           <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
             {relatedLabel}
           </p>
-          <ul className="flex flex-wrap gap-1.5">
-            {item.related.map((related) => (
-              <li
-                key={related.name}
-                className="rounded-full border bg-background px-2.5 py-1 text-xs"
-              >
-                {related.name}{" "}
-                <span className="text-muted-foreground tabular-nums">{formatMoney(related.amount)}</span>
-              </li>
-            ))}
-          </ul>
+          {tab === "products" ? (
+            // A purchase can carry several tags, so a product's tags overlap: chips, not a split.
+            <ul className="flex flex-wrap gap-1.5">
+              {item.related.map((related) => (
+                <li
+                  key={related.name}
+                  className="rounded-full border bg-background px-2.5 py-1 text-xs"
+                >
+                  {related.name}{" "}
+                  <span className="text-muted-foreground tabular-nums">{formatMoney(related.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            // A tag's or store's products add up to its whole.
+            <ReportSplitBar parts={item.related} total={item.amount} />
+          )}
         </div>
       )}
 
