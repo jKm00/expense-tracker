@@ -56,9 +56,12 @@ export function ReportRecords({ report }: { report: Report }) {
 function RecordContent({ record }: { record: Record }) {
   const Icon = record.icon;
   return (
-    <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-3">
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
-      <div className="min-w-0 flex-1 md:flex md:items-baseline md:justify-between md:gap-3">
+    <div className="flex flex-col gap-1.5 md:flex-row md:items-start md:gap-3">
+      {/* As tall as one line of text, so the icon centres on the label. */}
+      <span className="flex shrink-0 items-center md:h-5">
+        <Icon className="size-4 text-muted-foreground" />
+      </span>
+      <div className="min-w-0 flex-1 md:flex md:items-start md:justify-between md:gap-3">
         <p className="truncate text-xs text-muted-foreground md:text-sm">{record.label}</p>
         <div className="min-w-0 md:text-right">
           <p className="truncate text-sm font-medium">{record.value}</p>

@@ -51,7 +51,7 @@ export function ReportPurchasesSheet({
         className={
           side === "bottom"
             ? "max-h-[88svh] gap-0 rounded-t-2xl outline-none"
-            : "gap-0 outline-none sm:max-w-md"
+            : "gap-0 outline-none data-[side=right]:w-[90vw] data-[side=right]:sm:max-w-[800px]"
         }
       >
         {target && (
