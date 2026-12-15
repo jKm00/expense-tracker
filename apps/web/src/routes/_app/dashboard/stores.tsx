@@ -1,3 +1,7 @@
+import { SplitView } from "@/components/custom/split-view";
+import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { Store, Receipt, Tags } from "lucide-react";
+import z from "zod";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -18,6 +22,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/stores")({
+  validateSearch: z.object({ store: z.string().optional() }),
   loader: ({ context }) => {
     void context.queryClient.prefetchQuery(storeQueries.getStoresOptions());
   },
@@ -25,21 +30,59 @@ export const Route = createFileRoute("/_app/dashboard/stores")({
 });
 
 function RouteComponent() {
+  const { store } = Route.useSearch();
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader>
-        <PageHeaderTitle>Stores</PageHeaderTitle>
-        <PageHeaderDescription>
-          Merge different spellings of the same store
-        </PageHeaderDescription>
-      </PageHeader>
-      <Suspense fallback={<StoresSkeleton />}>
-        <StoresContent />
-      </Suspense>
+    <SplitView
+      to="/dashboard/stores"
+      selectedId={store}
+      header={
+        <PageHeader>
+          <PageHeaderTitle>Stores</PageHeaderTitle>
+          <PageHeaderDescription>
+            Merge different spellings of the same store
+          </PageHeaderDescription>
+        </PageHeader>
+      }
+      overviewLabel="Store overview"
+      overview={<StoreOverview />}
+    >
+      {(wide) => (
+        <Suspense fallback={<StoresSkeleton />}>
+          <StoresContent wide={wide} />
+        </Suspense>
+      )}
+    </SplitView>
+  );
+}
+function StoreOverview() {
+  const {
+    data: [error, stores],
+    error: unexpected,
+  } = useSuspenseQuery(storeQueries.getStoresOptions());
+  if (error || unexpected) return <UnexpectedError />;
+  return (
+    <div className="grid grid-cols-3 gap-3">
+      <KpiCard
+        title="Stores"
+        value={String(stores.length)}
+        icon={Store}
+        subtitle="All stores"
+      />
+      <KpiCard
+        title="Transactions"
+        value={String(stores.reduce((sum, s) => sum + s.visitCount, 0))}
+        icon={Receipt}
+        subtitle="With a store"
+      />
+      <KpiCard
+        title="Aliases"
+        value={String(stores.reduce((sum, s) => sum + s.aliases.length, 0))}
+        icon={Tags}
+        subtitle="Alternate names"
+      />
     </div>
   );
 }
-
 function StoresSkeleton() {
   return (
     <div className="space-y-4">
@@ -52,7 +95,7 @@ function StoresSkeleton() {
   );
 }
 
-function StoresContent() {
+function StoresContent({ wide }: { wide: boolean }) {
   const {
     data: [expectedError, stores],
     error: unexpectedError,
@@ -85,5 +128,5 @@ function StoresContent() {
     );
   }
 
-  return <StoreList stores={stores} />;
+  return <StoreList wide={wide} stores={stores} />;
 }

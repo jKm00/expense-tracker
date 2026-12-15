@@ -13,7 +13,7 @@ import { SkeletonCard } from "./skeletons/skeleton-card";
 
 export function SplitView({
   selectedId,
-  creating,
+  creating = false,
   to,
   header,
   overview,
@@ -21,8 +21,11 @@ export function SplitView({
   children,
 }: {
   selectedId?: string;
-  creating: boolean;
-  to: "/dashboard/products" | "/dashboard/transactions";
+  creating?: boolean;
+  to:
+    | "/dashboard/products"
+    | "/dashboard/transactions"
+    | "/dashboard/stores";
   header: ReactNode;
   overview: ReactNode;
   overviewLabel: string;
@@ -55,7 +58,7 @@ export function SplitView({
         return;
       void navigate({
         to,
-        search: true,
+        search: to === "/dashboard/stores" ? {} : true,
         resetScroll: false,
       });
     }
@@ -63,7 +66,8 @@ export function SplitView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [wide, selectedId, navigate, to]);
 
-  const showList = !creating && (wide || !selectedId);
+  const showList =
+    !creating && (wide || !selectedId || to === "/dashboard/stores");
   return (
     <div ref={container} className="mx-auto max-w-[1840px]">
       <div
