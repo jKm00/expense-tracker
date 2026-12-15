@@ -10,7 +10,6 @@ import {
   Store,
   Plug,
   ChartPie,
-  CalendarRange,
   Tag,
   Gem,
   Settings,
@@ -45,11 +44,6 @@ const navSections = [
         label: "Analytics",
         href: "/dashboard/analytics",
         icon: ChartPie,
-      },
-      {
-        label: "Year overview",
-        href: "/dashboard/year-overview",
-        icon: CalendarRange,
       },
       {
         label: "Shopping",

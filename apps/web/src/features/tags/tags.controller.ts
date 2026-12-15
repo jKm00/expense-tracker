@@ -13,7 +13,7 @@ import {
   listTagsSchema,
   updateTagSchema,
 } from "./tags.dtos";
-import { MONTHLY_REPORT_QUERY_KEY } from "@/features/monthly-report/monthly-report.queries";
+import { REPORT_QUERY_KEY } from "@/features/report/report.queries";
 
 const getTags = createServerFn({ method: "GET" })
   .middleware([authenticated])
@@ -58,7 +58,7 @@ const addTag = createServerFn({ method: "POST" })
   });
 
 const updateTag = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [TAG_QUERY_KEY, PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [TAG_QUERY_KEY, PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY, REPORT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(updateTagSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -67,7 +67,7 @@ const updateTag = createServerFn({ method: "POST" })
   });
 
 const deleteTag = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [TAG_QUERY_KEY, PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [TAG_QUERY_KEY, PRODUCT_QUERY_KEY, TRANSACTION_QUERY_KEY, REPORT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(deleteTagSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;

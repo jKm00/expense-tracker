@@ -1,6 +1,13 @@
 import dayjs from "dayjs";
 import { formatAmountNoDecimals } from "@/utils/format";
 
+export const UNTAGGED_KEY = "untagged";
+
+/** Stable key for an explorer item: its id, or its name when it has none (stores, unknown products). */
+export function getReportItemKey(item: { id: string | null; name: string }): string {
+  return item.id ?? `name:${item.name}`;
+}
+
 export function formatMoney(value: number) {
   return `${formatAmountNoDecimals(value)} NOK`;
 }
@@ -9,6 +16,10 @@ export function formatMoney(value: number) {
 export function formatMonth(year: number, month: number, now: Date = new Date()) {
   const date = dayjs(new Date(year, month, 1));
   return date.year() === now.getFullYear() ? date.format("MMMM") : date.format("MMMM YYYY");
+}
+
+export function formatShortMonth(month: number) {
+  return dayjs(new Date(2000, month, 1)).format("MMM");
 }
 
 /** Percent change from `baseline`, or null when there's nothing to compare. */
@@ -26,4 +37,8 @@ export function ordinal(day: number) {
       ? "th"
       : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[day % 10] ?? "th";
   return `${day}${suffix}`;
+}
+
+export function formatShare(share: number) {
+  return share > 0 && share < 1 ? "<1%" : `${Math.round(share)}%`;
 }

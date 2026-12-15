@@ -23,16 +23,3 @@ export function isYearInReviewAvailable(now: Date = new Date()): boolean {
  */
 export const BANNER_DISMISSED_YEAR_KEY = "year-in-review-banner-dismissed-year";
 
-/** Stable key for a year-overview item: its id, or its name when it has none (stores). */
-export function getYearDetailsItemKey(item: { id: string | null; name: string }): string {
-  return item.id ?? `name:${item.name}`;
-}
-
-const SHORT_MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
-/** Chart rows for twelve monthly amounts, index 0-11. */
-export function toMonthlyChartData(monthly: number[]) {
-  return monthly.map((amount, month) => ({ label: SHORT_MONTHS[month], amount }));
-}

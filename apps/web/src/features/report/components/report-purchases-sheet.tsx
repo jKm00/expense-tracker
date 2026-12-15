@@ -17,42 +17,35 @@ import {
   ExpectedErrorMessage,
   ExpectedErrorTitle,
 } from "@/components/custom/errors/expected-error";
+import { useIsMobile } from "@/hooks/use-media-query";
 import { formatAmount } from "@/utils/format";
-import { formatMoney } from "@/features/monthly-report/monthly-report.utils";
-import {
-  YearDetailsItem,
-  YearDetailsKind,
-  YearItemPurchase,
-  YearItemPurchaseLine,
-} from "../year-in-review.models";
-import { yearInReviewQueries } from "../year-in-review.queries";
-import { getYearDetailsItemKey } from "../year-in-review.utils";
+import type { GetReportPurchasesDTO } from "../report.dtos";
+import type { ReportPurchase, ReportPurchaseLine } from "../report.models";
+import { reportQueries } from "../report.queries";
+import { formatMoney } from "../report.utils";
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
+export type PurchasesTarget = GetReportPurchasesDTO & {
+  /** e.g. "Milk" or "Spending". */
+  title: string;
+  /** The bar's amount, shown in the header. */
+  amount: number;
+};
 
-/** The purchases behind one bar of an item's monthly chart. */
-export function YearOverviewPurchasesSheet({
+/** The transactions behind a chart bar: a day, a month, or one item in a month. */
+export function ReportPurchasesSheet({
+  target,
   open,
   onOpenChange,
-  side,
-  year,
-  kind,
-  item,
-  month,
 }: {
+  target: PurchasesTarget | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  side: "right" | "bottom";
-  year: number;
-  kind: YearDetailsKind;
-  item: YearDetailsItem;
-  month: number;
 }) {
+  const isMobile = useIsMobile();
+  const side = isMobile ? "bottom" : "right";
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open && target !== null} onOpenChange={onOpenChange}>
       <SheetContent
         side={side}
         className={
@@ -61,53 +54,53 @@ export function YearOverviewPurchasesSheet({
             : "gap-0 outline-none sm:max-w-md"
         }
       >
-        <SheetHeader className="border-b pr-12 text-left">
-          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-            {MONTHS[month]} {year}
-          </p>
-          <SheetTitle className="truncate font-heading text-lg">{item.name}</SheetTitle>
-          <SheetDescription>
-            <span className="font-medium text-foreground tabular-nums">
-              {formatMoney(item.monthly[month])}
-            </span>{" "}
-            spent this month
-          </SheetDescription>
-        </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-          <Suspense fallback={<PurchaseListSkeleton />}>
-            <PurchaseList
-              year={year}
-              kind={kind}
-              itemKey={getYearDetailsItemKey(item)}
-              month={month}
-              onNavigate={() => onOpenChange(false)}
-            />
-          </Suspense>
-        </div>
+        {target && (
+          <>
+            <SheetHeader className="border-b pr-12 text-left">
+              <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                {formatTargetDate(target)}
+              </p>
+              <SheetTitle className="truncate font-heading text-lg">{target.title}</SheetTitle>
+              <SheetDescription>
+                <span className="font-medium text-foreground tabular-nums">
+                  {formatMoney(target.amount)}
+                </span>{" "}
+                spent
+              </SheetDescription>
+            </SheetHeader>
+            <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+              <Suspense fallback={<PurchaseListSkeleton />}>
+                <PurchaseList target={target} onNavigate={() => onOpenChange(false)} />
+              </Suspense>
+            </div>
+          </>
+        )}
       </SheetContent>
     </Sheet>
   );
 }
 
+function formatTargetDate({ year, month, day }: PurchasesTarget) {
+  const date = dayjs(new Date(year, month, day ?? 1));
+  return day === undefined ? date.format("MMMM YYYY") : date.format("dddd D MMMM YYYY");
+}
+
+/** The query key for a target, without its display fields. */
+export function toPurchasesInput({ year, month, day, kind, itemKey }: PurchasesTarget) {
+  return { year, month, day, kind, itemKey } satisfies GetReportPurchasesDTO;
+}
+
 function PurchaseList({
-  year,
-  kind,
-  itemKey,
-  month,
+  target,
   onNavigate,
 }: {
-  year: number;
-  kind: YearDetailsKind;
-  itemKey: string;
-  month: number;
+  target: PurchasesTarget;
   onNavigate: () => void;
 }) {
   const {
     data: [expectedError, purchases],
     error: unexpectedError,
-  } = useSuspenseQuery(
-    yearInReviewQueries.getYearItemPurchasesOptions(year, kind, itemKey, month),
-  );
+  } = useSuspenseQuery(reportQueries.getReportPurchasesOptions(toPurchasesInput(target)));
 
   if (unexpectedError) {
     return <UnexpectedError />;
@@ -119,11 +112,11 @@ function PurchaseList({
 
     const reason = expectedError.reason;
     switch (reason) {
-      case "YEAR_ITEM_PURCHASES_FUTURE_YEAR":
-        title = "This year hasn't started yet";
-        message = "There are no purchases to show until the year begins.";
+      case "REPORT_PURCHASES_FUTURE_PERIOD":
+        title = "This day hasn't come yet";
+        message = "There are no purchases to show until it does.";
         break;
-      case "YEAR_ITEM_PURCHASES_DB_ERROR":
+      case "REPORT_PURCHASES_DB_ERROR":
         title = "Couldn't load the purchases";
         message = "Something went wrong while loading your transactions. Please try again!";
         break;
@@ -142,13 +135,11 @@ function PurchaseList({
 
   if (purchases.length === 0) {
     return (
-      <p className="px-2 py-8 text-center text-sm text-muted-foreground">
-        No purchases this month.
-      </p>
+      <p className="px-2 py-8 text-center text-sm text-muted-foreground">No purchases here.</p>
     );
   }
 
-  const noun = kind === "stores" ? "visit" : "transaction";
+  const noun = target.kind === "stores" ? "visit" : "transaction";
   const countLabel = `${purchases.length} ${purchases.length === 1 ? noun : `${noun}s`}`;
 
   return (
@@ -157,7 +148,12 @@ function PurchaseList({
       <ul className="space-y-1">
         {purchases.map((purchase) => (
           <li key={purchase.transactionId}>
-            <PurchaseGroup purchase={purchase} kind={kind} onNavigate={onNavigate} />
+            <PurchaseGroup
+              purchase={purchase}
+              showItems={target.kind !== "products"}
+              showDate={target.day === undefined}
+              onNavigate={onNavigate}
+            />
           </li>
         ))}
       </ul>
@@ -165,26 +161,25 @@ function PurchaseList({
   );
 }
 
-/** One transaction: when and where, its total for the item, and the counted entries. */
+/** One transaction: when and where, its total, and the counted entries. */
 function PurchaseGroup({
   purchase,
-  kind,
+  showItems,
+  showDate,
   onNavigate,
 }: {
-  purchase: YearItemPurchase;
-  kind: YearDetailsKind;
+  purchase: ReportPurchase;
+  /** A product's purchases repeat the same name, so they show the quantity instead. */
+  showItems: boolean;
+  showDate: boolean;
   onNavigate: () => void;
 }) {
-  const date = dayjs(purchase.date).format("ddd D MMM");
   const place = [
     purchase.store ?? "No store",
     purchase.description !== purchase.store ? purchase.description : null,
   ]
     .filter(Boolean)
     .join(" · ");
-  // A product page repeats the same name in every transaction, so show its
-  // quantity on the total instead of an item list.
-  const showItems = kind !== "products";
   const onlyItem = purchase.items.length === 1 ? purchase.items[0] : null;
 
   return (
@@ -196,8 +191,12 @@ function PurchaseGroup({
     >
       <span className="flex items-center gap-3">
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{date}</span>
-          <span className="block truncate text-xs text-muted-foreground">{place}</span>
+          <span className="block truncate text-sm font-medium">
+            {showDate ? dayjs(purchase.date).format("ddd D MMM") : place}
+          </span>
+          {showDate && (
+            <span className="block truncate text-xs text-muted-foreground">{place}</span>
+          )}
         </span>
         <span className="shrink-0 text-right">
           <span className="block text-sm font-medium tabular-nums">
@@ -230,7 +229,7 @@ function PurchaseGroup({
   );
 }
 
-function formatLinePrice(item: YearItemPurchaseLine) {
+function formatLinePrice(item: ReportPurchaseLine) {
   return `${formatQuantity(item.quantity)} × ${formatPrice(item.unitPrice)}`;
 }
 

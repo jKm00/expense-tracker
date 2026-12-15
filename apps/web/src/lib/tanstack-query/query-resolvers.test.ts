@@ -13,6 +13,7 @@ import { analyticsQueries } from "@/features/analytics/analytics.queries";
 import { integrationQueries } from "@/features/integrations/integration.queries";
 import { receiptScanningQueries } from "@/features/receipt-scanning/receipt-scanning.queries";
 import { yearInReviewQueries } from "@/features/year-in-review/year-in-review.queries";
+import { reportQueries } from "@/features/report/report.queries";
 
 // Single-flight sends query keys to the server as their hash (JSON), so the
 // round trip is: key -> hash -> JSON.parse -> resolver -> same hash.
@@ -47,10 +48,26 @@ describe("resolveRefreshableQuery", () => {
     ["analytics preferences", analyticsQueries.getPreferencesOptions().queryKey],
     ["integration tokens", integrationQueries.getIntegrationTokensOptions().queryKey],
     ["year in review", yearInReviewQueries.getYearInReviewOptions(2026).queryKey],
-    ["year details", yearInReviewQueries.getYearDetailsOptions(2026).queryKey],
     [
-      "year item purchases",
-      yearInReviewQueries.getYearItemPurchasesOptions(2026, "stores", "name:Rema", 3).queryKey,
+      "month report",
+      reportQueries.getReportOptions({ period: "month", year: 2026, month: 3 }).queryKey,
+    ],
+    [
+      "year report",
+      reportQueries.getReportOptions({ period: "year", year: 2026, month: 0 }).queryKey,
+    ],
+    [
+      "day purchases",
+      reportQueries.getReportPurchasesOptions({ year: 2026, month: 3, day: 4 }).queryKey,
+    ],
+    [
+      "item purchases",
+      reportQueries.getReportPurchasesOptions({
+        year: 2026,
+        month: 3,
+        kind: "stores",
+        itemKey: "name:Rema",
+      }).queryKey,
     ],
     ["scans", receiptScanningQueries.listScansOptions().queryKey],
     ["scans page", receiptScanningQueries.listScansOptions("cursor-1").queryKey],

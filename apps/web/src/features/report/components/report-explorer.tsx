@@ -1,0 +1,522 @@
+import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { ArrowUpRight, ChevronRight, Package, Search, Store, Tag } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis, useActiveTooltipLabel } from "recharts";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-media-query";
+import { cn } from "@/lib/utils";
+import { formatAmountNoDecimals } from "@/utils/format";
+import type { Report, ReportItem, ReportItemKind } from "../report.models";
+import { reportQueries } from "../report.queries";
+import {
+  STEADY_PERCENT,
+  UNTAGGED_KEY,
+  formatMoney,
+  formatShare,
+  formatShortMonth,
+  percentChange,
+} from "../report.utils";
+import {
+  ReportPurchasesSheet,
+  toPurchasesInput,
+  type PurchasesTarget,
+} from "./report-purchases-sheet";
+
+const EXPLORER_ID = "report-explorer";
+
+const tabs = [
+  { tab: "products", label: "Products", icon: Package, noun: "product" },
+  { tab: "tags", label: "Tags", icon: Tag, noun: "tag" },
+  { tab: "stores", label: "Stores", icon: Store, noun: "store" },
+] as const;
+
+const itemChartConfig = {
+  amount: { label: "Spent", color: "var(--chart-2)" },
+} satisfies ChartConfig;
+
+/**
+ * Opens an item in the explorer: selects it, scrolls to the explorer, and on
+ * mobile opens its detail sheet (the explorer reacts to `item` in the URL).
+ */
+export function useOpenExplorerItem() {
+  const navigate = useNavigate();
+  return (kind: ReportItemKind, key: string) => {
+    void navigate({
+      from: "/dashboard/analytics",
+      to: "/dashboard/analytics",
+      search: (prev) => ({ ...prev, tab: kind === "products" ? undefined : kind, item: key }),
+      replace: true,
+      resetScroll: false,
+    }).then(() => {
+      document.getElementById(EXPLORER_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+}
+
+/** Every product, tag and store of the period; one opens its 12-month trend and details. */
+export function ReportExplorer({ report }: { report: Report }) {
+  const { tab = "products", item: itemParam } = useSearch({
+    from: "/_app/dashboard/analytics",
+  });
+  const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
+
+  const items = report[tab];
+  const normalizedQuery = deferredQuery.trim().toLowerCase();
+  const filtered = normalizedQuery
+    ? items.filter((item) => item.name.toLowerCase().includes(normalizedQuery))
+    : items;
+  const linked = items.find((item) => item.key === itemParam) ?? null;
+  // Desktop always shows a detail: the linked item while it matches, else the biggest match.
+  const selected =
+    (linked && filtered.includes(linked) ? linked : null) ?? filtered[0] ?? null;
+  const noun = tabs.find((t) => t.tab === tab)!.noun;
+  const periodLabel = report.month === null ? String(report.year) : "this month";
+
+  function select(item: ReportItem | null) {
+    void navigate({
+      from: "/dashboard/analytics",
+      to: "/dashboard/analytics",
+      search: (prev) => ({ ...prev, item: item?.key }),
+      replace: true,
+      resetScroll: false,
+    });
+  }
+
+  return (
+    <Card id={EXPLORER_ID} className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle>Explore</CardTitle>
+        <CardDescription>Every product, tag and store {periodLabel}, and its trend</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <nav
+          aria-label="Explore by"
+          className="flex h-9 items-center gap-1 rounded-lg bg-muted p-1 md:inline-flex"
+        >
+          {tabs.map((t) => {
+            const isActive = t.tab === tab;
+            return (
+              <Link
+                key={t.tab}
+                from="/dashboard/analytics"
+                to="/dashboard/analytics"
+                search={(prev) => ({
+                  ...prev,
+                  tab: t.tab === "products" ? undefined : t.tab,
+                  item: undefined,
+                })}
+                replace
+                resetScroll={false}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:flex-none",
+                  isActive && "bg-background text-foreground shadow-sm",
+                )}
+              >
+                <t.icon className="size-3.5" />
+                {t.label}
+                <span className="tabular-nums opacity-60">{report[t.tab].length}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {items.length === 0 ? (
+          <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+            No {noun}s with spending {periodLabel}.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-4 @4xl/report:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div className="space-y-3">
+              <InputGroup>
+                <InputGroupAddon>
+                  <Search />
+                </InputGroupAddon>
+                <InputGroupInput
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={`Search ${items.length} ${noun}s`}
+                  aria-label={`Search ${noun}s`}
+                />
+              </InputGroup>
+              <ItemList
+                items={filtered}
+                hasBaseline={report.baseline !== null}
+                selectedKey={isMobile ? null : (selected?.key ?? null)}
+                onSelect={select}
+                emptyMessage={`No ${noun}s match "${deferredQuery.trim()}".`}
+              />
+            </div>
+            {!isMobile && selected && (
+              <div className="rounded-xl border p-4">
+                <ItemDetail item={selected} tab={tab} report={report} />
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+      {isMobile && (
+        <Sheet open={linked !== null} onOpenChange={(open) => !open && select(null)}>
+          <SheetContent side="bottom" className="max-h-[88svh] gap-0 overflow-y-auto rounded-t-2xl outline-none">
+            {linked && (
+              <>
+                <SheetHeader className="sr-only">
+                  <SheetTitle>{linked.name}</SheetTitle>
+                  <SheetDescription>Spending on this {noun}</SheetDescription>
+                </SheetHeader>
+                <div className="px-4 pt-4 pb-6">
+                  <ItemDetail item={linked} tab={tab} report={report} />
+                </div>
+              </>
+            )}
+          </SheetContent>
+        </Sheet>
+      )}
+    </Card>
+  );
+}
+
+function ItemList({
+  items,
+  hasBaseline,
+  selectedKey,
+  onSelect,
+  emptyMessage,
+}: {
+  items: ReportItem[];
+  hasBaseline: boolean;
+  selectedKey: string | null;
+  onSelect: (item: ReportItem) => void;
+  emptyMessage: string;
+}) {
+  if (items.length === 0) {
+    return <p className="px-1 py-6 text-center text-sm text-muted-foreground">{emptyMessage}</p>;
+  }
+
+  const max = items.reduce((m, item) => Math.max(m, item.amount), 0);
+
+  return (
+    <ul className="-mx-1 max-h-[28rem] space-y-0.5 overflow-y-auto px-1">
+      {items.map((item) => {
+        const isSelected = item.key === selectedKey;
+        return (
+          <li key={item.key}>
+            <button
+              type="button"
+              onClick={() => onSelect(item)}
+              aria-pressed={selectedKey === null ? undefined : isSelected}
+              className={cn(
+                "group w-full rounded-lg px-2.5 py-2 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring",
+                isSelected && "bg-muted",
+              )}
+            >
+              <span className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="truncate font-medium">{item.name}</span>
+                <span className="flex shrink-0 items-center gap-1 tabular-nums">
+                  {formatMoney(item.amount)}
+                  <ChevronRight className="size-3.5 self-center text-muted-foreground/50 md:hidden" />
+                </span>
+              </span>
+              <span className="mt-1.5 flex items-center gap-2">
+                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted group-hover:bg-background">
+                  <span
+                    className="block h-full rounded-full bg-primary/70"
+                    style={{ width: `${max > 0 ? (item.amount / max) * 100 : 0}%` }}
+                  />
+                </span>
+                <span className="w-10 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">
+                  {formatShare(item.share)}
+                </span>
+              </span>
+              {hasBaseline && <UsualLabel item={item} />}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function UsualLabel({ item }: { item: ReportItem }) {
+  if (item.baselineAmount === null) return null;
+  const change = percentChange(item.amount, item.baselineAmount);
+  const text =
+    item.baselineAmount === 0
+      ? "New, usually nothing"
+      : change === null || Math.abs(change) < STEADY_PERCENT
+        ? "About as usual"
+        : `${Math.round(Math.abs(change))}% ${change > 0 ? "more" : "less"} than usual`;
+  const tone =
+    item.baselineAmount === 0 || change === null || Math.abs(change) < STEADY_PERCENT
+      ? "text-muted-foreground"
+      : change > 0
+        ? "text-expense"
+        : "text-income";
+
+  return <span className={cn("mt-1 block text-[11px]", tone)}>{text}</span>;
+}
+
+function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKind; report: Report }) {
+  const queryClient = useQueryClient();
+  const isMonth = report.month !== null;
+  const lastIndex = report.trendMonths.length - 1;
+  const data = item.monthly.map((amount, i) => {
+    const { year, month } = report.trendMonths[i];
+    return {
+      amount,
+      label: formatShortMonth(month),
+      // Month report: highlight the report month. Year report: every month is in it.
+      isCurrent: !isMonth || i === lastIndex,
+      year,
+      month,
+    };
+  });
+  // The bar the tooltip points at, so the keyboard can open it too.
+  const activeIndexRef = useRef<number | null>(null);
+  const [target, setTarget] = useState<PurchasesTarget | null>(null);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  function toTarget(index: number): PurchasesTarget | null {
+    const point = data[index];
+    if (!point || point.amount <= 0) return null;
+    return {
+      year: point.year,
+      month: point.month,
+      kind: tab,
+      itemKey: item.key,
+      title: item.name,
+      amount: point.amount,
+    };
+  }
+
+  function toIndex(tooltipIndex: unknown) {
+    const index = Number(tooltipIndex);
+    return tooltipIndex !== null && Number.isInteger(index) ? index : null;
+  }
+
+  function prefetch(index: number | null) {
+    const next = index === null ? null : toTarget(index);
+    if (!next) return;
+    void queryClient.prefetchQuery(reportQueries.getReportPurchasesOptions(toPurchasesInput(next)));
+  }
+
+  function open(index: number | null) {
+    const next = index === null ? null : toTarget(index);
+    if (!next) return;
+    setTarget(next);
+    setIsSheetOpen(true);
+  }
+
+  const activeMonths = item.monthly.filter((amount) => amount > 0).length;
+  const total = item.monthly.reduce((sum, amount) => sum + amount, 0);
+  const countLabel = tab === "products" ? "Bought" : tab === "tags" ? "Purchases" : "Visits";
+  const perLabel = tab === "products" ? "Per item" : tab === "tags" ? "Per purchase" : "Per visit";
+  const relatedLabel = tab === "products" ? "Tagged as" : tab === "tags" ? "Mostly on" : "Mostly bought";
+  const usualChange = percentChange(item.amount, item.baselineAmount);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate font-heading text-xl font-semibold tracking-tight">{item.name}</h3>
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground tabular-nums">{formatMoney(item.amount)}</span>{" "}
+            · {formatShare(item.share)} of spending {isMonth ? "this month" : `in ${report.year}`}
+          </p>
+        </div>
+        {item.id && tab !== "stores" && item.key !== UNTAGGED_KEY && (
+          <Button asChild variant="ghost" size="sm" className="shrink-0 text-muted-foreground max-md:mr-8">
+            {tab === "products" ? (
+              <Link to="/dashboard/products/$id" params={{ id: item.id }}>
+                Open
+                <ArrowUpRight className="size-3.5" />
+              </Link>
+            ) : (
+              <Link to="/dashboard/tags/$tagId" params={{ tagId: item.id }}>
+                Open
+                <ArrowUpRight className="size-3.5" />
+              </Link>
+            )}
+          </Button>
+        )}
+      </div>
+
+      <dl className="grid grid-cols-3 gap-3">
+        <MiniStat label={countLabel} value={`${formatAmountNoDecimals(item.count)}×`} />
+        <MiniStat label={perLabel} value={formatMoney(item.count > 0 ? item.amount / item.count : 0)} />
+        <MiniStat
+          label="Usually"
+          value={item.baselineAmount === null ? "–" : formatMoney(item.baselineAmount)}
+          valueClassName={
+            usualChange === null || Math.abs(usualChange) < STEADY_PERCENT
+              ? undefined
+              : usualChange > 0
+                ? "text-expense"
+                : "text-income"
+          }
+        />
+      </dl>
+
+      <div>
+        <p className="mb-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          {isMonth ? "Last 12 months" : `${report.year} by month`}
+        </p>
+        <ChartContainer
+          config={itemChartConfig}
+          className="aspect-auto h-[160px] w-full md:h-[180px]"
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            if (activeIndexRef.current === null) return;
+            event.preventDefault();
+            open(activeIndexRef.current);
+          }}
+        >
+          <BarChart
+            accessibilityLayer
+            data={data}
+            margin={{ left: 0, right: 4 }}
+            onClick={(state) => open(toIndex(state.activeTooltipIndex))}
+            onMouseMove={(state) => prefetch(toIndex(state.activeTooltipIndex))}
+          >
+            <ActiveIndexTracker
+              labels={data.map((point) => point.label)}
+              onChange={(index) => {
+                activeIndexRef.current = index;
+                prefetch(index);
+              }}
+            />
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              width={44}
+              tickCount={3}
+              tickFormatter={(value) => formatAmountNoDecimals(value)}
+            />
+            <ChartTooltip
+              cursor={{ opacity: 0.6 }}
+              content={
+                <ChartTooltipContent
+                  labelFormatter={(_, payload) => {
+                    const point = payload?.[0]?.payload as (typeof data)[number] | undefined;
+                    return point ? `${point.label} ${point.year}` : null;
+                  }}
+                  formatter={(value) => (
+                    <span className="font-mono tabular-nums">
+                      {formatAmountNoDecimals(Number(value))} NOK
+                    </span>
+                  )}
+                />
+              }
+            />
+            <Bar dataKey="amount" radius={3}>
+              {data.map((point, i) => (
+                <Cell
+                  key={i}
+                  fill="var(--color-amount)"
+                  opacity={point.isCurrent ? 1 : 0.35}
+                  style={{ cursor: point.amount > 0 ? "pointer" : "default" }}
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ChartContainer>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {activeMonths === 0
+            ? "Nothing spent in this window."
+            : `Spent in ${activeMonths} of 12 months, about ${formatMoney(total / activeMonths)} in each. Tap a bar for its purchases.`}
+        </p>
+      </div>
+
+      {item.related.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+            {relatedLabel}
+          </p>
+          <ul className="flex flex-wrap gap-1.5">
+            {item.related.map((related) => (
+              <li
+                key={related.name}
+                className="rounded-full border bg-background px-2.5 py-1 text-xs"
+              >
+                {related.name}{" "}
+                <span className="text-muted-foreground tabular-nums">{formatMoney(related.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <ReportPurchasesSheet target={target} open={isSheetOpen} onOpenChange={setIsSheetOpen} />
+    </div>
+  );
+}
+
+/** Reports the bar the tooltip points at, so the keyboard can open it too. */
+function ActiveIndexTracker({
+  labels,
+  onChange,
+}: {
+  labels: string[];
+  onChange: (index: number | null) => void;
+}) {
+  const label = useActiveTooltipLabel();
+  // Month labels are unique within a 12-month window.
+  const index = typeof label === "string" && labels.includes(label) ? labels.indexOf(label) : null;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  useEffect(() => {
+    onChangeRef.current(index);
+  }, [index]);
+  return null;
+}
+
+function MiniStat({
+  label,
+  value,
+  valueClassName,
+}: {
+  label: string;
+  value: string;
+  valueClassName?: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="truncate text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        {label}
+      </dt>
+      <dd className={cn("truncate text-base font-semibold tabular-nums", valueClassName)}>{value}</dd>
+    </div>
+  );
+}

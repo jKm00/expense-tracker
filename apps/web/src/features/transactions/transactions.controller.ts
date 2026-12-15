@@ -13,7 +13,7 @@ import {
   saveTransactionSchema,
   updateTransactionSchema,
 } from "./transactions.dtos";
-import { MONTHLY_REPORT_QUERY_KEY } from "@/features/monthly-report/monthly-report.queries";
+import { REPORT_QUERY_KEY } from "@/features/report/report.queries";
 
 const getTransactions = createServerFn({ method: "GET" })
   .middleware([authenticated])
@@ -50,7 +50,7 @@ const getTransactionKpis = createServerFn({ method: "GET" })
   });
 
 const saveTransaction = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(saveTransactionSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -67,7 +67,7 @@ const saveTransaction = createServerFn({ method: "POST" })
   });
 
 const deleteTransaction = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(deleteTransactionSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -76,7 +76,7 @@ const deleteTransaction = createServerFn({ method: "POST" })
   });
 
 const updateTransaction = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(updateTransactionSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -93,7 +93,7 @@ const updateTransaction = createServerFn({ method: "POST" })
   });
 
 const restoreTransaction = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(restoreTransactionSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
