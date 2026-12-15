@@ -14,10 +14,12 @@ import { ReportChanges } from "./report-changes";
 import { ReportActivity } from "./report-activity";
 import { ReportRecords } from "./report-records";
 import { ReportExplorer } from "./report-explorer";
+import { ReportLayout } from "./report-layout";
 
 /**
  * Insight first, data underneath: the headline and what's worth acting on,
- * then what changed, then the charts and lists to dig into.
+ * then what changed, then the charts and lists to dig into. See
+ * `ReportLayout` for how they're placed per screen size.
  */
 export function Report({ report }: { report: ReportData }) {
   if (report.transactionCount === 0) {
@@ -41,15 +43,13 @@ export function Report({ report }: { report: ReportData }) {
   }
 
   return (
-    <div className="@container/report space-y-4">
-      <ReportHeadline report={report} />
-      <ReportInsights report={report} />
-      <ReportChanges report={report} />
-      <div className="grid grid-cols-1 gap-4 @4xl/report:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <ReportActivity report={report} />
-        <ReportRecords report={report} />
-      </div>
-      <ReportExplorer report={report} />
-    </div>
+    <ReportLayout
+      headline={<ReportHeadline report={report} />}
+      insights={<ReportInsights report={report} />}
+      changes={<ReportChanges report={report} />}
+      activity={<ReportActivity report={report} />}
+      records={<ReportRecords report={report} />}
+      explorer={<ReportExplorer report={report} />}
+    />
   );
 }
