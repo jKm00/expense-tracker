@@ -30,8 +30,8 @@ import { UNTAGGED_KEY, getReportItemKey } from "./report.utils";
 
 /** Earlier months averaged into a month report's "usual". */
 const BASELINE_MONTHS = 3;
-/** Months in the explorer's trend, the report's month included. */
-const TREND_MONTHS = 12;
+/** Months loaded for a month report, so "new" means not bought in the year before. */
+const HISTORY_MONTHS = 12;
 const CHANGE_LIMIT = 5;
 const RELATED_LIMIT = 5;
 const INSIGHT_LIMIT = 3;
@@ -65,7 +65,7 @@ async function getReport(
 
   const windowStart =
     period === "month"
-      ? periodStart.subtract(TREND_MONTHS - 1, "month")
+      ? periodStart.subtract(HISTORY_MONTHS - 1, "month")
       : periodStart.subtract(1, "year");
 
   const [transactionsResult, recurringsResult] = await Promise.all([
@@ -164,17 +164,19 @@ type ItemTally = Map<
     amount: number;
     count: number;
     baseline: number;
-    monthly: number[];
+    series: number[];
     related: Map<string, number>;
   }
 >;
 
 function tallyItem(
   tally: ItemTally,
+  slots: number,
   ref: ItemRef,
   amount: number,
   count: number,
-  target: { current: boolean; baseline: boolean; trend: number },
+  /** `slot`: the activity bar (day or month) the spending lands in, -1 outside the period. */
+  target: { current: boolean; baseline: boolean; slot: number },
   /** What else the spending was on (tags of a product, products of a tag or store), with amounts. */
   related: [string, number][],
 ) {
@@ -185,7 +187,7 @@ function tallyItem(
       amount: 0,
       count: 0,
       baseline: 0,
-      monthly: Array.from({ length: TREND_MONTHS }, () => 0),
+      series: Array.from({ length: slots }, () => 0),
       related: new Map<string, number>(),
     };
   if (target.current) {
@@ -194,7 +196,7 @@ function tallyItem(
     for (const [name, value] of related) item.related.set(name, (item.related.get(name) ?? 0) + value);
   }
   if (target.baseline) item.baseline += amount;
-  if (target.trend >= 0 && target.trend < TREND_MONTHS) item.monthly[target.trend] += amount;
+  if (target.slot >= 0) item.series[target.slot] += amount;
   tally.set(ref.key, item);
 }
 
@@ -243,7 +245,6 @@ function buildReport({
   const isCurrent = today.isSame(periodStart, period);
   const daysInPeriod = periodEnd.diff(periodStart, "day") + 1;
   const daysElapsed = isCurrent ? today.diff(periodStart, "day") + 1 : daysInPeriod;
-  const trendStart = isMonth ? periodStart.subtract(TREND_MONTHS - 1, "month") : periodStart;
   const baselineCount = isMonth ? BASELINE_MONTHS : 1;
 
   // Position within a period, so a running period compares like for like.
@@ -265,7 +266,9 @@ function buildReport({
   const stores: ItemTally = new Map();
   const purchases: Purchase[] = [];
   const totals = { expenses: 0, income: 0, fixed: 0 };
-  const activity = Array.from({ length: isMonth ? daysInPeriod : 12 }, () => ({
+  // One bar per day (month report) or month (year report).
+  const slots = isMonth ? daysInPeriod : 12;
+  const activity = Array.from({ length: slots }, () => ({
     expenses: 0,
     income: 0,
   }));
@@ -277,7 +280,6 @@ function buildReport({
   for (const transaction of transactions) {
     const date = dayjs(transaction.date);
     const index = periodIndex(date);
-    const trend = monthDiff(trendStart, date);
     const current = index === 0;
     if (index < 0) continue;
     const bucket = buckets[index];
@@ -288,9 +290,10 @@ function buildReport({
       bucket.transactions.push(transaction);
     }
     if (current) transactionCount += 1;
-    const target = { current, baseline: isBaseline, trend };
+    const slot = current ? (isMonth ? date.date() - 1 : date.month()) : -1;
+    const target = { current, baseline: isBaseline, slot };
     const fixed = transaction.source === "recurring";
-    const activityPoint = current ? activity[isMonth ? date.date() - 1 : date.month()] : null;
+    const activityPoint = current ? activity[slot] : null;
 
     const store = getStoreName(transaction);
     const storeRef = store
@@ -315,6 +318,7 @@ function buildReport({
       const tagRefs = getTagRefs(entry);
       tallyItem(
         products,
+        slots,
         { key: productKey, id: productKey, name: productName },
         amount,
         entry.quantity,
@@ -328,13 +332,13 @@ function buildReport({
         productTransactions.set(productKey, ids);
       }
 
-      for (const tag of tagRefs) tallyItem(tags, tag, amount, 1, target, [[productName, amount]]);
+      for (const tag of tagRefs) tallyItem(tags, slots, tag, amount, 1, target, [[productName, amount]]);
       boughtHere.push([productName, amount]);
     }
 
     if (transactionExpenses === 0) continue;
 
-    if (storeRef) tallyItem(stores, storeRef, transactionExpenses, 1, target, boughtHere);
+    if (storeRef) tallyItem(stores, slots, storeRef, transactionExpenses, 1, target, boughtHere);
 
     if (current) {
       totals.expenses += transactionExpenses;
@@ -439,10 +443,6 @@ function buildReport({
       ...point,
       usual: getUsual(isMonth, i, baselineIndexes, buckets, periodStart, average),
     })),
-    trendMonths: Array.from({ length: TREND_MONTHS }, (_, i) => {
-      const date = trendStart.add(i, "month");
-      return { year: date.year(), month: date.month() };
-    }),
     products: productItems,
     tags: tagItems,
     stores: toItems(stores),

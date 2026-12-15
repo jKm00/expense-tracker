@@ -23,7 +23,7 @@ export function ReportRecords({ report }: { report: Report }) {
   if (records.length === 0) return null;
 
   return (
-    <Card size="sm" className="max-md:gap-2 max-md:border-0 max-md:bg-transparent max-md:py-0 max-md:shadow-none max-md:ring-0">
+    <Card size="sm" className="min-w-0 max-md:gap-2 max-md:border-0 max-md:bg-transparent max-md:py-0 max-md:shadow-none max-md:ring-0">
       <CardHeader className="max-md:px-0">
         <CardTitle>Records</CardTitle>
       </CardHeader>

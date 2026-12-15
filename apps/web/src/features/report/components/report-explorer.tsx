@@ -40,6 +40,7 @@ import {
   formatMoney,
   formatShare,
   formatShortMonth,
+  ordinal,
   percentChange,
 } from "../report.utils";
 import {
@@ -289,18 +290,13 @@ function UsualLabel({ item }: { item: ReportItem }) {
 function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKind; report: Report }) {
   const queryClient = useQueryClient();
   const isMonth = report.month !== null;
-  const lastIndex = report.trendMonths.length - 1;
-  const data = item.monthly.map((amount, i) => {
-    const { year, month } = report.trendMonths[i];
-    return {
-      amount,
-      label: formatShortMonth(month),
-      // Month report: highlight the report month. Year report: every month is in it.
-      isCurrent: !isMonth || i === lastIndex,
-      year,
-      month,
-    };
-  });
+  // One bar per day (month report) or month (year report), like the activity chart.
+  const data = item.series.map((amount, i) => ({
+    amount,
+    label: isMonth ? String(i + 1) : formatShortMonth(i),
+    month: isMonth ? report.month! : i,
+    day: isMonth ? i + 1 : undefined,
+  }));
   // The bar the tooltip points at, so the keyboard can open it too.
   const activeIndexRef = useRef<number | null>(null);
   const [target, setTarget] = useState<PurchasesTarget | null>(null);
@@ -310,8 +306,9 @@ function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKi
     const point = data[index];
     if (!point || point.amount <= 0) return null;
     return {
-      year: point.year,
+      year: report.year,
       month: point.month,
+      day: point.day,
       kind: tab,
       itemKey: item.key,
       title: item.name,
@@ -337,8 +334,9 @@ function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKi
     setIsSheetOpen(true);
   }
 
-  const activeMonths = item.monthly.filter((amount) => amount > 0).length;
-  const total = item.monthly.reduce((sum, amount) => sum + amount, 0);
+  const activeBars = item.series.filter((amount) => amount > 0).length;
+  const barCount = isMonth ? report.daysElapsed : item.series.length;
+  const unit = isMonth ? "days" : "months";
   const countLabel = tab === "products" ? "Bought" : tab === "tags" ? "Purchases" : "Visits";
   const perLabel = tab === "products" ? "Per item" : tab === "tags" ? "Per purchase" : "Per visit";
   const relatedLabel = tab === "products" ? "Tagged as" : tab === "tags" ? "Mostly on" : "Mostly bought";
@@ -389,7 +387,7 @@ function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKi
 
       <div>
         <p className="mb-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-          {isMonth ? "Last 12 months" : `${report.year} by month`}
+          {isMonth ? "Day by day" : "Month by month"}
         </p>
         <ChartContainer
           config={itemChartConfig}
@@ -416,7 +414,13 @@ function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKi
               }}
             />
             <CartesianGrid vertical={false} />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              interval={isMonth ? 6 : "preserveStartEnd"}
+            />
             <YAxis
               tickLine={false}
               axisLine={false}
@@ -430,7 +434,8 @@ function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKi
                 <ChartTooltipContent
                   labelFormatter={(_, payload) => {
                     const point = payload?.[0]?.payload as (typeof data)[number] | undefined;
-                    return point ? `${point.label} ${point.year}` : null;
+                    if (!point) return null;
+                    return isMonth ? ordinal(point.day!) : `${point.label} ${report.year}`;
                   }}
                   formatter={(value) => (
                     <span className="font-mono tabular-nums">
@@ -440,22 +445,17 @@ function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKi
                 />
               }
             />
-            <Bar dataKey="amount" radius={3}>
+            <Bar dataKey="amount" fill="var(--color-amount)" radius={isMonth ? 2 : 3} maxBarSize={28}>
               {data.map((point, i) => (
-                <Cell
-                  key={i}
-                  fill="var(--color-amount)"
-                  opacity={point.isCurrent ? 1 : 0.35}
-                  style={{ cursor: point.amount > 0 ? "pointer" : "default" }}
-                />
+                <Cell key={i} style={{ cursor: point.amount > 0 ? "pointer" : "default" }} />
               ))}
             </Bar>
           </BarChart>
         </ChartContainer>
         <p className="mt-1 text-xs text-muted-foreground">
-          {activeMonths === 0
-            ? "Nothing spent in this window."
-            : `Spent in ${activeMonths} of 12 months, about ${formatMoney(total / activeMonths)} in each. Tap a bar for its purchases.`}
+          {activeBars === 0
+            ? `Nothing spent ${isMonth ? "this month" : `in ${report.year}`}.`
+            : `Spent on ${activeBars} of ${barCount} ${unit}, about ${formatMoney(item.amount / activeBars)} each time. Tap a bar for its purchases.`}
         </p>
       </div>
 
@@ -492,7 +492,7 @@ function ActiveIndexTracker({
   onChange: (index: number | null) => void;
 }) {
   const label = useActiveTooltipLabel();
-  // Month labels are unique within a 12-month window.
+  // Labels (day numbers or month names) are unique within a chart.
   const index = typeof label === "string" && labels.includes(label) ? labels.indexOf(label) : null;
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;

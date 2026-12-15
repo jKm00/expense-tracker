@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_app/dashboard/analytics")({
 function RouteComponent() {
   return (
     <div className="space-y-4 md:space-y-5">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+      <div className="@container/header flex items-center justify-between gap-3 @2xl/header:items-end">
         <PageHeader>
           <PageHeaderTitle>Analytics</PageHeaderTitle>
           <PageHeaderDescription>

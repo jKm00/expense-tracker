@@ -27,7 +27,7 @@ export function ReportSkeleton() {
         </CardContent>
       </Card>
       <ListCardSkeleton rows={3} />
-      <div className="grid items-start gap-4 @4xl/report:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 @4xl/report:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
             <Skeleton className="h-4 w-28" />
