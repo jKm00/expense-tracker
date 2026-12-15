@@ -13,7 +13,7 @@ import {
   PageHeaderTitle,
 } from "@/components/custom/page-header";
 import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
-import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { KpiCard, KpiSummary } from "@/features/analytics/components/kpi-card";
 import { LinkTagForm } from "@/features/products/components/link-tag.form";
 import { DeleteProductDialog } from "@/features/products/components/delete-product.dialog";
 import { MergeProductDialog } from "@/features/products/components/merge-product.dialog";
@@ -188,6 +188,14 @@ function ProductDetails() {
 
   const netValue = Number(stats.totalIncome) - Number(stats.totalSpent);
   const isNetPositive = netValue > 0;
+  const amount = formatAmount(Math.abs(netValue));
+  const lastPurchased = stats.lastPurchasedAt
+    ? new Date(stats.lastPurchasedAt).toLocaleString("en-UK", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "Never";
 
   return (
     <div className="space-y-6 @container">
@@ -203,7 +211,10 @@ function ProductDetails() {
           </AlertDescription>
         </Alert>
       ) : null}
-      <div className="grid gap-3 @xl:grid-cols-3">
+      <KpiSummary headline={`${isNetPositive ? "Income" : "Spent"}: ${amount} NOK`}>
+          {stats.purchaseCount} {stats.purchaseCount === 1 ? "purchase" : "purchases"} · Last purchased: {lastPurchased}
+        </KpiSummary>
+      <div className="hidden gap-3 @xl:grid @xl:grid-cols-3">
         <KpiCard
           title="Purchases"
           value={`${stats.purchaseCount}`}
@@ -212,22 +223,14 @@ function ProductDetails() {
         />
         <KpiCard
           title={isNetPositive ? "Income" : "Spent"}
-          value={formatAmount(Math.abs(netValue))}
+          value={amount}
           subtitle="Net product value"
           icon={ShoppingCart}
           color={isNetPositive ? "income" : "expense"}
         />
         <KpiCard
           title="Last purchased"
-          value={
-            stats.lastPurchasedAt
-              ? new Date(stats.lastPurchasedAt).toLocaleString("en-UK", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                })
-              : "Never"
-          }
+          value={lastPurchased}
           subtitle="Most recent transaction"
           icon={Calendar}
         />

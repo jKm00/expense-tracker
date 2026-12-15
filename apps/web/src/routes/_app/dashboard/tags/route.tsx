@@ -19,7 +19,7 @@ import {
 } from "@/components/custom/page-header";
 
 import { SkeletonList } from "@/components/custom/skeletons/skeleton-list";
-import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { KpiCard, KpiSummary } from "@/features/analytics/components/kpi-card";
 import { NewTagDialog } from "@/features/tags/components/new-tag.dialog";
 import { TagBadge } from "@/features/tags/components/tag";
 import { tagsQueries } from "@/features/tags/tags.queries";
@@ -290,20 +290,23 @@ function TagKpis({
   mostUsedTagName: string | null;
 }) {
   return (
-    <div className="grid gap-3 @md:grid-cols-2 @xl:grid-cols-3">
-      <KpiCard
-        title="Count"
-        subtitle="Total tags"
-        value={`${count}`}
-        icon={Hash}
-      />
-      <KpiCard
-        title="References"
-        subtitle="Average per tag"
-        value={`${averageReferences}`}
-        icon={TrendingUp}
-      />
-      <div className="@md:col-span-2 @xl:col-span-1">
+    <>
+      <KpiSummary headline={`${count} ${count === 1 ? "tag" : "tags"}`}>
+        {averageReferences} references per tag · Most used: {mostUsedTagName || "-"}
+      </KpiSummary>
+      <div className="hidden gap-3 @xl:grid @xl:grid-cols-3">
+        <KpiCard
+          title="Count"
+          subtitle="Total tags"
+          value={`${count}`}
+          icon={Hash}
+        />
+        <KpiCard
+          title="References"
+          subtitle="Average per tag"
+          value={`${averageReferences}`}
+          icon={TrendingUp}
+        />
         <KpiCard
           title="Most used"
           subtitle="Top tag"
@@ -311,7 +314,7 @@ function TagKpis({
           icon={Star}
         />
       </div>
-    </div>
+    </>
   );
 }
 

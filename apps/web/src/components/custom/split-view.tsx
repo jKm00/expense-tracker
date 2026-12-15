@@ -140,7 +140,7 @@ export function SplitView({
         >
           <Suspense
             fallback={
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid gap-3 @xl:grid-cols-3 @max-xl:[&>:not(:first-child)]:hidden">
                 <SkeletonCard />
                 <SkeletonCard />
                 <SkeletonCard />

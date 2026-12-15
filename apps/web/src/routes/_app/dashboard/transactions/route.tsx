@@ -15,7 +15,7 @@ import {
 import { SkeletonList } from "@/components/custom/skeletons/skeleton-list";
 
 import { Button } from "@/components/ui/button";
-import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { KpiCard, KpiSummary } from "@/features/analytics/components/kpi-card";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { transactionQueries } from "@/features/transactions/transactions.queries";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -124,27 +124,32 @@ function MonthlyStats() {
   if (unexpected) return <UnexpectedError />;
   if (error) return <DatabaseError />;
   return (
-    <div className="grid gap-3 @xl:grid-cols-2 @2xl:grid-cols-3">
-      <KpiCard
-        title="Transactions"
-        value={`${kpis.count}`}
-        subtitle="Selected month"
-        icon={ArrowLeftRight}
-      />
-      <KpiCard
-        title="Per day"
-        value={`${kpis.averagePerDay}`}
-        subtitle="Average per day"
-        icon={TrendingUp}
-      />
-      <div className="@xl:col-span-2 @2xl:col-span-1">
+    <>
+      <KpiSummary headline={`${kpis.count} ${kpis.count === 1 ? "transaction" : "transactions"}`}>
+        {kpis.averagePerDay} per day · {kpis.averageItemsPerTransaction} items per transaction
+      </KpiSummary>
+      <div className="hidden gap-3 @xl:grid @xl:grid-cols-2 @2xl:grid-cols-3">
         <KpiCard
-          title="Items"
-          value={`${kpis.averageItemsPerTransaction}`}
-          subtitle="Average per transaction"
-          icon={Layers}
+          title="Transactions"
+          value={`${kpis.count}`}
+          subtitle="Selected month"
+          icon={ArrowLeftRight}
         />
+        <KpiCard
+          title="Per day"
+          value={`${kpis.averagePerDay}`}
+          subtitle="Average per day"
+          icon={TrendingUp}
+        />
+        <div className="@xl:col-span-2 @2xl:col-span-1">
+          <KpiCard
+            title="Items"
+            value={`${kpis.averageItemsPerTransaction}`}
+            subtitle="Average per transaction"
+            icon={Layers}
+          />
+        </div>
       </div>
-    </div>
+    </>
   );
 }

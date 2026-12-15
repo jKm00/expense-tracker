@@ -12,7 +12,7 @@ import {
   PageHeaderActions,
 } from "@/components/custom/page-header";
 import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
-import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { KpiCard, KpiSummary } from "@/features/analytics/components/kpi-card";
 import { ApplyShortcutDialog } from "@/features/shortcuts/components/apply-shortcut.dialog";
 import { shortcutQueries } from "@/features/shortcuts/shortcuts.queries";
 import { productQueries } from "@/features/products/products.queries";
@@ -291,15 +291,16 @@ function TransactionDetails() {
 
   return (
     <div className="space-y-6 @container">
-      <div className="rounded-xl border bg-card px-4 py-3 @xl:hidden">
-        <p className="text-xl font-semibold tracking-tight tabular-nums">
-          <span className="sr-only">Total: </span>
-          {total} <span className="text-sm font-medium">NOK</span>
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {date} · {itemCount} {itemCount === 1 ? "item" : "items"} · {source}
-        </p>
-      </div>
+      <KpiSummary
+        headline={
+          <>
+            <span className="sr-only">Total: </span>
+            {total} <span className="text-sm font-medium">NOK</span>
+          </>
+        }
+      >
+        {date} · {itemCount} {itemCount === 1 ? "item" : "items"} · {source}
+      </KpiSummary>
       <div className="hidden gap-3 @xl:grid @xl:grid-cols-2 @2xl:grid-cols-4">
         <KpiCard
           title="Date"

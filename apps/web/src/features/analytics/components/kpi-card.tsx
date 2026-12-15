@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { LucideIcon, TrendingUp, TrendingDown } from "lucide-react";
 import { Card, CardContent } from "../../../components/ui/card";
 import { ComparisonDelta } from "../analytics.models";
@@ -10,6 +11,23 @@ const valueColorMap: Record<KpiCardColor, string> = {
   income: "text-income",
   expense: "text-expense",
 };
+
+export function KpiSummary({
+  headline,
+  children,
+}: {
+  headline: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="rounded-xl border bg-card px-4 py-3 break-words @xl:hidden">
+      <p className="text-xl font-semibold tracking-tight tabular-nums">
+        {headline}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{children}</p>
+    </div>
+  );
+}
 
 export function KpiCard({
   title,
