@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_app/dashboard/more")({
 
 const sections = [
   {
-    title: "Activity",
+    title: "Tools",
     items: [
       {
         label: "Shortcuts",
