@@ -162,8 +162,16 @@ function PeriodControls({ stacked = false }: { stacked?: boolean }) {
           </Button>
         )}
       </div>
-      {!isCurrent && stacked && (
-        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => go(today)}>
+      {stacked && (
+        // Always rendered, only hidden, so the sheet keeps its height.
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn("text-muted-foreground", isCurrent && "invisible")}
+          aria-hidden={isCurrent}
+          tabIndex={isCurrent ? -1 : undefined}
+          onClick={() => go(today)}
+        >
           Back to {isMonth ? "this month" : "this year"}
         </Button>
       )}
