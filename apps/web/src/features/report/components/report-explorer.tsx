@@ -119,12 +119,9 @@ export function ReportExplorer({ report }: { report: Report }) {
         <CardDescription>Every product, tag and store {periodLabel}, and its trend</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Scrolls sideways when the tabs don't fit, like the records. */}
-        <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
-        <nav
-          aria-label="Explore by"
-          className="inline-flex h-9 w-max items-center gap-1 rounded-lg bg-muted p-1"
-        >
+        {/* The container stays inside the card; the pills scroll within it when they don't fit. */}
+        <nav aria-label="Explore by" className="flex h-9 max-w-full rounded-lg bg-muted p-1 md:w-fit">
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tabs.map((t) => {
             const isActive = t.tab === tab;
             return (
@@ -151,8 +148,8 @@ export function ReportExplorer({ report }: { report: Report }) {
               </Link>
             );
           })}
+          </div>
         </nav>
-        </div>
 
         {items.length === 0 ? (
           <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
