@@ -587,10 +587,10 @@ function LineEditorDialog({
             ) : null}
           </DialogFooter>
         ) : (
-          <DialogFooter className="grid">
+          <DialogFooter className="grid grid-cols-1">
             <EntryTypeButtons disabled={!canSave} onChange={saveAs} />
             {!canSave ? (
-              <p className="col-span-2 text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Select a product, quantity, and price before saving this item.
               </p>
             ) : null}
