@@ -1,18 +1,12 @@
 import {
   Form,
+  FormActions,
+  FormSection,
   FormField,
   FormFieldError,
   FormFieldLabel,
 } from "@/components/custom/form";
-import { LoaderButton } from "@/components/custom/loader.button";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Package } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
@@ -75,6 +69,11 @@ export function ProductForm({
         ...data,
       },
       {
+        onError: () =>
+          setError("name", {
+            message:
+              "Could not save this product. Check your connection and try again.",
+          }),
         onSuccess: ([error, updatedProduct]) => {
           if (error) {
             const message = getProductErrorMessage(error.reason);
@@ -100,39 +99,30 @@ export function ProductForm({
   }, [isDirty, onDirtyChange]);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>General</CardTitle>
-        <CardDescription>Basic product information</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Form onSubmit={onSubmit}>
-          <FormField>
-            <FormFieldLabel required>Product Name</FormFieldLabel>
-            <Input {...register("name")} placeholder="White Monster, Potato..." />
-            <FormFieldError>{errors.name?.message}</FormFieldError>
-          </FormField>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleDiscardName}
-              disabled={!isDirty || updateMutation.isPending}
-            >
-              Discard
-            </Button>
-            <LoaderButton
-              type="submit"
-              size="sm"
-              isLoading={updateMutation.isPending}
-              disabled={!isDirty || updateMutation.isPending}
-            >
-              Save changes
-            </LoaderButton>
-          </div>
-        </Form>
-      </CardContent>
-    </Card>
+    <Form onSubmit={onSubmit}>
+      <FormSection title="Product details" icon={Package}>
+        <FormField>
+          <FormFieldLabel htmlFor="edit-product-name">
+            Product name
+          </FormFieldLabel>
+          <Input
+            id="edit-product-name"
+            aria-invalid={!!errors.name}
+            {...register("name")}
+            placeholder="White Monster, Potato..."
+          />
+          <FormFieldError>{errors.name?.message}</FormFieldError>
+        </FormField>
+      </FormSection>
+      <FormActions
+        cancelDisabled={!isDirty}
+        onCancel={handleDiscardName}
+        cancelLabel="Discard"
+        pending={updateMutation.isPending}
+        disabled={!isDirty}
+      >
+        Save changes
+      </FormActions>
+    </Form>
   );
 }

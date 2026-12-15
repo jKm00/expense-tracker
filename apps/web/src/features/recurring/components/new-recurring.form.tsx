@@ -1,5 +1,9 @@
+import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
 import {
   Form,
+  FormSection,
+  FormActions,
+  FormRow,
   FormField,
   FormFieldError,
   FormFieldLabel,
@@ -18,12 +22,14 @@ import { recurringMutations } from "../recurring.mutations";
 import { createRecurringSchema, CreateRecurringDTO } from "../recurring.dtos";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
-import { LoaderButton } from "@/components/custom/loader.button";
+
 import { ProductSelect } from "@/components/custom/product-select";
 import { RecurringStatusSwitch } from "./recurring-status-switch";
 import { Product } from "@/features/products/products.models";
 import { recurringIntervals } from "../recurring.models";
-import { entryTypes } from "@/features/transactions/transactions.models";
+import { EntryTypeButtons } from "@/features/transactions/components/entry-type";
+import { Receipt, CalendarDays } from "lucide-react";
+import { SchedulePreview } from "./schedule-preview";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -43,7 +49,8 @@ export function NewRecurringForm() {
   const mutation = recurringMutations.createRecurring();
 
   const {
-    data: [_, productsResult],
+    data: [productError, productsResult],
+    error: loadError,
   } = useSuspenseQuery(productQueries.getProductsOptions());
 
   const products = productsResult ?? [];
@@ -60,6 +67,7 @@ export function NewRecurringForm() {
     watch,
     formState: { errors },
   } = useForm<CreateRecurringDTO>({
+    mode: "onBlur",
     resolver: zodResolver(createRecurringSchema),
     defaultValues: {
       isActive: true,
@@ -82,31 +90,38 @@ export function NewRecurringForm() {
         const [error] = res;
         if (error) {
           let message: string;
-            const reason = error.reason;
-            switch (reason) {
-              case "RECURRING_NOT_RETURNED":
-              case "RECURRING_DB_ERROR":
-                message =
-                  "Failed to save recurring transaction. Please try again!";
-                break;
-              case "PRODUCT_NOT_FOUND":
-                message = "The selected product could not be found";
-                break;
-              case "PRODUCT_UNAUTHORIZED":
-                message = "You do not have permission to use the selected product";
-                break;
-              case "PRODUCT_DB_ERROR":
-              case "UNEXPECTED_DB_ERROR":
-                message =
-                  "Failed to load the selected product. Please try again!";
-                break;
-              case "PRODUCT_NOT_RETURNED":
-                message =
-                  "Failed to create the selected product. Please try again!";
-                break;
-              default:
-                message = `Unexpected error: ${reason satisfies never}`;
-            }
+          const reason = error.reason;
+          switch (reason) {
+            case "RECURRING_NOT_RETURNED":
+            case "RECURRING_DB_ERROR":
+              message =
+                "Failed to save recurring transaction. Please try again!";
+              break;
+            case "PRODUCT_NOT_FOUND":
+              message = "The selected product could not be found";
+              break;
+            case "PRODUCT_UNAUTHORIZED":
+              message =
+                "You do not have permission to use the selected product";
+              break;
+            case "PRODUCT_DB_ERROR":
+            case "UNEXPECTED_DB_ERROR":
+              message =
+                "Failed to load the selected product. Please try again!";
+              break;
+            case "PRODUCT_NOT_RETURNED":
+              message =
+                "Failed to create the selected product. Please try again!";
+              break;
+            case "TAG_NOT_FOUND":
+            case "TAG_UNATHORIZED":
+            case "TAG_DB_ERROR":
+              message =
+                "Could not use the selected tags. Check them and try again.";
+              break;
+            default:
+              message = `Unexpected error: ${reason satisfies never}`;
+          }
           setSubmitError(message);
           toast.error(message);
         } else {
@@ -114,56 +129,80 @@ export function NewRecurringForm() {
         }
       },
       onError: () => {
-        setSubmitError("Recurring transaction could not be saved. Check your connection and try again.");
+        setSubmitError(
+          "Recurring transaction could not be saved. Check your connection and try again.",
+        );
       },
     });
   });
 
   function handleProductSelect(product: Product) {
     if (product.id.length === 0) {
-      setValue("product", { id: null, name: product.name }, { shouldValidate: true });
+      setValue(
+        "product",
+        { id: null, name: product.name },
+        { shouldDirty: true, shouldValidate: true },
+      );
     } else {
-      setValue("product", { id: product.id, name: product.name }, { shouldValidate: true });
+      setValue(
+        "product",
+        { id: product.id, name: product.name },
+        { shouldDirty: true, shouldValidate: true },
+      );
     }
   }
 
+  if (productError || loadError) return <UnexpectedError />;
   return (
     <Form onSubmit={onSubmit}>
-      <div className="space-y-6">
+      <FormSection title="Transaction details" icon={Receipt}>
+        <Controller
+          name="type"
+          control={control}
+          render={({ field }) => (
+            <EntryTypeButtons value={field.value} onChange={field.onChange} />
+          )}
+        />
+        <FormRow>
+          <FormField>
+            <FormFieldLabel>Product</FormFieldLabel>
+            <ProductSelect
+              products={products}
+              onValueChange={handleProductSelect}
+            />
+            <FormFieldError>
+              {errors.product?.id?.message ?? errors.product?.name?.message}
+            </FormFieldError>
+          </FormField>
+          <FormField>
+            <FormFieldLabel htmlFor="recurring-price">Price</FormFieldLabel>
+            <Input
+              id="recurring-price"
+              aria-invalid={!!errors.price}
+              {...register("price")}
+              inputMode="decimal"
+              placeholder="9.99"
+            />
+            <FormFieldError>{errors.price?.message}</FormFieldError>
+          </FormField>
+        </FormRow>
         <FormField>
-          <FormFieldLabel required>Product</FormFieldLabel>
-          <ProductSelect
-            products={products}
-            onValueChange={handleProductSelect}
-          />
-          <FormFieldError>{errors.product?.id?.message ?? errors.product?.name?.message}</FormFieldError>
-        </FormField>
-
-        <FormField>
-          <FormFieldLabel>
-            Store{" "}
-            <span className="text-muted-foreground/60">(Optional)</span>
+          <FormFieldLabel optional htmlFor="recurring-store">
+            Store
           </FormFieldLabel>
-          <Input {...register("store")} placeholder="Defaults to the product name" />
-          <p className="text-xs text-muted-foreground">
-            Shown as the store on each transaction this creates. Leave empty to
-            use the product name.
-          </p>
+          <Input
+            id="recurring-store"
+            aria-invalid={!!errors.store}
+            {...register("store")}
+            placeholder="Defaults to the product name"
+          />
+
           <FormFieldError>{errors.store?.message}</FormFieldError>
         </FormField>
-
+      </FormSection>
+      <FormSection title="Schedule" icon={CalendarDays}>
         <FormField>
-          <FormFieldLabel required>Price</FormFieldLabel>
-          <Input
-            {...register("price")}
-            inputMode="decimal"
-            placeholder="9.99"
-          />
-          <FormFieldError>{errors.price?.message}</FormFieldError>
-        </FormField>
-
-        <FormField>
-          <FormFieldLabel required>Interval</FormFieldLabel>
+          <FormFieldLabel>Interval</FormFieldLabel>
           <Controller
             name="interval"
             control={control}
@@ -184,97 +223,90 @@ export function NewRecurringForm() {
           />
           <FormFieldError>{errors.interval?.message}</FormFieldError>
         </FormField>
-
-        <FormField>
-          <FormFieldLabel required>Type</FormFieldLabel>
-          <Controller
-            name="type"
-            control={control}
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {entryTypes.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {type.charAt(0).toUpperCase() + type.slice(1)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-          <FormFieldError>{errors.type?.message}</FormFieldError>
-        </FormField>
-
-        <FormField>
-          <FormFieldLabel required>Start Date</FormFieldLabel>
-          <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                data-empty={!startDate}
-                className="w-full justify-between text-left font-normal data-[empty=true]:text-muted-foreground"
-              >
-                {startDate ? (
-                  format(startDate, "PPP")
-                ) : (
-                  <span>Pick a date</span>
-                )}
-                <ChevronDownIcon className="size-3.5" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={startDate}
-                onSelect={(date) => {
-                  setValue("start", date ? normalizeToNoonUTC(date) : normalizeToNoonUTC(new Date()));
-                  setStartDateOpen(false);
-                }}
-                defaultMonth={new Date()}
-              />
-            </PopoverContent>
-          </Popover>
-          <FormFieldError>{errors.start?.message}</FormFieldError>
-        </FormField>
-
-        <FormField>
-          <FormFieldLabel>
-            End Date{" "}
-            <span className="text-muted-foreground/60">(Optional)</span>
-          </FormFieldLabel>
-          <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                data-empty={!endDate}
-                className="w-full justify-between text-left font-normal data-[empty=true]:text-muted-foreground"
-              >
-                {endDate ? (
-                  format(endDate, "PPP")
-                ) : (
-                  <span>Pick a date</span>
-                )}
-                <ChevronDownIcon className="size-3.5" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={endDate}
-                onSelect={(date) => {
-                  setValue("end", date ? normalizeToNoonUTC(date) : undefined);
-                  setEndDateOpen(false);
-                }}
-                defaultMonth={new Date()}
-              />
-            </PopoverContent>
-          </Popover>
-          <FormFieldError>{errors.end?.message}</FormFieldError>
-        </FormField>
-
+        <FormRow>
+          <FormField>
+            <FormFieldLabel htmlFor="recurring-start">
+              Start date
+            </FormFieldLabel>
+            <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  id="recurring-start"
+                  data-empty={!startDate}
+                  className="w-full justify-between text-left font-normal data-[empty=true]:text-muted-foreground"
+                >
+                  {startDate ? (
+                    format(startDate, "PPP")
+                  ) : (
+                    <span>Pick a date</span>
+                  )}
+                  <ChevronDownIcon className="size-3.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={startDate}
+                  onSelect={(date) => {
+                    setValue(
+                      "start",
+                      date
+                        ? normalizeToNoonUTC(date)
+                        : normalizeToNoonUTC(new Date()),
+                      { shouldDirty: true },
+                    );
+                    setStartDateOpen(false);
+                  }}
+                  defaultMonth={new Date()}
+                />
+              </PopoverContent>
+            </Popover>
+            <FormFieldError>{errors.start?.message}</FormFieldError>
+          </FormField>
+          <FormField>
+            <FormFieldLabel optional htmlFor="recurring-end">
+              End date
+            </FormFieldLabel>
+            <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  id="recurring-end"
+                  data-empty={!endDate}
+                  className="w-full justify-between text-left font-normal data-[empty=true]:text-muted-foreground"
+                >
+                  {endDate ? format(endDate, "PPP") : <span>Pick a date</span>}
+                  <ChevronDownIcon className="size-3.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={endDate}
+                  onSelect={(date) => {
+                    setValue(
+                      "end",
+                      date ? normalizeToNoonUTC(date) : undefined,
+                      { shouldDirty: true },
+                    );
+                    setEndDateOpen(false);
+                  }}
+                  defaultMonth={new Date()}
+                />
+              </PopoverContent>
+            </Popover>
+            <FormFieldError>{errors.end?.message}</FormFieldError>
+          </FormField>
+        </FormRow>
+        <SchedulePreview
+          start={startDate}
+          end={endDate}
+          interval={watch("interval")}
+          active={watch("isActive")}
+        />
         <Controller
           name="isActive"
           control={control}
@@ -285,24 +317,20 @@ export function NewRecurringForm() {
             />
           )}
         />
-
-        <LoaderButton
-          type="submit"
-          size="sm"
-          isLoading={mutation.isPending}
-          disabled={!canSubmit || mutation.isPending}
-          className="w-full"
-        >
-          Create recurring transaction
-        </LoaderButton>
-        {!canSubmit ? (
-          <p className="text-xs text-muted-foreground">
-            Select a product and enter a price to create this recurring transaction.
-          </p>
-        ) : submitError ? (
-          <p className="text-xs text-destructive">{submitError}</p>
-        ) : null}
-      </div>
+      </FormSection>
+      <FormActions
+        pending={mutation.isPending}
+        disabled={!canSubmit}
+        hint={
+          !canSubmit
+            ? "Select a product and enter a price to continue."
+            : undefined
+        }
+        onCancel={() => navigate({ to: "/dashboard/recurring" })}
+        error={submitError}
+      >
+        Create recurring transaction
+      </FormActions>
     </Form>
   );
 }

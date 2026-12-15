@@ -1,3 +1,5 @@
+import { EntryTypeButtons } from "./entry-type";
+import { FormSectionTitle, FormActions } from "@/components/custom/form";
 import {
   EmptyState,
   EmptyStateAction,
@@ -6,17 +8,6 @@ import {
 import { FormField, FormFieldLabel } from "@/components/custom/form";
 import { LoaderButton } from "@/components/custom/loader.button";
 import { ProductSelect } from "@/components/custom/product-select";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,7 +69,7 @@ import { useOnlineStatus } from "@/hooks/use-online-status";
 import { cn } from "@/lib/utils";
 import { formatAmount } from "@/utils/format";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { format, subDays } from "date-fns";
 import {
   AlertTriangle,
@@ -86,7 +77,6 @@ import {
   FileImage,
   Link2,
   Loader2,
-  Minus,
   Plus,
   ReceiptText,
   RotateCcw,
@@ -447,6 +437,7 @@ function LineEditorDialog({
     draft.product?.tags;
 
   function saveAs(type: "expense" | "income") {
+    if (!draft) return;
     onSave({ ...draft, type });
     onOpenChange(false);
   }
@@ -596,27 +587,8 @@ function LineEditorDialog({
             ) : null}
           </DialogFooter>
         ) : (
-          <DialogFooter className="grid grid-cols-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!canSave}
-              className="border-expense/30 text-expense hover:bg-expense/10 hover:text-expense"
-              onClick={() => saveAs("expense")}
-            >
-              <Minus className="size-3.5" />
-              Expense
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!canSave}
-              className="border-income/30 text-income hover:bg-income/10 hover:text-income"
-              onClick={() => saveAs("income")}
-            >
-              <Plus className="size-3.5" />
-              Income
-            </Button>
+          <DialogFooter className="grid">
+            <EntryTypeButtons disabled={!canSave} onChange={saveAs} />
             {!canSave ? (
               <p className="col-span-2 text-xs text-muted-foreground">
                 Select a product, quantity, and price before saving this item.
@@ -922,8 +894,6 @@ export function TransactionDraftWorkspace(props: Props) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [editingEntry, setEditingEntry] = useState<DraftEntry | null>(null);
-  const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
-  const [discardAction, setDiscardAction] = useState<"rescan" | null>(null);
   const [checkoutDestination, setCheckoutDestination] = useState<
     "new" | "existing"
   >("new");
@@ -1032,12 +1002,6 @@ export function TransactionDraftWorkspace(props: Props) {
     hasCompletedScanDraft ||
     draftSnapshot({ store, description, date, source, entries }) !==
       savedSnapshot;
-  useBlocker({
-    disabled: props.kind !== "edit" || !hasChanges,
-    shouldBlockFn: ({ current, next }) =>
-      current.pathname !== next.pathname &&
-      !window.confirm("Discard unsaved transaction changes?"),
-  });
   const isSubmitting =
     transactionMutation.isPending ||
     updateTransactionMutation.isPending ||
@@ -1210,9 +1174,7 @@ export function TransactionDraftWorkspace(props: Props) {
       {
         fileName: file.name,
         contentType: file.type as
-          | "image/jpeg"
-          | "image/png"
-          | "application/pdf",
+          "image/jpeg" | "image/png" | "application/pdf",
         sizeBytes: file.size,
         mode,
       },
@@ -1237,6 +1199,7 @@ export function TransactionDraftWorkspace(props: Props) {
             setFileError(RECEIPT_SCAN_FILE_UPLOAD_FAILED_MESSAGE);
             return;
           }
+          if (scanResult) resetScanDraft();
           appliedScanId.current = null;
           setActiveScanId(data.scanId);
         },
@@ -1539,11 +1502,6 @@ export function TransactionDraftWorkspace(props: Props) {
                   dailyLimitReached
                 }
                 onClick={() => {
-                  if (scanResult) {
-                    setDiscardAction("rescan");
-                    setDiscardDialogOpen(true);
-                    return;
-                  }
                   inputRef.current?.click();
                 }}
               >
@@ -1641,24 +1599,27 @@ export function TransactionDraftWorkspace(props: Props) {
   const detailsFields = (
     <>
       <CardHeader>
-        <CardTitle className="text-base">Details</CardTitle>
+        <FormSectionTitle icon={ReceiptText}>
+          Transaction details
+        </FormSectionTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-3 md:grid-cols-2">
           <FormField>
-            <FormFieldLabel>
-              Store{" "}
-              <span className="text-muted-foreground">(optional)</span>
+            <FormFieldLabel htmlFor="transaction-store" optional>
+              Store
             </FormFieldLabel>
             <Input
+              id="transaction-store"
               value={store}
               onChange={(event) => setStore(event.target.value)}
               placeholder="Store"
             />
           </FormField>
           <FormField>
-            <FormFieldLabel>Date</FormFieldLabel>
+            <FormFieldLabel htmlFor="transaction-date">Date</FormFieldLabel>
             <Input
+              id="transaction-date"
               type="date"
               value={toDateInputValue(date)}
               onChange={(event) =>
@@ -1672,9 +1633,7 @@ export function TransactionDraftWorkspace(props: Props) {
             <FormFieldLabel>Source</FormFieldLabel>
             <Select
               value={source}
-              onValueChange={(value) =>
-                setSource(value as TransactionSource)
-              }
+              onValueChange={(value) => setSource(value as TransactionSource)}
             >
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -1690,11 +1649,11 @@ export function TransactionDraftWorkspace(props: Props) {
           </FormField>
         ) : null}
         <FormField>
-          <FormFieldLabel>
-            Description{" "}
-            <span className="text-muted-foreground">(optional)</span>
+          <FormFieldLabel htmlFor="transaction-description" optional>
+            Description
           </FormFieldLabel>
           <Textarea
+            id="transaction-description"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder="Optional note"
@@ -1708,9 +1667,7 @@ export function TransactionDraftWorkspace(props: Props) {
   const itemFields = (
     <>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <ShoppingBag className="size-4" /> Items
-        </CardTitle>
+        <FormSectionTitle icon={ShoppingBag}>Items</FormSectionTitle>
         {props.kind === "checkout" ? (
           <CardDescription>
             Add or review the line items before checkout is completed.
@@ -1722,8 +1679,8 @@ export function TransactionDraftWorkspace(props: Props) {
           <div className="flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <span>
-              Reviewed total {formatAmount(reviewedTotal)} differs from
-              receipt total {formatAmount(receiptTotal)}.
+              Reviewed total {formatAmount(reviewedTotal)} differs from receipt
+              total {formatAmount(receiptTotal)}.
             </span>
           </div>
         ) : null}
@@ -1732,8 +1689,7 @@ export function TransactionDraftWorkspace(props: Props) {
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <span>
               Reviewed total differs from the original transaction total{" "}
-              {formatAmount(Math.abs(Number(props.transaction.totalPrice)))}
-              .
+              {formatAmount(Math.abs(Number(props.transaction.totalPrice)))}.
             </span>
           </div>
         ) : null}
@@ -1742,9 +1698,7 @@ export function TransactionDraftWorkspace(props: Props) {
           tags={props.tags}
           onEdit={setEditingEntry}
           onRemove={(id) =>
-            setEntries((current) =>
-              current.filter((entry) => entry.id !== id),
-            )
+            setEntries((current) => current.filter((entry) => entry.id !== id))
           }
           scanMode={hasCompletedScanDraft}
           submitAttempted={submitAttempted}
@@ -1769,43 +1723,36 @@ export function TransactionDraftWorkspace(props: Props) {
           Total:{" "}
           <span className="tabular-nums">
             {formatAmount(
-              !hasCompletedScanDraft
-                ? signedTotal
-                : -reviewedTotal,
+              !hasCompletedScanDraft ? signedTotal : -reviewedTotal,
               { sign: true },
             )}
-          </span> NOK
+          </span>{" "}
+          NOK
         </p>
       </div>
-      <div className="flex gap-2">
-        {props.kind === "edit" && hasChanges && !hasCompletedScanDraft ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isSubmitting}
-            onClick={resetScanDraft}
-          >
-            <RotateCcw className="size-3.5" /> Discard changes
-          </Button>
-        ) : null}
-        <LoaderButton
-          type="button"
-          isLoading={isSubmitting}
-          disabled={isSubmitting || entries.length === 0 || !hasChanges}
-          onClick={submit}
+      <div className="w-full sm:w-auto sm:flex-1">
+        <FormActions
+          pending={isSubmitting}
+          disabled={entries.length === 0 || !hasChanges}
+          error={submitError}
+          hint={
+            !entries.length
+              ? "Add at least one item before saving this transaction."
+              : undefined
+          }
+          cancelLabel={props.kind === "edit" ? "Discard changes" : "Cancel"}
+          onCancel={
+            props.kind === "edit"
+              ? hasChanges && !hasCompletedScanDraft
+                ? resetScanDraft
+                : undefined
+              : () => navigate({ to: "/dashboard/transactions" })
+          }
+          onSubmit={submit}
         >
           {submitLabel}
-        </LoaderButton>
+        </FormActions>
       </div>
-      {submitError ? (
-        <p className="w-full text-sm text-destructive sm:text-right">
-          {submitError}
-        </p>
-      ) : entries.length === 0 ? (
-        <p className="w-full text-xs text-muted-foreground sm:text-right">
-          Add at least one item before saving this transaction.
-        </p>
-      ) : null}
     </CardFooter>
   );
 
@@ -2015,7 +1962,11 @@ export function TransactionDraftWorkspace(props: Props) {
       {props.kind !== "edit" ? scanSection : null}
 
       {props.kind === "edit" ? (
-        <Card className="overflow-visible" role="group" aria-label="Edit transaction">
+        <Card
+          className="overflow-visible"
+          role="group"
+          aria-label="Edit transaction"
+        >
           <div className="grid gap-y-4 @min-[900px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
             <section className="min-w-0 space-y-4 @min-[900px]:col-start-2 @min-[900px]:border-l">
               {detailsFields}
@@ -2221,37 +2172,6 @@ export function TransactionDraftWorkspace(props: Props) {
         onOpenChange={(open) => !open && setEditingEntry(null)}
         onSave={saveEntry}
       />
-
-      <AlertDialog open={discardDialogOpen} onOpenChange={setDiscardDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-amber-500/10 text-amber-600">
-              <AlertTriangle className="size-5" />
-            </AlertDialogMedia>
-            <AlertDialogTitle>Discard current scan draft?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes the reviewed receipt lines from this page. The
-              uploaded scan record will remain in scan history.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep draft</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const action = discardAction;
-                resetScanDraft();
-                setDiscardDialogOpen(false);
-                setDiscardAction(null);
-                if (action === "rescan") {
-                  inputRef.current?.click();
-                }
-              }}
-            >
-              Discard draft
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

@@ -11,7 +11,6 @@ import { TransactionDraftWorkspace } from "./transaction-draft-workspace";
 const mocks = vi.hoisted(() => ({
   queryData: new Map<string, unknown>(),
   save: vi.fn(),
-  blocker: vi.fn(),
   update: vi.fn(),
   checkout: vi.fn(),
   scan: vi.fn(),
@@ -19,7 +18,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
-  useBlocker: mocks.blocker,
   Link: () => null,
 }));
 vi.mock("@tanstack/react-query", () => ({
@@ -417,10 +415,8 @@ describe("TransactionDraftWorkspace product tags", () => {
 
     fireEvent.change(store, { target: { value: "Other store" } });
     expect(save).toHaveProperty("disabled", false);
-    expect(mocks.blocker).toHaveBeenLastCalledWith(expect.objectContaining({ disabled: false }));
 
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
-    expect(mocks.blocker).toHaveBeenLastCalledWith(expect.objectContaining({ disabled: true }));
     expect(save).toHaveProperty("disabled", true);
     expect(store).toHaveProperty("value", "Store");
   });

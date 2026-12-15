@@ -1,17 +1,11 @@
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, RefreshCcw } from "lucide-react";
 import {
   FormField,
+  Form,
+  FormDialog,
+  FormActions,
   FormFieldError,
   FormFieldLabel,
 } from "@/components/custom/form";
@@ -23,7 +17,7 @@ import { addTagSchema } from "../tags.dtos";
 import { useMemo, useState } from "react";
 import { wait } from "@/utils";
 import { toast } from "sonner";
-import { LoaderButton } from "@/components/custom/loader.button";
+import { TagBadge } from "./tag";
 import { tagUtils } from "../tags.utils";
 
 export function NewTagDialog() {
@@ -39,6 +33,8 @@ export function NewTagDialog() {
     handleSubmit,
     formState: { errors },
   } = useForm({
+    mode: "onBlur",
+    defaultValues: { name: "" },
     resolver: zodResolver(addTagSchema),
   });
 
@@ -80,29 +76,37 @@ export function NewTagDialog() {
         }
       },
       onError: () => {
-        setSubmitError("Tag could not be saved. Check your connection and try again.");
+        setSubmitError(
+          "Tag could not be saved. Check your connection and try again.",
+        );
       },
     });
   });
 
   async function handleOpenChange(isOpen: boolean) {
-      setOpen(isOpen);
-      if (!isOpen) {
+    setOpen(isOpen);
+    if (!isOpen) {
       // Wait so UI does not reset before dialog is closed
       await wait(100);
-        resetField("name");
-        resetField("color");
-        setSubmitError(null);
-      }
+      resetField("name");
+      resetField("color");
+      setSubmitError(null);
+    }
   }
 
   function handleRandomizeColor() {
     const color = tagUtils.generateRandomHex();
-    setValue("color", color);
+    setValue("color", color, { shouldDirty: true });
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && mutation.isPending) return;
+        void handleOpenChange(next);
+      }}
+    >
       <DialogTrigger asChild>
         <Button type="button" size="sm" variant="outline">
           <Plus className="size-4" />
@@ -110,67 +114,70 @@ export function NewTagDialog() {
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>New Tag</DialogTitle>
-          <DialogDescription>
-            Create a new tag that can be linked to products and transaction
-            items
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="grid gap-4">
-          <FormField>
-            <FormFieldLabel required>Tag name</FormFieldLabel>
-            <Input {...register("name")} placeholder="Grocery, Meat..." />
-            <FormFieldError>{errors.name?.message}</FormFieldError>
-          </FormField>
-          <FormField>
-            <FormFieldLabel>
-              Tag color{" "}
-              <span className="text-muted-foreground">(Optional)</span>
-            </FormFieldLabel>
-            <div className="flex gap-2">
+        <FormDialog
+          title="New tag"
+          description="Use tags to group products and transaction items."
+        >
+          <Form onSubmit={onSubmit}>
+            <FormField>
+              <FormFieldLabel htmlFor="new-tag-name">Tag name</FormFieldLabel>
               <Input
-                {...register("color")}
-                style={{
-                  borderColor: `${hexValues.border}`,
-                  color: `${hexValues.text}`,
-                  backgroundColor: `${hexValues.bg}`,
-                }}
-                className="border-muted"
-                placeholder="Generate color >>>"
-                readOnly
+                id="new-tag-name"
+                aria-invalid={!!errors.name}
+                {...register("name")}
+                placeholder="Grocery, Meat..."
               />
-              <Button
-                type="button"
-                aria-label="Generate tag color"
-                onClick={handleRandomizeColor}
-                variant="outline"
-                size="icon"
-                className="shrink-0"
-              >
-                <RefreshCcw className="size-4" />
-              </Button>
-            </div>
-          </FormField>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="outline" size="sm">
-                Cancel
-              </Button>
-            </DialogClose>
-            <LoaderButton
-              type="submit"
-              size="sm"
-              isLoading={mutation.isPending}
-              disabled={!canSubmit || mutation.isPending}
+              <FormFieldError>{errors.name?.message}</FormFieldError>
+            </FormField>
+            <FormField>
+              <FormFieldLabel optional htmlFor="new-tag-color">
+                Color
+              </FormFieldLabel>
+              <div className="flex gap-2">
+                <Input
+                  id="new-tag-color"
+                  aria-invalid={!!errors.color}
+                  {...register("color")}
+                  style={{
+                    borderColor: `${hexValues.border}`,
+                    color: `${hexValues.text}`,
+                    backgroundColor: `${hexValues.bg}`,
+                  }}
+                  className="border-muted"
+                  placeholder="Default color"
+                  readOnly
+                />
+                <Button
+                  type="button"
+                  aria-label="Generate tag color"
+                  onClick={handleRandomizeColor}
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0"
+                >
+                  <RefreshCcw className="size-4" />
+                </Button>
+              </div>
+            </FormField>
+            <TagBadge
+              variant="outline"
+              tag={{ color: color ?? null }}
+              className="max-w-full"
             >
-              Add tag
-            </LoaderButton>
-          </DialogFooter>
-          {submitError ? (
-            <p className="text-xs text-destructive">{submitError}</p>
-          ) : null}
-        </form>
+              <span className="truncate">{tagName?.trim() || "Tag name"}</span>
+            </TagBadge>
+            <FormFieldError>{errors.color?.message}</FormFieldError>
+            <FormActions
+              pending={mutation.isPending}
+              disabled={!canSubmit}
+              hint={!canSubmit ? "Enter a tag name to continue." : undefined}
+              onCancel={() => handleOpenChange(false)}
+              error={submitError}
+            >
+              Create tag
+            </FormActions>
+          </Form>
+        </FormDialog>
       </DialogContent>
     </Dialog>
   );

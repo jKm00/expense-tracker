@@ -1,5 +1,7 @@
 import {
   Form,
+  FormSection,
+  FormActions,
   FormField,
   FormFieldError,
   FormFieldLabel,
@@ -9,19 +11,19 @@ import { Tag } from "@/features/tags/tags.models";
 import { tagsQueries } from "@/features/tags/tags.queries";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Plus, Tag as TagIcon, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Plus, Check, Package, Tags } from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { productMutations } from "../products.mutations";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { productSchema } from "../products.validators";
 import { TagBadge } from "@/features/tags/components/tag";
-import { LoaderButton } from "@/components/custom/loader.button";
 
 export function NewProductForm() {
   const {
-    data: [_, tagsResult],
+    data: [tagsError, tagsResult],
+    error: loadError,
   } = useSuspenseQuery(tagsQueries.getTagsOptions());
 
   const navigate = useNavigate();
@@ -30,18 +32,19 @@ export function NewProductForm() {
   const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const tags = useMemo(() => (tagsResult ? tagsResult : []), [tagsResult]);
-  const unselectedTags = useMemo(
-    () => tags.filter((t) => !selectedTags.includes(t)),
-    [tags, selectedTags],
+  const [tagSearch, setTagSearch] = useState("");
+  const tags = tagsResult ?? [];
+  const query = tagSearch.trim().toLowerCase();
+  const visibleTags = tags.filter((tag) =>
+    tag.name.toLowerCase().includes(query),
   );
-
   const {
     register,
     handleSubmit,
     watch,
     formState: { errors },
   } = useForm({
+    mode: "onBlur",
     resolver: zodResolver(productSchema),
   });
   const productName = watch("name");
@@ -69,6 +72,17 @@ export function NewProductForm() {
                 message =
                   "Failed to save product to database. Please try again!";
                 break;
+              case "TAG_NOT_FOUND":
+              case "TAG_UNATHORIZED":
+              case "TAG_DB_ERROR":
+                message =
+                  "Could not use the selected tags. Check them and try again.";
+                break;
+              case "PRODUCT_NOT_FOUND":
+              case "PRODUCT_UNAUTHORIZED":
+              case "PRODUCT_DB_ERROR":
+                message = "Could not save this product. Please try again.";
+                break;
               default:
                 message = `Unexpected error: ${reason satisfies never}`;
             }
@@ -81,7 +95,9 @@ export function NewProductForm() {
           }
         },
         onError: () => {
-          setSubmitError("Product could not be saved. Check your connection and try again.");
+          setSubmitError(
+            "Product could not be saved. Check your connection and try again.",
+          );
         },
       },
     );
@@ -97,89 +113,75 @@ export function NewProductForm() {
 
   return (
     <Form onSubmit={onSubmit}>
-      <div className="space-y-6">
+      <FormSection title="Product details" icon={Package}>
         <FormField>
-          <FormFieldLabel required>Product Name</FormFieldLabel>
+          <FormFieldLabel htmlFor="product-name">Product name</FormFieldLabel>
           <Input
+            id="product-name"
+            aria-invalid={!!errors.name}
             {...register("name")}
-            placeholder="White Monster, Potato..."
+            placeholder="Milk"
           />
           <FormFieldError>{errors.name?.message}</FormFieldError>
         </FormField>
-        <div className="space-y-4">
-          <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Selected tags{" "}
-              <span className="text-muted-foreground">(optional)</span>
-            </p>
-            {selectedTags.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No selected tags
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {selectedTags.map((tag) => (
-                  <TagBadge
-                    key={tag.id}
-                    tag={tag}
-                    aria-label={`Remove ${tag.name} from product`}
-                    onClick={() => removeTag(tag)}
-                    className="cursor-pointer"
-                    variant="secondary"
-                  >
-                    <TagIcon className="size-3" />
-                    {tag.name}
-                    <X className="size-3" />
-                  </TagBadge>
-                ))}
-              </div>
-            )}
-          </div>
-          <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Available tags
-            </p>
-            {unselectedTags.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No available tags left to select
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {unselectedTags.map((tag) => (
-                  <TagBadge
-                    key={tag.id}
-                    tag={tag}
-                    aria-label={`Add ${tag.name} to product`}
-                    onClick={() => addTag(tag)}
-                    className="cursor-pointer"
-                    variant="secondary"
-                  >
-                    <TagIcon className="size-3" />
-                    {tag.name}
-                    <Plus className="size-3" />
-                  </TagBadge>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-        <LoaderButton
-          type="submit"
-          size="sm"
-          isLoading={mutation.isPending}
-          disabled={!canSubmit || mutation.isPending}
-          className="w-full"
-        >
-          Add product
-        </LoaderButton>
-        {!canSubmit ? (
-          <p className="text-xs text-muted-foreground">
-            Product name is required before you can add it.
+      </FormSection>
+      <FormSection title="Tags (optional)" icon={Tags}>
+        {tagsError || loadError ? (
+          <FormFieldError>
+            Could not load tags. Reload to try again.
+          </FormFieldError>
+        ) : tags.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No tags yet. You can add tags later.
           </p>
-        ) : submitError ? (
-          <p className="text-xs text-destructive">{submitError}</p>
-        ) : null}
-      </div>
+        ) : (
+          <>
+            <Input
+              type="search"
+              aria-label="Search tags"
+              placeholder="Search tags..."
+              value={tagSearch}
+              onChange={(e) => setTagSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.preventDefault();
+              }}
+            />
+            <div className="flex flex-wrap gap-2">
+              {!visibleTags.length && (
+                <p className="text-sm text-muted-foreground">
+                  No tags match your search.
+                </p>
+              )}
+              {visibleTags.map((tag) => {
+                const selected = selectedTags.some((t) => t.id === tag.id);
+                const Icon = selected ? Check : Plus;
+                return (
+                  <TagBadge
+                    key={tag.id}
+                    tag={tag}
+                    variant="outline"
+                    className="cursor-pointer px-3 py-1.5 aria-pressed:ring-1 aria-pressed:ring-current"
+                    aria-pressed={selected}
+                    onClick={() => (selected ? removeTag(tag) : addTag(tag))}
+                  >
+                    <Icon />
+                    {tag.name}
+                  </TagBadge>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </FormSection>
+      <FormActions
+        onCancel={() => navigate({ to: "/dashboard/products" })}
+        pending={mutation.isPending}
+        disabled={!canSubmit}
+        hint={!canSubmit ? "Enter a product name to continue." : undefined}
+        error={submitError}
+      >
+        Create product
+      </FormActions>
     </Form>
   );
 }

@@ -1,9 +1,4 @@
-import {
-  PageHeader,
-  PageHeaderBackButton,
-  PageHeaderDescription,
-  PageHeaderTitle,
-} from "@/components/custom/page-header";
+import { FormPage } from "@/components/custom/form";
 import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
 import { productQueries } from "@/features/products/products.queries";
 import { ShortcutForm } from "@/features/shortcuts/components/shortcut.form";
@@ -12,26 +7,17 @@ import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/shortcuts/new")({
   loader: ({ context }) => {
-    void context.queryClient.prefetchQuery(
-      productQueries.getProductsOptions(),
-    );
+    void context.queryClient.prefetchQuery(productQueries.getProductsOptions());
   },
   component: RouteComponent,
 });
 
 function RouteComponent() {
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader>
-        <PageHeaderBackButton />
-        <PageHeaderTitle>New Shortcut</PageHeaderTitle>
-        <PageHeaderDescription>
-          Set up a transaction you can log with one tap
-        </PageHeaderDescription>
-      </PageHeader>
-      <Suspense fallback={<SkeletonForm fields={5} />}>
+    <FormPage title="New shortcut" fill>
+      <Suspense fallback={<SkeletonForm fields={[4, 4]} />}>
         <ShortcutForm />
       </Suspense>
-    </div>
+    </FormPage>
   );
 }

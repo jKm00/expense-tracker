@@ -8,7 +8,11 @@ import { shortcutNeedsInput } from "../shortcuts.utils";
 import { RunShortcutDialog } from "./run-shortcut.dialog";
 import { useRunShortcut } from "./use-run-shortcut";
 
-export function shortcutSummary(shortcut: ShortcutWithProducts) {
+type TileData = Pick<
+  ShortcutWithProducts,
+  "type" | "name" | "products" | "price" | "store"
+>;
+export function shortcutSummary(shortcut: TileData) {
   const product =
     shortcut.products.length === 1
       ? shortcut.products[0].name
@@ -30,7 +34,6 @@ export function ShortcutTile({
   const [dialogOpen, setDialogOpen] = useState(false);
   const { run, isPending } = useRunShortcut();
   const unavailable = shortcut.products.length === 0;
-  const Icon = shortcut.type === "expense" ? Minus : Plus;
 
   function handleClick() {
     if (shortcutNeedsInput(shortcut)) {
@@ -72,28 +75,7 @@ export function ShortcutTile({
           className,
         )}
       >
-        <div
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-lg",
-            shortcut.type === "expense"
-              ? "bg-expense/10 text-expense"
-              : "bg-income/10 text-income",
-          )}
-        >
-          {isPending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Icon className="size-4" />
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{shortcut.name}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {unavailable
-              ? "Products no longer available"
-              : shortcutSummary(shortcut)}
-          </p>
-        </div>
+        <ShortcutTileContent shortcut={shortcut} isPending={isPending} />{" "}
       </button>
       {dialogOpen && (
         <RunShortcutDialog
@@ -102,6 +84,48 @@ export function ShortcutTile({
           onOpenChange={setDialogOpen}
         />
       )}
+    </>
+  );
+}
+
+export function ShortcutTileContent({
+  shortcut,
+  isPending = false,
+  preview = false,
+}: {
+  shortcut: TileData;
+  isPending?: boolean;
+  preview?: boolean;
+}) {
+  const Icon = shortcut.type === "expense" ? Minus : Plus;
+  const unavailable = !shortcut.products.length;
+  return (
+    <>
+      {" "}
+      <div
+        className={cn(
+          "grid size-8 shrink-0 place-items-center rounded-lg",
+          shortcut.type === "expense"
+            ? "bg-expense/10 text-expense"
+            : "bg-income/10 text-income",
+        )}
+      >
+        {isPending ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <Icon className="size-4" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">{shortcut.name}</p>
+        <p className="truncate text-xs text-muted-foreground">
+          {unavailable
+            ? preview
+              ? "Select a product"
+              : "Products no longer available"
+            : shortcutSummary(shortcut)}
+        </p>
+      </div>
     </>
   );
 }

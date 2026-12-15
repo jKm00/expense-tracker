@@ -1,7 +1,23 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function SkeletonForm({ fields = 4 }: { fields?: number }) {
+export function SkeletonForm({ fields = 4 }: { fields?: number | number[] }) {
+  if (Array.isArray(fields))
+    return (
+      <div className="space-y-4">
+        {fields.map((count, index) => (
+          <Card key={index}>
+            <CardContent className="space-y-4">
+              <Skeleton className="h-5 w-40" />
+              {Array.from({ length: count }, (_, i) => (
+                <Skeleton key={i} className="h-14 w-full" />
+              ))}
+            </CardContent>
+          </Card>
+        ))}
+        <Skeleton className="ml-auto h-9 w-full sm:w-56" />
+      </div>
+    );
   return (
     <Card>
       <CardContent className="space-y-4">

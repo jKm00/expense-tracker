@@ -1,6 +1,9 @@
-import { useBlocker } from "@tanstack/react-router";
+import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
 import {
   Form,
+  FormSection,
+  FormActions,
+  FormRow,
   FormField,
   FormFieldError,
   FormFieldLabel,
@@ -13,21 +16,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, Controller } from "react-hook-form";
-import { updateRecurringSchema, type UpdateRecurringDTO } from "../recurring.dtos";
+import {
+  updateRecurringSchema,
+  type UpdateRecurringDTO,
+} from "../recurring.dtos";
 import { RecurringWithProduct } from "../recurring.models";
 import { recurringIntervals } from "../recurring.models";
-import { entryTypes } from "@/features/transactions/transactions.models";
-import { LoaderButton } from "@/components/custom/loader.button";
+import { EntryTypeButtons } from "@/features/transactions/components/entry-type";
+import { Receipt, CalendarDays } from "lucide-react";
+import { SchedulePreview } from "./schedule-preview";
+
 import { recurringMutations } from "../recurring.mutations";
 import { toast } from "sonner";
 import { ProductSelect } from "@/components/custom/product-select";
@@ -41,7 +42,7 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { ChevronDownIcon, RotateCcw } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { productQueries } from "@/features/products/products.queries";
@@ -55,7 +56,9 @@ function toFormValues(recurring: RecurringWithProduct) {
     interval: recurring.interval,
     type: recurring.type,
     start: normalizeToNoonUTC(new Date(recurring.start)),
-    end: recurring.end ? normalizeToNoonUTC(new Date(recurring.end)) : undefined,
+    end: recurring.end
+      ? normalizeToNoonUTC(new Date(recurring.end))
+      : undefined,
     isActive: recurring.isActive,
   };
 }
@@ -77,7 +80,8 @@ export function EditRecurringForm({
   };
 
   const {
-    data: [_, productsResult],
+    data: [productError, productsResult],
+    error: loadError,
   } = useSuspenseQuery(productQueries.getProductsOptions());
 
   const products = productsResult ?? [];
@@ -97,24 +101,18 @@ export function EditRecurringForm({
     watch,
     formState: { errors, isDirty },
   } = useForm<EditRecurringFormValues>({
+    mode: "onBlur",
     resolver: zodResolver(
-      updateRecurringSchema
-        .omit({ recurringId: true })
-        .required({
-          product: true,
-          price: true,
-          interval: true,
-          type: true,
-          start: true,
-          isActive: true,
-        }),
+      updateRecurringSchema.omit({ recurringId: true }).required({
+        product: true,
+        price: true,
+        interval: true,
+        type: true,
+        start: true,
+        isActive: true,
+      }),
     ),
     defaultValues: toFormValues(recurring),
-  });
-  useBlocker({
-    disabled: !isDirty,
-    shouldBlockFn: ({ current, next }) =>
-      current.pathname !== next.pathname && !window.confirm("Discard unsaved changes?"),
   });
 
   // After a save the cache holds the new version: make it the saved state.
@@ -159,14 +157,23 @@ export function EditRecurringForm({
                 message = "The selected product could not be found";
                 break;
               case "PRODUCT_UNAUTHORIZED":
-                message = "You do not have permission to use the selected product";
+                message =
+                  "You do not have permission to use the selected product";
                 break;
               case "PRODUCT_DB_ERROR":
               case "UNEXPECTED_DB_ERROR":
-                message = "Failed to load the selected product. Please try again!";
+                message =
+                  "Failed to load the selected product. Please try again!";
                 break;
               case "PRODUCT_NOT_RETURNED":
-                message = "Failed to create the selected product. Please try again!";
+                message =
+                  "Failed to create the selected product. Please try again!";
+                break;
+              case "TAG_NOT_FOUND":
+              case "TAG_UNATHORIZED":
+              case "TAG_DB_ERROR":
+                message =
+                  "Could not use the selected tags. Check them and try again.";
                 break;
               default:
                 message = `Unexpected error: ${reason satisfies never}. Please try again!`;
@@ -178,7 +185,9 @@ export function EditRecurringForm({
           }
         },
         onError: () => {
-          setSubmitError("Recurring transaction could not be saved. Check your connection and try again.");
+          setSubmitError(
+            "Recurring transaction could not be saved. Check your connection and try again.",
+          );
         },
       },
     );
@@ -186,232 +195,216 @@ export function EditRecurringForm({
 
   function handleProductSelect(product: Product) {
     if (product.id.length === 0) {
-      setValue("product", { id: null, name: product.name }, { shouldDirty: true });
+      setValue(
+        "product",
+        { id: null, name: product.name },
+        { shouldDirty: true },
+      );
     } else {
-      setValue("product", { id: product.id, name: product.name }, { shouldDirty: true });
+      setValue(
+        "product",
+        { id: product.id, name: product.name },
+        { shouldDirty: true },
+      );
     }
   }
 
+  if (productError || loadError) return <UnexpectedError />;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>General</CardTitle>
-        <CardDescription>Recurring transaction details</CardDescription>
-      </CardHeader>
-      <Form onSubmit={onSubmit}>
-        <CardContent>
-          <div className="grid gap-6 @2xl:grid-cols-2">
-            <FormField>
-              <FormFieldLabel required>Product</FormFieldLabel>
-              <ProductSelect
-                key={productSelectKey}
-                products={products}
-                defaultValue={recurring.products?.name}
-                onValueChange={handleProductSelect}
-              />
-              <FormFieldError>{errors.product?.id?.message ?? errors.product?.name?.message}</FormFieldError>
-            </FormField>
+    <Form onSubmit={onSubmit}>
+      <FormSection title="Transaction details" icon={Receipt}>
+        <Controller
+          name="type"
+          control={control}
+          render={({ field }) => (
+            <EntryTypeButtons value={field.value} onChange={field.onChange} />
+          )}
+        />
+        <FormRow>
+          <FormField>
+            <FormFieldLabel>Product</FormFieldLabel>
+            <ProductSelect
+              key={productSelectKey}
+              products={products}
+              defaultValue={recurring.products?.name}
+              onValueChange={handleProductSelect}
+            />
+            <FormFieldError>
+              {errors.product?.id?.message ?? errors.product?.name?.message}
+            </FormFieldError>
+          </FormField>
+          <FormField>
+            <FormFieldLabel htmlFor="recurring-price">Price</FormFieldLabel>
+            <Input
+              id="recurring-price"
+              aria-invalid={!!errors.price}
+              {...register("price")}
+              inputMode="decimal"
+              placeholder="9.99"
+            />
+            <FormFieldError>{errors.price?.message}</FormFieldError>
+          </FormField>
+        </FormRow>
+        <FormField>
+          <FormFieldLabel optional htmlFor="recurring-store">
+            Store
+          </FormFieldLabel>
+          <Input
+            id="recurring-store"
+            aria-invalid={!!errors.store}
+            {...register("store")}
+            placeholder="Defaults to the product name"
+          />
 
-            <FormField>
-              <FormFieldLabel>
-                Store{" "}
-                <span className="text-muted-foreground/60">(Optional)</span>
-              </FormFieldLabel>
-              <Input {...register("store")} placeholder="Defaults to the product name" />
-              <p className="text-xs text-muted-foreground">
-                Shown as the store on each transaction this creates. Leave empty to
-                use the product name.
-              </p>
-              <FormFieldError>{errors.store?.message}</FormFieldError>
-            </FormField>
-
-            <FormField>
-              <FormFieldLabel required>Price</FormFieldLabel>
-              <Input
-                {...register("price")}
-                inputMode="decimal"
-                placeholder="9.99"
-              />
-              <FormFieldError>{errors.price?.message}</FormFieldError>
-            </FormField>
-
-            <FormField>
-              <FormFieldLabel required>Interval</FormFieldLabel>
-              <Controller
-                name="interval"
-                control={control}
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select interval" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {recurringIntervals.map((interval) => (
-                        <SelectItem key={interval} value={interval}>
-                          {interval.charAt(0).toUpperCase() + interval.slice(1)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-              <FormFieldError>{errors.interval?.message}</FormFieldError>
-            </FormField>
-
-            <FormField>
-              <FormFieldLabel required>Type</FormFieldLabel>
-              <Controller
-                name="type"
-                control={control}
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {entryTypes.map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {type.charAt(0).toUpperCase() + type.slice(1)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-              <FormFieldError>{errors.type?.message}</FormFieldError>
-            </FormField>
-
-            <FormField>
-              <FormFieldLabel required>Start Date</FormFieldLabel>
-              <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    data-empty={!startDate}
-                    className="w-full justify-between text-left font-normal data-[empty=true]:text-muted-foreground"
-                  >
-                    {startDate ? (
-                      format(startDate, "PPP")
-                    ) : (
-                      <span>Pick a date</span>
-                    )}
-                    <ChevronDownIcon className="size-3.5" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
+          <FormFieldError>{errors.store?.message}</FormFieldError>
+        </FormField>
+      </FormSection>
+      <FormSection title="Schedule" icon={CalendarDays}>
+        <FormField>
+          <FormFieldLabel>Interval</FormFieldLabel>
+          <Controller
+            name="interval"
+            control={control}
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select interval" />
+                </SelectTrigger>
+                <SelectContent>
+                  {recurringIntervals.map((interval) => (
+                    <SelectItem key={interval} value={interval}>
+                      {interval.charAt(0).toUpperCase() + interval.slice(1)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <FormFieldError>{errors.interval?.message}</FormFieldError>
+        </FormField>
+        <FormRow>
+          <FormField>
+            <FormFieldLabel htmlFor="recurring-start">
+              Start date
+            </FormFieldLabel>
+            <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  id="recurring-start"
+                  data-empty={!startDate}
+                  className="w-full justify-between text-left font-normal data-[empty=true]:text-muted-foreground"
+                >
+                  {startDate ? (
+                    format(startDate, "PPP")
+                  ) : (
+                    <span>Pick a date</span>
+                  )}
+                  <ChevronDownIcon className="size-3.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={startDate}
+                  onSelect={(date) => {
+                    setValue(
+                      "start",
+                      date
+                        ? normalizeToNoonUTC(date)
+                        : normalizeToNoonUTC(new Date()),
+                      {
+                        shouldDirty: true,
+                      },
+                    );
+                    setStartDateOpen(false);
+                  }}
+                  defaultMonth={startDate}
+                />
+              </PopoverContent>
+            </Popover>
+            <FormFieldError>{errors.start?.message}</FormFieldError>
+          </FormField>
+          <FormField>
+            <FormFieldLabel optional htmlFor="recurring-end">
+              End date
+            </FormFieldLabel>
+            <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  id="recurring-end"
+                  data-empty={!endDate}
+                  className="w-full justify-between text-left font-normal data-[empty=true]:text-muted-foreground"
+                >
+                  {endDate ? format(endDate, "PPP") : <span>Pick a date</span>}
+                  <ChevronDownIcon className="size-3.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <div className="flex flex-col">
                   <Calendar
                     mode="single"
-                    selected={startDate}
+                    selected={endDate ?? undefined}
                     onSelect={(date) => {
-                      setValue("start", date ? normalizeToNoonUTC(date) : normalizeToNoonUTC(new Date()), {
+                      setValue("end", date ? normalizeToNoonUTC(date) : null, {
                         shouldDirty: true,
                       });
-                      setStartDateOpen(false);
+                      setEndDateOpen(false);
                     }}
-                    defaultMonth={startDate}
+                    defaultMonth={endDate || new Date()}
                   />
-                </PopoverContent>
-              </Popover>
-              <FormFieldError>{errors.start?.message}</FormFieldError>
-            </FormField>
-
-            <FormField>
-              <FormFieldLabel>
-                End Date{" "}
-                <span className="text-muted-foreground/60">(Optional)</span>
-              </FormFieldLabel>
-              <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    data-empty={!endDate}
-                    className="w-full justify-between text-left font-normal data-[empty=true]:text-muted-foreground"
-                  >
-                    {endDate ? (
-                      format(endDate, "PPP")
-                    ) : (
-                      <span>Pick a date</span>
-                    )}
-                    <ChevronDownIcon className="size-3.5" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <div className="flex flex-col">
-                    <Calendar
-                      mode="single"
-                      selected={endDate ?? undefined}
-                      onSelect={(date) => {
-                        setValue("end", date ? normalizeToNoonUTC(date) : null, {
+                  <div className="border-t p-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => {
+                        setValue("end", null, {
                           shouldDirty: true,
                         });
                         setEndDateOpen(false);
                       }}
-                      defaultMonth={endDate || new Date()}
-                    />
-                    <div className="border-t p-2">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="w-full"
-                        onClick={() => {
-                          setValue("end", null, {
-                            shouldDirty: true,
-                          });
-                          setEndDateOpen(false);
-                        }}
-                      >
-                        Clear end date
-                      </Button>
-                    </div>
+                    >
+                      Clear end date
+                    </Button>
                   </div>
-                </PopoverContent>
-              </Popover>
-              <FormFieldError>{errors.end?.message}</FormFieldError>
-            </FormField>
-
-            <Controller
-              name="isActive"
-              control={control}
-              render={({ field }) => (
-                <RecurringStatusSwitch
-                  checked={field.value ?? true}
-                  onCheckedChange={field.onChange}
-                />
-              )}
+                </div>
+              </PopoverContent>
+            </Popover>
+            <FormFieldError>{errors.end?.message}</FormFieldError>
+          </FormField>
+        </FormRow>
+        <SchedulePreview
+          start={startDate}
+          end={endDate}
+          interval={watch("interval")}
+          active={watch("isActive")}
+        />
+        <Controller
+          name="isActive"
+          control={control}
+          render={({ field }) => (
+            <RecurringStatusSwitch
+              checked={field.value ?? true}
+              onCheckedChange={field.onChange}
             />
-          </div>
-        </CardContent>
-        <CardFooter className="mt-4 flex flex-col gap-3 border-t sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">
-            {isDirty ? "You have unsaved changes." : "No unsaved changes."}
-          </p>
-          <div className="flex gap-2">
-            {isDirty ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={mutation.isPending}
-                onClick={discardChanges}
-              >
-                <RotateCcw className="size-3.5" /> Discard changes
-              </Button>
-            ) : null}
-            <LoaderButton
-              type="submit"
-              isLoading={mutation.isPending}
-              disabled={!isDirty || mutation.isPending}
-            >
-              Save
-            </LoaderButton>
-          </div>
-          {submitError ? (
-            <p className="w-full text-sm text-destructive sm:text-right">
-              {submitError}
-            </p>
-          ) : null}
-        </CardFooter>
-      </Form>
-    </Card>
+          )}
+        />
+      </FormSection>
+      <FormActions
+        cancelDisabled={!isDirty}
+        pending={mutation.isPending}
+        disabled={!isDirty}
+        onCancel={discardChanges}
+        cancelLabel="Discard"
+        error={submitError}
+      >
+        Save changes
+      </FormActions>
+    </Form>
   );
 }

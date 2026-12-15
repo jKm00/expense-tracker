@@ -1,9 +1,4 @@
-import {
-  PageHeader,
-  PageHeaderBackButton,
-  PageHeaderTitle,
-  PageHeaderDescription,
-} from "@/components/custom/page-header";
+import { FormPage } from "@/components/custom/form";
 import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
 import { NewProductForm } from "@/features/products/components/new-product.form";
 import { tagsQueries } from "@/features/tags/tags.queries";
@@ -19,17 +14,10 @@ export const Route = createFileRoute("/_app/dashboard/products/new")({
 
 function RouteComponent() {
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader>
-        <PageHeaderBackButton />
-        <PageHeaderTitle>New Product</PageHeaderTitle>
-        <PageHeaderDescription>
-          Add a new product to your product bank
-        </PageHeaderDescription>
-      </PageHeader>
-      <Suspense fallback={<SkeletonForm fields={1} />}>
+    <FormPage title="New product">
+      <Suspense fallback={<SkeletonForm fields={[1, 1]} />}>
         <NewProductForm />
       </Suspense>
-    </div>
+    </FormPage>
   );
 }
