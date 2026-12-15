@@ -20,7 +20,7 @@ import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { LoaderButton } from "@/components/custom/loader.button";
 import { ProductSelect } from "@/components/custom/product-select";
-import { Checkbox } from "@/components/ui/checkbox";
+import { RecurringStatusSwitch } from "./recurring-status-switch";
 import { Product } from "@/features/products/products.models";
 import { recurringIntervals } from "../recurring.models";
 import { entryTypes } from "@/features/transactions/transactions.models";
@@ -275,21 +275,16 @@ export function NewRecurringForm() {
           <FormFieldError>{errors.end?.message}</FormFieldError>
         </FormField>
 
-        <FormField>
-          <div className="flex items-center gap-2">
-            <Controller
-              name="isActive"
-              control={control}
-              render={({ field }) => (
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              )}
+        <Controller
+          name="isActive"
+          control={control}
+          render={({ field }) => (
+            <RecurringStatusSwitch
+              checked={field.value ?? true}
+              onCheckedChange={field.onChange}
             />
-            <FormFieldLabel>Active</FormFieldLabel>
-          </div>
-        </FormField>
+          )}
+        />
 
         <LoaderButton
           type="submit"

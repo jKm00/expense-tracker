@@ -18,9 +18,11 @@ import { DeleteRecurringDialog } from "@/features/recurring/components/delete-re
 import { EditRecurringForm } from "@/features/recurring/components/edit-recurring.form";
 import { recurringQueries } from "@/features/recurring/recurring.queries";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { Calendar, Repeat, ToggleLeft, Trash } from "lucide-react";
-import { Suspense } from "react";
+import { Button } from "@/components/ui/button";
+import { SplitWide } from "@/components/custom/split-view";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Calendar, Repeat, ToggleLeft, Trash, X } from "lucide-react";
+import { Suspense, useContext } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/recurring/$id/")({
   loader: ({ context, params }) => {
@@ -35,31 +37,16 @@ export const Route = createFileRoute("/_app/dashboard/recurring/$id/")({
 });
 
 function RouteComponent() {
-  const { id } = Route.useParams();
-
   return (
-    <div className="mx-auto max-w-4xl space-y-6 @container">
-      <PageHeader>
-        <PageHeaderBackButton />
-        <PageHeaderTitle>Recurring Details</PageHeaderTitle>
-        <PageHeaderDescription>
-          View and edit this recurring item
-        </PageHeaderDescription>
-        <PageHeaderActions>
-          <DeleteRecurringDialog recurringId={id}>
-            <Trash className="size-4" />
-            <span className="@max-lg:sr-only">Delete</span>
-          </DeleteRecurringDialog>
-        </PageHeaderActions>
-      </PageHeader>
-      <Suspense fallback={<SkeletonForm fields={5} />}>
-        <RecurringDetails />
-      </Suspense>
-    </div>
+    <Suspense fallback={<SkeletonForm fields={5} />}>
+      {" "}
+      <RecurringDetails />{" "}
+    </Suspense>
   );
 }
 
 function RecurringDetails() {
+  const wide = useContext(SplitWide);
   const { id } = Route.useParams();
   const {
     data: [expectedError, recurring],
@@ -113,9 +100,52 @@ function RecurringDetails() {
     ? getNextOccurrence(recurring.start, recurring.end, recurring.interval)
     : null;
 
+  const nextRun =
+    nextOccurrence?.toLocaleDateString("en-GB", { dateStyle: "medium" }) ??
+    "No upcoming run";
   return (
     <div className="space-y-6 @container">
-      <div className="grid gap-3 @xl:grid-cols-3">
+      {" "}
+      <PageHeader>
+        {!wide && <PageHeaderBackButton />}
+        <PageHeaderTitle>
+          {wide
+            ? (recurring.products?.name ?? "Recurring entry")
+            : "Recurring Details"}
+        </PageHeaderTitle>
+        {!wide && (
+          <PageHeaderDescription>
+            View and edit this recurring item
+          </PageHeaderDescription>
+        )}
+        <PageHeaderActions>
+          <DeleteRecurringDialog recurringId={id}>
+            <Trash className="size-4" />
+            <span className="@max-lg:sr-only">Delete</span>
+          </DeleteRecurringDialog>
+          {wide && (
+            <Button asChild size="icon" variant="ghost">
+              <Link
+                to="/dashboard/recurring"
+                resetScroll={false}
+                aria-label="Close recurring details"
+              >
+                <X />
+              </Link>
+            </Button>
+          )}
+        </PageHeaderActions>
+      </PageHeader>
+      <div className="rounded-xl border bg-card px-4 py-3 @xl:hidden">
+        <p className="font-semibold">{recurring.products?.name}</p>
+        <p className="text-sm text-muted-foreground">
+          {recurring.isActive ? "Active" : "Paused"} ·{" "}
+          {nextOccurrence ? `Next ${nextRun}` : nextRun} · {occurrencesSoFar}{" "}
+          {occurrencesSoFar === 1 ? "run" : "runs"}
+        </p>
+      </div>
+      <div className="hidden gap-3 @xl:grid @xl:grid-cols-3">
+        {" "}
         <KpiCard
           title="Status"
           value={recurring.isActive ? "Active" : "Paused"}
@@ -124,15 +154,7 @@ function RecurringDetails() {
         />
         <KpiCard
           title="Next run"
-          value={
-            nextOccurrence
-              ? nextOccurrence.toLocaleString("en-UK", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                })
-              : "No upcoming run"
-          }
+          value={nextRun}
           subtitle={
             nextOccurrence
               ? "Next scheduled occurrence"
@@ -143,11 +165,10 @@ function RecurringDetails() {
         <KpiCard
           title="Count"
           value={`${occurrencesSoFar}`}
-          subtitle="Number of times payed"
+          subtitle="Scheduled occurrences"
           icon={Repeat}
         />
       </div>
-
       <EditRecurringForm recurring={recurring} />
     </div>
   );
