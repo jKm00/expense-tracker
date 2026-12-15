@@ -27,6 +27,7 @@ export function SplitView({
     | "/dashboard/transactions"
     | "/dashboard/recurring"
     | "/dashboard/tags"
+    | "/dashboard/shortcuts"
     | "/dashboard/stores";
   header: ReactNode;
   overview: ReactNode;
