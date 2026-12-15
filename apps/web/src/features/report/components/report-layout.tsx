@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 const wideColumn =
   "contents @min-[96rem]/report:flex @min-[96rem]/report:min-w-0 @min-[96rem]/report:flex-col @min-[96rem]/report:gap-4 @min-[96rem]/report:[container-type:inline-size] @min-[96rem]/report:[container-name:report]";
 
+/** The insights rail is also a `rail` container, so cards can tell it apart from a phone of the same width. */
+const railColumn = `${wideColumn} @min-[96rem]/report:[container-name:report_rail]`;
+
 /**
  * Places the report's sections. Mobile: one column. Desktop: one column with
  * activity and records side by side. Wide: the data (headline, activity,
@@ -30,7 +33,7 @@ export function ReportLayout({
         <Slot className="order-4 grid">{activity}</Slot>
         <Slot className="order-6 col-span-full">{explorer}</Slot>
       </div>
-      <div className={wideColumn}>
+      <div className={railColumn}>
         <Slot className="order-2 col-span-full">{insights}</Slot>
         <Slot className="order-3 col-span-full">{changes}</Slot>
         <Slot className="order-5 grid">{records}</Slot>

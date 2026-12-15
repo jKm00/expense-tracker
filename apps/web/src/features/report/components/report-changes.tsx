@@ -13,7 +13,10 @@ import type { Report, ReportChange, ReportItemKind } from "../report.models";
 import { formatMoney } from "../report.utils";
 import { useOpenExplorerItem } from "./report-explorer";
 
-/** On mobile, rows shown before "show all". */
+/**
+ * On mobile, rows shown before "show all". The wide layout's rail is as narrow
+ * but has the height, so it shows every row (the `/rail` overrides below).
+ */
 const MOBILE_VISIBLE = 3;
 
 const lists = [
@@ -127,7 +130,9 @@ function ChangeList({
             return (
               <li
                 key={item.key}
-                className={cn(!showAll && index >= MOBILE_VISIBLE && "@max-2xl/report:hidden")}
+                className={cn(
+                  !showAll && index >= MOBILE_VISIBLE && "@max-2xl/report:hidden @min-[1px]/rail:block!",
+                )}
               >
                 <button
                   type="button"
@@ -168,7 +173,7 @@ function ChangeList({
         <button
           type="button"
           onClick={onShowAll}
-          className="pt-1 text-xs font-medium text-primary hover:underline @2xl/report:hidden"
+          className="pt-1 text-xs font-medium text-primary hover:underline @2xl/report:hidden @min-[1px]/rail:hidden"
         >
           Show {hidden} more
         </button>
