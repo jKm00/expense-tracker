@@ -31,6 +31,9 @@ export function ReportChanges({ report }: { report: Report }) {
   const changesOf = (kind: "tags" | "products") =>
     kind === "tags" ? report.categoryChanges : report.productChanges;
 
+  // Nothing to compare with yet: the headline already says so.
+  if (report.baseline === null) return null;
+
   return (
     <Card>
       <CardHeader>
@@ -46,12 +49,7 @@ export function ReportChanges({ report }: { report: Report }) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {report.baseline === null ? (
-          <EmptyNote>
-            Changes show up once you have {isMonth ? "a month" : "a year"} of history to compare
-            with.
-          </EmptyNote>
-        ) : !hasChanges ? (
+        {!hasChanges ? (
           <EmptyNote>Steady. Nothing moved more than a little from usual.</EmptyNote>
         ) : (
           <>

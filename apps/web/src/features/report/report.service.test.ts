@@ -294,7 +294,7 @@ describe("reportService", () => {
       expect(report.activity[2]).toEqual({ key: 3, expenses: 100, income: 500, usual: 10 });
     });
 
-    it("lists every tag, product and store with share, usual amount and a 12-month trend", () => {
+    it("lists every tag, product and store with share, usual amount and a daily series", () => {
       const report = buildMonth([
         ...usualMonths(),
         tx("2025-11-05", [
@@ -312,7 +312,7 @@ describe("reportService", () => {
           count: 1,
           share: 60,
           baselineAmount: 1000,
-          monthly: [0, 0, 0, 0, 0, 0, 0, 0, 1000, 1000, 1000, 600],
+          series: Array.from({ length: 30 }, (_, i) => (i === 4 ? 600 : 0)),
           related: [{ name: "Milk", amount: 600 }],
         },
         expect.objectContaining({ key: "Fun", share: 40, baselineAmount: 0 }),
@@ -332,8 +332,6 @@ describe("reportService", () => {
       expect(report.products.find((p) => p.key === "Cinema")?.related).toEqual([
         { name: "Fun", amount: 400 },
       ]);
-      expect(report.trendMonths[0]).toEqual({ year: 2024, month: 11 });
-      expect(report.trendMonths.at(-1)).toEqual({ year: 2025, month: 10 });
     });
 
     it("keeps items that dropped to nothing, leaves out ones outside the baseline", () => {
@@ -579,14 +577,14 @@ describe("reportService", () => {
       expect(report.activity[0].usual).toBe(0);
     });
 
-    it("trends items over the report year", () => {
+    it("splits items by month of the report year", () => {
       const report = buildYear([
         tx("2025-03-05", [{ name: "Milk", price: 600 }]),
         tx("2024-03-09", [{ name: "Milk", price: 450 }]),
       ]);
 
-      expect(report.trendMonths[0]).toEqual({ year: 2025, month: 0 });
-      expect(report.products[0].monthly[2]).toBe(600);
+      expect(report.products[0].series).toHaveLength(12);
+      expect(report.products[0].series[2]).toBe(600);
       expect(report.products[0].baselineAmount).toBe(450);
     });
 

@@ -97,9 +97,6 @@ export type ReportActivityPoint = {
   usual: number | null;
 };
 
-/** A month of the explorer's trend window. */
-export type ReportTrendMonth = { year: number; month: number };
-
 /** A product, tag or store with its spending in the period. */
 export type ReportItem = {
   /** Product/tag id to link to; null for stores and unknown products. */
@@ -113,8 +110,8 @@ export type ReportItem = {
   share: number; // % of the period's expenses
   /** Usual amount over the same days; null without a baseline. */
   baselineAmount: number | null;
-  /** Spending per month of `Report.trendMonths`. */
-  monthly: number[];
+  /** Spending per bar of `Report.activity`: per day (month report) or month (year report). */
+  series: number[];
   /** Top tags of a product, or top products of a tag or store, this period. */
   related: { name: string; amount: number }[];
 };
@@ -144,8 +141,6 @@ export type Report = {
   insights: ReportInsight[];
   records: ReportRecords;
   activity: ReportActivityPoint[];
-  /** Twelve months ending with the report's month (or the report's year). */
-  trendMonths: ReportTrendMonth[];
   products: ReportItem[];
   tags: ReportItem[];
   stores: ReportItem[];

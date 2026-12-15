@@ -41,8 +41,9 @@ export function ReportActivity({ report }: { report: Report }) {
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
   const isMonth = report.month !== null;
-  // Thirty grouped bars don't fit a phone, and stacking would add income to spending.
-  const showIncome = !(isMonth && isMobile);
+  // Income lands on a day or two (salary) and dwarfs daily spending, so the
+  // month chart shows spending only; income is in the headline.
+  const showIncome = !isMonth;
   const hasUsual = report.activity.some((point) => point.usual !== null);
   const [target, setTarget] = useState<PurchasesTarget | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
