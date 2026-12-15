@@ -1,4 +1,4 @@
-import { SplitPlaceholder, SplitWide } from "@/components/custom/split-view";
+import { SplitPlaceholder } from "@/components/custom/split-view";
 import { SkeletonList } from "@/components/custom/skeletons/skeleton-list";
 import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
 import { Button } from "@/components/ui/button";
@@ -7,15 +7,13 @@ import { storeQueries } from "@/features/stores/stores.queries";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Store, X } from "lucide-react";
-import { useContext, Suspense } from "react";
+import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/stores/")({
   component: StorePanel,
 });
 function StorePanel() {
-  const wide = useContext(SplitWide);
   const { store } = Route.useSearch();
-  if (!wide) return null;
   if (!store)
     return (
       <SplitPlaceholder icon={Store} title="Select a store">

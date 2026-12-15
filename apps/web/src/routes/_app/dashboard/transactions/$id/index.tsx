@@ -34,8 +34,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { SplitWide } from "@/components/custom/split-view";
-import { Suspense, useContext, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { toast } from "sonner";
 import { transactionMutations } from "@/features/transactions/transactions.mutations";
 import { transactionUtils } from "@/features/transactions/transactions.utils";
@@ -61,29 +60,21 @@ export const Route = createFileRoute("/_app/dashboard/transactions/$id/")({
 function RouteComponent() {
   const { id } = Route.useParams();
 
-  const wide = useContext(SplitWide);
   return (
-    <div
-      className={
-        wide ? "space-y-6 @container" : "mx-auto max-w-4xl space-y-6 @container"
-      }
-    >
+    <div className="space-y-6 @container">
       <PageHeader>
-        {!wide && <PageHeaderBackButton />}
+        <PageHeaderBackButton />
         <PageHeaderTitle>
-          {wide ? (
+          <span className="stacked:hidden">
             <Suspense fallback={<Skeleton className="h-8 w-44" />}>
               <TransactionTitle />
             </Suspense>
-          ) : (
-            "Transaction Details"
-          )}
+          </span>
+          <span className="split:hidden">Transaction Details</span>
         </PageHeaderTitle>
-        {!wide && (
-          <PageHeaderDescription>
-            View and edit the transaction
-          </PageHeaderDescription>
-        )}
+        <PageHeaderDescription>
+          <span className="split:hidden">View and edit the transaction</span>
+        </PageHeaderDescription>
         <PageHeaderActions>
           <Suspense fallback={<Skeleton className="h-8 w-9 rounded-md" />}>
             <ApplyShortcutAction />
@@ -92,18 +83,21 @@ function RouteComponent() {
             <Trash className="size-4" />
             <span className="@max-lg:sr-only">Delete</span>
           </DeleteTransactionDialog>
-          {wide && (
-            <Button asChild variant="ghost" size="icon">
-              <Link
-                to="/dashboard/transactions"
-                search={true}
-                resetScroll={false}
-                aria-label="Close transaction details"
-              >
-                <X />
-              </Link>
-            </Button>
-          )}
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="stacked:hidden"
+          >
+            <Link
+              to="/dashboard/transactions"
+              search={true}
+              resetScroll={false}
+              aria-label="Close transaction details"
+            >
+              <X />
+            </Link>
+          </Button>
         </PageHeaderActions>
       </PageHeader>
       <Suspense fallback={<SkeletonForm fields={4} />}>

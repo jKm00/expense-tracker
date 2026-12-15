@@ -7,13 +7,11 @@ import { useMemo } from "react";
 
 type FinancialOverviewProps = {
   transactions: CalculationTransaction[];
-  wide?: boolean;
   children?: React.ReactNode;
 };
 
 export function FinancialOverview({
   transactions,
-  wide,
   children,
 }: FinancialOverviewProps) {
   const metrics = useMemo(
@@ -22,15 +20,9 @@ export function FinancialOverview({
   );
 
   return (
-    <Card size={wide ? "default" : "sm"}>
-      <CardContent className={wide ? "space-y-5 px-6 py-2" : undefined}>
-        <div
-          className={
-            wide
-              ? "grid grid-cols-3 gap-6 divide-x [&>div>p:last-child]:text-3xl [&>div>p:last-child]:mt-1 [&>div>p:last-child]:tabular-nums"
-              : "grid grid-cols-3 gap-3 py-1"
-          }
-        >
+    <Card size="sm" className="@min-[1100px]/home:py-4">
+      <CardContent className="@min-[1100px]/home:space-y-5 @min-[1100px]/home:px-6 @min-[1100px]/home:py-2">
+        <div className="grid grid-cols-3 gap-3 py-1 @min-[1100px]/home:gap-6 @min-[1100px]/home:divide-x @min-[1100px]/home:py-0">
           <OverviewStat
             label="Balance"
             value={formatAmountNoDecimals(metrics.netBalance, { sign: true })}
@@ -82,7 +74,7 @@ function OverviewStat({
       </p>
       <p
         className={cn(
-          "truncate text-base leading-tight font-semibold tracking-tight",
+          "truncate text-base @min-[1100px]/home:mt-1 @min-[1100px]/home:text-3xl @min-[1100px]/home:tabular-nums leading-tight font-semibold tracking-tight",
           className,
         )}
       >

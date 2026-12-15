@@ -21,7 +21,7 @@ import { entryTypes } from "@/features/transactions/transactions.models";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { CreateShortcutDTO, createShortcutSchema } from "../shortcuts.dtos";
@@ -30,12 +30,11 @@ import { shortcutMutations } from "../shortcuts.mutations";
 
 export function ShortcutForm({
   shortcut,
-  wide = false,
 }: {
   shortcut?: ShortcutWithProducts;
-  wide?: boolean;
 }) {
   const navigate = useNavigate();
+  const editor = useRef<HTMLDivElement>(null);
   const createMutation = shortcutMutations.createShortcut();
   const updateMutation = shortcutMutations.updateShortcut();
   const isPending = createMutation.isPending || updateMutation.isPending;
@@ -102,7 +101,11 @@ export function ShortcutForm({
         toast.error(message);
       } else {
         toast.success(shortcut ? "Shortcut updated" : "Shortcut created");
-        if (wide) reset(data);
+        if (
+          editor.current &&
+          getComputedStyle(editor.current).display === "grid"
+        )
+          reset(data);
         else void navigate({ to: "/dashboard/shortcuts", ignoreBlocker: true });
       }
     };
@@ -124,11 +127,10 @@ export function ShortcutForm({
   if (productError || unexpected) return <UnexpectedError />;
   return (
     <Form onSubmit={onSubmit}>
-      <div className={wide ? "rounded-xl border bg-card" : "space-y-6"}>
+      <div className="space-y-6 split:space-y-0 split:rounded-xl split:border split:bg-card">
         <div
-          className={
-            wide ? "grid gap-6 p-4 @min-[900px]:grid-cols-2" : "space-y-6"
-          }
+          ref={editor}
+          className="space-y-6 split:space-y-0 split:grid split:gap-6 split:p-4 split:@min-[900px]:grid-cols-2"
         >
           <div className="min-w-0 space-y-6">
             <FormField>
@@ -232,21 +234,16 @@ export function ShortcutForm({
             <FormFieldError>{errors.productIds?.message}</FormFieldError>
           </FormField>
         </div>
-        <div
-          className={
-            wide
-              ? "flex flex-wrap items-center justify-end gap-2 border-t p-4"
-              : "space-y-4"
-          }
-        >
+        <div className="space-y-4 split:space-y-0 split:flex split:flex-wrap split:items-center split:justify-end split:gap-2 split:border-t split:p-4">
           {submitError && (
             <p className="text-xs text-destructive">{submitError}</p>
           )}
 
-          {wide && isDirty && (
+          {shortcut && isDirty && (
             <Button
               type="button"
               variant="outline"
+              className="stacked:hidden"
               disabled={isPending}
               onClick={() => {
                 reset();
@@ -259,7 +256,7 @@ export function ShortcutForm({
           <LoaderButton
             type="submit"
             isLoading={isPending}
-            disabled={isPending || (wide && !isDirty)}
+            disabled={isPending || (!!shortcut && !isDirty)}
           >
             {shortcut ? "Save changes" : "Create shortcut"}
           </LoaderButton>

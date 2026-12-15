@@ -18,7 +18,7 @@ import {
 } from "@/components/custom/page-header";
 import { KpiCard } from "@/features/analytics/components/kpi-card";
 import { SkeletonList } from "@/components/custom/skeletons/skeleton-list";
-import { SkeletonCard } from "@/components/custom/skeletons/skeleton-card";
+
 import { Button } from "@/components/ui/button";
 import {
   ProductList,
@@ -84,11 +84,9 @@ function RouteComponent() {
       overviewLabel="Catalog overview"
       overview={<OverviewStats setSearch={setSearch} />}
     >
-      {(wide) => (
-        <Suspense fallback={<ProductsContentSkeleton wide={wide} />}>
-          <ProductsContent wide={wide} search={search} setSearch={setSearch} />
-        </Suspense>
-      )}
+      <Suspense fallback={<SkeletonList rows={6} />}>
+        <ProductsContent search={search} setSearch={setSearch} />
+      </Suspense>
     </SplitView>
   );
 }
@@ -107,21 +105,6 @@ function CatalogHeader() {
         </Button>
       </PageHeaderActions>
     </PageHeader>
-  );
-}
-
-function ProductsContentSkeleton({ wide }: { wide: boolean }) {
-  return (
-    <div className="space-y-6">
-      {!wide && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
-      )}
-      <SkeletonList rows={6} />
-    </div>
   );
 }
 
@@ -172,11 +155,9 @@ const TAB_LABELS: Record<ProductTab, string> = {
 };
 
 function ProductsContent({
-  wide,
   search,
   setSearch,
 }: {
-  wide: boolean;
   search: string;
   setSearch: (value: string) => void;
 }) {
@@ -266,13 +247,10 @@ function ProductsContent({
   }
 
   return (
-    <div
-      className={wide ? "flex h-full flex-col gap-4" : "space-y-6 @container"}
-    >
-      {!wide && <CatalogStats kpis={kpis} />}
+    <div className="stacked:order-2 stacked:space-y-6 split:flex split:h-full split:flex-col split:gap-4">
       <Input
         aria-label="Search products"
-        placeholder={wide ? "Search products..." : "Search..."}
+        placeholder="Search products..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
@@ -303,9 +281,7 @@ function ProductsContent({
       <div
         key={`${activeTab}:${debouncedSearch}`}
         className={
-          wide
-            ? `min-h-0 flex-1 overflow-y-auto overscroll-contain ${activeProducts.length ? "rounded-xl border bg-card [scrollbar-width:thin]" : ""}`
-            : undefined
+          activeProducts.length ? "split:list-panel" : "split:overflow-y-auto"
         }
       >
         {activeIsPending ? (
@@ -391,7 +367,7 @@ function ProductsContent({
             )}
           </EmptyState>
         ) : (
-          <ProductList products={activeProducts} wide={wide}>
+          <ProductList products={activeProducts}>
             <ProductListEmpty>
               {`No ${TAB_LABELS[activeTab].toLowerCase()} products found`}
             </ProductListEmpty>
@@ -400,8 +376,8 @@ function ProductsContent({
         <div
           ref={loadMoreRef}
           className={
-            wide && !activeHasNextPage
-              ? "hidden"
+            !activeHasNextPage
+              ? "split:hidden flex min-h-10 items-center justify-center"
               : "flex min-h-10 items-center justify-center"
           }
         >
@@ -432,7 +408,7 @@ function OverviewStats({ setSearch }: { setSearch: (value: string) => void }) {
     <>
       <CatalogStats kpis={kpis} />
       {kpis.untagged > 0 && (
-        <div className="flex items-center gap-3 rounded-xl border bg-card p-4">
+        <div className="stacked:hidden flex items-center gap-3 rounded-xl border bg-card p-4">
           <PackageX className="size-5 text-primary" aria-hidden />
           <p className="flex-1 text-sm font-medium">
             {kpis.untagged}{" "}

@@ -13,7 +13,7 @@ import {
   PageHeaderActions,
 } from "@/components/custom/page-header";
 import { SkeletonList } from "@/components/custom/skeletons/skeleton-list";
-import { SkeletonCard } from "@/components/custom/skeletons/skeleton-card";
+
 import { Button } from "@/components/ui/button";
 import { KpiCard } from "@/features/analytics/components/kpi-card";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
@@ -73,37 +73,20 @@ function RouteComponent() {
       overviewLabel="Monthly overview"
       overview={<MonthlyStats />}
     >
-      {(wide) => (
-        <div
-          className={
-            wide ? "flex h-full flex-col gap-4" : "space-y-6 @container"
-          }
-        >
-          <MonthSelect
-            from="/_app/dashboard/transactions"
-            to="/dashboard/transactions"
-          />
-          {!wide && (
-            <Suspense
-              fallback={
-                <div className="grid gap-3 @2xl:grid-cols-3">
-                  <SkeletonCard />
-                  <SkeletonCard />
-                  <SkeletonCard />
-                </div>
-              }
-            >
-              <MonthlyStats />
-            </Suspense>
-          )}
+      <div className="stacked:contents split:flex split:h-full split:flex-col split:gap-4">
+        <MonthSelect
+          from="/_app/dashboard/transactions"
+          to="/dashboard/transactions"
+        />
+        <div className="stacked:order-2 split:contents">
           <Suspense
             key={`${year}:${month}`}
             fallback={<SkeletonList rows={5} />}
           >
-            <MonthlyList wide={wide} />
+            <MonthlyList />
           </Suspense>
         </div>
-      )}
+      </div>
     </SplitView>
   );
 }
@@ -119,7 +102,7 @@ function DatabaseError() {
   );
 }
 
-function MonthlyList({ wide }: { wide: boolean }) {
+function MonthlyList() {
   const { year, month } = Route.useSearch();
   const {
     data: [error, transactions],
@@ -127,7 +110,7 @@ function MonthlyList({ wide }: { wide: boolean }) {
   } = useSuspenseQuery(transactionQueries.getTransactionsOptions(year, month));
   if (unexpected) return <UnexpectedError />;
   if (error) return <DatabaseError />;
-  return <TransactionList wide={wide} transactions={transactions ?? []} />;
+  return <TransactionList transactions={transactions ?? []} />;
 }
 
 function MonthlyStats() {

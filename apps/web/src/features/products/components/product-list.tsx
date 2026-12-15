@@ -7,11 +7,9 @@ import { TagBadge } from "@/features/tags/components/tag";
 
 function ProductList({
   products,
-  wide = false,
   children,
 }: {
   products: ProductWithTag[];
-  wide?: boolean;
   children: React.ReactNode;
 }) {
   const hasProducts = products.length > 0;
@@ -28,13 +26,7 @@ function ProductList({
     <div className="space-y-2">
       {title}
       {hasProducts ? (
-        <div
-          className={
-            wide
-              ? undefined
-              : "overflow-hidden rounded-xl border border-border bg-card"
-          }
-        >
+        <div className="stacked:overflow-hidden stacked:rounded-xl stacked:border stacked:bg-card">
           {products.map((product, idx) => (
             <Link
               key={product.id}
@@ -42,7 +34,7 @@ function ProductList({
               params={{ id: product.id }}
               data-split-row
               search={true}
-              resetScroll={!wide}
+              resetScroll={false}
               className="group block outline-offset-[-3px] aria-[current=page]:bg-primary/10 aria-[current=page]:shadow-[inset_3px_0_var(--primary)]"
             >
               <div

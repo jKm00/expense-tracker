@@ -26,7 +26,7 @@ it("keeps store links separate from the merge selection", () => {
     aliases: [],
     lastVisitedAt: null,
   }));
-  render(<StoreList wide stores={stores} />);
+  render(<StoreList stores={stores} />);
   const link = screen.getByRole("link", { name: /^Kiwi/ });
   link.addEventListener("click", (event) => event.preventDefault());
   fireEvent.click(link);
