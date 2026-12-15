@@ -27,7 +27,7 @@ import { writeSidebarCollapsedCookie } from "./sidebar-preferences";
 
 const navSections = [
   {
-    label: "Activity",
+    label: "Overview",
     items: [
       { label: "Home", href: "/dashboard", icon: HomeIcon },
       {
@@ -35,21 +35,26 @@ const navSections = [
         href: "/dashboard/transactions",
         icon: ReceiptTextIcon,
       },
-      { label: "Shortcuts", href: "/dashboard/shortcuts", icon: Zap },
-      {
-        label: "Scan",
-        href: "/dashboard/scans",
-        icon: FileImage,
-      },
       {
         label: "Analytics",
         href: "/dashboard/analytics",
         icon: ChartPie,
       },
+    ],
+  },
+  {
+    label: "Tools",
+    items: [
       {
         label: "Shopping",
         href: "/dashboard/shopping",
         icon: ShoppingBag,
+      },
+      { label: "Shortcuts", href: "/dashboard/shortcuts", icon: Zap },
+      {
+        label: "Scan",
+        href: "/dashboard/scans",
+        icon: FileImage,
       },
     ],
   },
