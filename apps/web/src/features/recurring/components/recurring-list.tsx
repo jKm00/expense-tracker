@@ -8,9 +8,11 @@ import { formatAmount } from "@/utils/format";
 
 function RecurringList({
   items,
+  wide,
   children,
 }: {
   items: RecurringWithProduct[];
+  wide: boolean;
   children: React.ReactNode;
 }) {
   const hasItems = items.length > 0;
@@ -24,16 +26,30 @@ function RecurringList({
   );
 
   return (
-    <div className="space-y-2">
+    <div
+      className={
+        wide
+          ? "[&>h2]:border-b [&>h2]:bg-muted/50 [&>h2]:px-4 [&>h2]:py-2"
+          : "space-y-2"
+      }
+    >
       {title}
       {hasItems ? (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div
+          className={
+            wide
+              ? undefined
+              : "overflow-hidden rounded-xl border border-border bg-card"
+          }
+        >
           {items.map((item, idx) => (
             <Link
               key={item.id}
               to="/dashboard/recurring/$id"
               params={{ id: item.id }}
-              className="block"
+              data-split-row
+              resetScroll={!wide}
+              className="block aria-[current=page]:bg-primary/10 aria-[current=page]:shadow-[inset_3px_0_var(--primary)]"
             >
               <div
                 className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 ${idx !== items.length - 1 ? "border-b border-border" : ""}`}
@@ -49,7 +65,9 @@ function RecurringList({
                     <span>
                       {formatAmount(item.price)}/{item.interval}
                     </span>
-                    {item.store ? <span className="truncate">· {item.store}</span> : null}
+                    {item.store ? (
+                      <span className="truncate">· {item.store}</span>
+                    ) : null}
                     <Badge
                       variant={
                         item.type === "expense" ? "destructive" : "default"

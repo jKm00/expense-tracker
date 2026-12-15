@@ -1,3 +1,4 @@
+import { useBlocker } from "@tanstack/react-router";
 import {
   Form,
   FormField,
@@ -31,7 +32,7 @@ import { recurringMutations } from "../recurring.mutations";
 import { toast } from "sonner";
 import { ProductSelect } from "@/components/custom/product-select";
 import { Product } from "@/features/products/products.models";
-import { Checkbox } from "@/components/ui/checkbox";
+import { RecurringStatusSwitch } from "./recurring-status-switch";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -109,6 +110,11 @@ export function EditRecurringForm({
         }),
     ),
     defaultValues: toFormValues(recurring),
+  });
+  useBlocker({
+    disabled: !isDirty,
+    shouldBlockFn: ({ current, next }) =>
+      current.pathname !== next.pathname && !window.confirm("Discard unsaved changes?"),
   });
 
   // After a save the cache holds the new version: make it the saved state.
@@ -194,7 +200,7 @@ export function EditRecurringForm({
       </CardHeader>
       <Form onSubmit={onSubmit}>
         <CardContent>
-          <div className="space-y-6">
+          <div className="grid gap-6 @2xl:grid-cols-2">
             <FormField>
               <FormFieldLabel required>Product</FormFieldLabel>
               <ProductSelect
@@ -364,21 +370,16 @@ export function EditRecurringForm({
               <FormFieldError>{errors.end?.message}</FormFieldError>
             </FormField>
 
-            <FormField>
-              <div className="flex items-center gap-2">
-                <Controller
-                  name="isActive"
-                  control={control}
-                  render={({ field }) => (
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  )}
+            <Controller
+              name="isActive"
+              control={control}
+              render={({ field }) => (
+                <RecurringStatusSwitch
+                  checked={field.value ?? true}
+                  onCheckedChange={field.onChange}
                 />
-                <FormFieldLabel>Active</FormFieldLabel>
-              </div>
-            </FormField>
+              )}
+            />
           </div>
         </CardContent>
         <CardFooter className="mt-4 flex flex-col gap-3 border-t sm:flex-row sm:items-center sm:justify-between">
