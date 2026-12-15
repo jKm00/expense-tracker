@@ -18,7 +18,7 @@ export function ShortcutsWidget() {
   const items = (shortcuts ?? []).filter((s) => s.showOnHome);
 
   return (
-    <Card>
+    <Card className="@container/shortcuts">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
@@ -43,7 +43,7 @@ export function ShortcutsWidget() {
             No shortcuts on your home screen. Use Customize to pick some.
           </p>
         ) : (
-          <div className="grid gap-1 sm:grid-cols-2">
+          <div className="grid gap-1 sm:grid-cols-2 @min-[1000px]/shortcuts:grid-cols-4">
             {items.map((shortcut) => (
               <ShortcutTile
                 key={shortcut.id}

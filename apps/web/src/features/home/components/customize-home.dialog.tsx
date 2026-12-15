@@ -38,7 +38,7 @@ export function CustomizeHomeDialog() {
         <DialogHeader>
           <DialogTitle>Customize home</DialogTitle>
           <DialogDescription>
-            Choose which widgets to show and in what order.
+            Choose which widgets to show. The same order runs left to right on desktop and top to bottom on mobile.
           </DialogDescription>
         </DialogHeader>
         {open && <CustomizeForm onSaved={() => setOpen(false)} />}

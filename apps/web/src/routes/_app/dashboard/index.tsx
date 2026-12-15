@@ -21,15 +21,33 @@ import { useAuth } from "@/features/auth/auth.provider";
 import { YearInReviewBanner } from "@/features/year-in-review/components/year-in-review-banner";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
+const MonthlySpending = lazy(
+  () => import("@/features/home/components/monthly-spending"),
+);
 
 export const Route = createFileRoute("/_app/dashboard/")({
   loader: ({ context }) => {
     const now = new Date();
+    const widgetOptions = homeQueries.getHomeWidgetsOptions();
     void Promise.all([
-      context.queryClient.prefetchQuery(productQueries.getProductsOptions()),
-      context.queryClient.prefetchQuery(shortcutQueries.getShortcutsOptions()),
-      context.queryClient.prefetchQuery(homeQueries.getHomeWidgetsOptions()),
+      context.queryClient.prefetchQuery(widgetOptions).then(() => {
+        const widgets = context.queryClient.getQueryData(
+          widgetOptions.queryKey,
+        )?.[1];
+        for (const widget of widgets ?? []) {
+          if (!widget.enabled) continue;
+          if (widget.type === "quick_log")
+            void context.queryClient.prefetchQuery(
+              productQueries.getProductsOptions(),
+            );
+          else
+            void context.queryClient.prefetchQuery(
+              shortcutQueries.getShortcutsOptions(),
+            );
+        }
+      }),
       context.queryClient.prefetchQuery(
         transactionQueries.getTransactionsNeedingReviewOptions(),
       ),
@@ -46,44 +64,60 @@ export const Route = createFileRoute("/_app/dashboard/")({
 
 function RouteComponent() {
   const { user } = useAuth();
+  const container = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) =>
+      setWide(entry.contentRect.width >= 1100),
+    );
+    observer.observe(container.current!);
+    return () => observer.disconnect();
+  }, []);
   const firstName = user?.name?.split(" ")[0] || "there";
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader>
-        <PageHeaderTitle>Hey, {firstName}</PageHeaderTitle>
-        <PageHeaderDescription>
-          Your month at a glance.
-        </PageHeaderDescription>
-        <PageHeaderActions>
-          <Suspense fallback={<Skeleton className="size-8 rounded-md" />}>
-            <CustomizeHomeDialog />
-          </Suspense>
-        </PageHeaderActions>
-      </PageHeader>
+    <div ref={container} className="@container/home mx-auto max-w-[1840px]">
+      <div className="mx-auto max-w-4xl space-y-6 @min-[1100px]/home:max-w-none">
+        <PageHeader>
+          <PageHeaderTitle>Hey, {firstName}</PageHeaderTitle>
+          <PageHeaderDescription>
+            {wide
+              ? new Date().toLocaleDateString("en-GB", {
+                  month: "long",
+                  year: "numeric",
+                })
+              : "Your month at a glance."}
+          </PageHeaderDescription>
+          <PageHeaderActions>
+            <Suspense fallback={<Skeleton className="size-8 rounded-md" />}>
+              <CustomizeHomeDialog />
+            </Suspense>
+          </PageHeaderActions>
+        </PageHeader>
 
-      <YearInReviewBanner />
+        <YearInReviewBanner />
 
-      <Suspense fallback={null}>
-        <NeedsReview />
-      </Suspense>
+        <Suspense fallback={<Skeleton className="h-12 rounded-xl" />}>
+          <NeedsReview />
+        </Suspense>
 
-      <Suspense fallback={<FinancialOverviewSkeleton />}>
-        <FinancialOverviewSection />
-      </Suspense>
+        <Suspense fallback={<FinancialOverviewSkeleton />}>
+          <FinancialOverviewSection wide={wide} />
+        </Suspense>
 
-      <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
-        <HomeWidgets />
-      </Suspense>
+        <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
+          <HomeWidgets />
+        </Suspense>
+      </div>
     </div>
   );
 }
 
-function FinancialOverviewSection() {
+function FinancialOverviewSection({ wide }: { wide: boolean }) {
   const now = new Date();
 
   const {
-    data: [_, transactions],
+    data: [error, transactions],
   } = useSuspenseQuery(
     transactionQueries.getTransactionsOptions(
       now.getFullYear(),
@@ -91,33 +125,49 @@ function FinancialOverviewSection() {
     ),
   );
 
-  return <FinancialOverview transactions={transactions || []} />;
+  if (error) return <UnexpectedError />;
+  return (
+    <FinancialOverview transactions={transactions} wide={wide}>
+      {wide && (
+        <Suspense fallback={<Skeleton className="h-64 rounded-lg" />}>
+          <MonthlySpending transactions={transactions} today={now} />
+        </Suspense>
+      )}
+    </FinancialOverview>
+  );
 }
 
 function HomeWidgets() {
   const {
-    data: [_, widgets],
+    data: [error, widgets],
   } = useSuspenseQuery(homeQueries.getHomeWidgetsOptions());
 
+  if (error) return <UnexpectedError />;
+  const enabled = widgets.filter((widget) => widget.enabled);
+  if (!enabled.length) return null;
   return (
-    <>
-      {(widgets ?? [])
-        .filter((widget) => widget.enabled)
-        .map((widget) =>
-          widget.type === "quick_log" ? (
-            <QuickLogWidget key={widget.type} />
+    <div className="grid gap-6 @min-[1100px]/home:grid-cols-2 @min-[1100px]/home:[&>*:last-child:nth-child(odd)]:col-span-2">
+      {enabled.map((widget) => (
+        <Suspense
+          key={widget.type}
+          fallback={<Skeleton className="h-72 rounded-xl" />}
+        >
+          {widget.type === "quick_log" ? (
+            <QuickLogWidget />
           ) : (
-            <ShortcutsWidget key={widget.type} />
-          ),
-        )}
-    </>
+            <ShortcutsWidget />
+          )}
+        </Suspense>
+      ))}
+    </div>
   );
 }
 
 function QuickLogWidget() {
   const {
-    data: [_, products],
+    data: [error, products],
   } = useSuspenseQuery(productQueries.getProductsOptions());
 
+  if (error) return <UnexpectedError />;
   return <SimpleTransactionForm products={products || []} />;
 }
