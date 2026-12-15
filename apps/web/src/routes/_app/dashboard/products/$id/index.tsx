@@ -26,10 +26,12 @@ import { productQueries } from "@/features/products/products.queries";
 import { tagsQueries } from "@/features/tags/tags.queries";
 import { formatAmount } from "@/utils/format";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useBlocker } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Archive, Calendar, Merge, ShoppingCart, Trash } from "lucide-react";
-import { Suspense } from "react";
+import { Archive, Calendar, Merge, ShoppingCart, Trash, X } from "lucide-react";
+import { Suspense, useContext, useState } from "react";
+import { CatalogWide } from "../route";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_app/dashboard/products/$id/")({
   loader: ({ context, params }) => {
@@ -47,20 +49,44 @@ export const Route = createFileRoute("/_app/dashboard/products/$id/")({
 });
 
 function RouteComponent() {
+  const wide = useContext(CatalogWide);
   return (
-    <div className="mx-auto max-w-4xl space-y-6 @container">
-      <PageHeader>
-        <PageHeaderBackButton />
-        <PageHeaderTitle>Product Details</PageHeaderTitle>
-        <PageHeaderDescription>
-          View details about this product
-        </PageHeaderDescription>
-        <PageHeaderActions>
-          <Suspense fallback={null}>
-            <ProductHeaderActions />
+    <div
+      className={
+        wide ? "space-y-6 @container" : "mx-auto max-w-4xl space-y-6 @container"
+      }
+    >
+      {!wide && (
+        <PageHeader>
+          <PageHeaderBackButton />
+          <PageHeaderTitle>Product Details</PageHeaderTitle>
+          <PageHeaderDescription>
+            View details about this product
+          </PageHeaderDescription>
+          <PageHeaderActions>
+            <Suspense fallback={<Skeleton className="h-8 w-24" />}>
+              <ProductHeaderActions />
+            </Suspense>
+          </PageHeaderActions>
+        </PageHeader>
+      )}
+      {wide && (
+        <div className="flex items-center justify-between gap-3">
+          <Suspense fallback={<Skeleton className="h-8 flex-1" />}>
+            <ProductHeaderActions wide />
           </Suspense>
-        </PageHeaderActions>
-      </PageHeader>
+          <Button asChild variant="ghost" size="icon" className="shrink-0">
+            <Link
+              to="/dashboard/products"
+              search={true}
+              resetScroll={false}
+              aria-label="Close product details"
+            >
+              <X />
+            </Link>
+          </Button>
+        </div>
+      )}
       <Suspense fallback={<SkeletonForm fields={5} />}>
         <ProductDetails />
       </Suspense>
@@ -68,7 +94,7 @@ function RouteComponent() {
   );
 }
 
-function ProductHeaderActions() {
+function ProductHeaderActions({ wide = false }: { wide?: boolean }) {
   const { id } = Route.useParams();
   const {
     data: [, product],
@@ -79,6 +105,14 @@ function ProductHeaderActions() {
 
   return (
     <>
+      {wide && (
+        <h2
+          className="mr-auto min-w-0 truncate text-xl font-semibold tracking-tight"
+          title={product.name}
+        >
+          {product.name}
+        </h2>
+      )}
       <MergeProductDialog product={product}>
         <Merge className="size-4" />
         <span className="@max-lg:sr-only">Merge</span>
@@ -100,6 +134,14 @@ function ProductHeaderActions() {
 }
 
 function ProductDetails() {
+  const [nameDirty, setNameDirty] = useState(false);
+  const [aliasDirty, setAliasDirty] = useState(false);
+  useBlocker({
+    disabled: !nameDirty && !aliasDirty,
+    shouldBlockFn: ({ current, next }) =>
+      current.pathname !== next.pathname &&
+      !window.confirm("Discard unsaved product changes?"),
+  });
   const { id } = Route.useParams();
   const {
     data: [expectedProductError, product],
@@ -201,13 +243,18 @@ function ProductDetails() {
         />
       </div>
 
-      <ProductForm product={product} />
-
-      <ProductAliasManager product={product} />
-
-      <Suspense fallback={<Skeleton className="h-32 w-full rounded-xl" />}>
-        <LinkTagContent product={product} />
-      </Suspense>
+      <div className="grid items-start gap-6 @min-[900px]:grid-cols-2">
+        <div className="min-w-0 space-y-6">
+          <ProductForm product={product} onDirtyChange={setNameDirty} />
+          <ProductAliasManager
+            product={product}
+            onDirtyChange={setAliasDirty}
+          />
+        </div>
+        <Suspense fallback={<Skeleton className="h-32 w-full rounded-xl" />}>
+          <LinkTagContent product={product} />
+        </Suspense>
+      </div>
     </div>
   );
 }

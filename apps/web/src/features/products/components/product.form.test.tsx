@@ -57,11 +57,14 @@ describe("ProductForm", () => {
   });
 
   it("discards unsaved product changes", () => {
-    render(<ProductForm product={makeProduct()} />);
+    const onDirtyChange = vi.fn();
+    render(<ProductForm product={makeProduct()} onDirtyChange={onDirtyChange} />);
 
     const nameInput = screen.getByDisplayValue("Milk");
     fireEvent.change(nameInput, { target: { value: "Whole Milk" } });
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
 
     expect(screen.getByDisplayValue("Milk")).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save changes" }).disabled).toBe(true);
