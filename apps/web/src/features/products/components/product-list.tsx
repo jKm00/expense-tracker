@@ -7,9 +7,11 @@ import { TagBadge } from "@/features/tags/components/tag";
 
 function ProductList({
   products,
+  wide = false,
   children,
 }: {
   products: ProductWithTag[];
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   const hasProducts = products.length > 0;
@@ -32,7 +34,22 @@ function ProductList({
               key={product.id}
               to="/dashboard/products/$id"
               params={{ id: product.id }}
-              className="block"
+              search={true}
+              resetScroll={!wide}
+              className="group block outline-offset-[-3px] aria-[current=page]:bg-primary/10 aria-[current=page]:shadow-[inset_3px_0_var(--primary)]"
+              onKeyDown={(event) => {
+                if (!wide || !["ArrowDown", "ArrowUp"].includes(event.key))
+                  return;
+                event.preventDefault();
+                const link =
+                  event.key === "ArrowDown"
+                    ? event.currentTarget.nextElementSibling
+                    : event.currentTarget.previousElementSibling;
+                if (link instanceof HTMLAnchorElement) {
+                  link.focus();
+                  link.click();
+                }
+              }}
             >
               <div
                 className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 ${idx !== products.length - 1 ? "border-b border-border" : ""}`}
@@ -54,7 +71,7 @@ function ProductList({
                     </div>
                   )}
                 </div>
-                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/40" />
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/60 group-hover:text-primary group-aria-[current=page]:text-primary" />
               </div>
             </Link>
           ))}

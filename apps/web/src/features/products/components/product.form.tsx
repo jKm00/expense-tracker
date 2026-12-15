@@ -40,7 +40,13 @@ function getProductErrorMessage(reason: string): string {
   }
 }
 
-export function ProductForm({ product }: { product: ProductWithDetails }) {
+export function ProductForm({
+  product,
+  onDirtyChange,
+}: {
+  product: ProductWithDetails;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const {
     register,
     handleSubmit,
@@ -88,6 +94,10 @@ export function ProductForm({ product }: { product: ProductWithDetails }) {
     reset({ name: product.name });
     clearErrors("name");
   }
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   return (
     <Card>

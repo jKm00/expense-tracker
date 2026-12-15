@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import type { ProductAlias, ProductWithDetails } from "../products.models";
 import { productMutations } from "../products.mutations";
@@ -34,7 +34,13 @@ function getAliasErrorMessage(reason: string): string {
   }
 }
 
-export function ProductAliasManager({ product }: { product: ProductWithDetails }) {
+export function ProductAliasManager({
+  product,
+  onDirtyChange,
+}: {
+  product: ProductWithDetails;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const [aliasName, setAliasName] = useState("");
   const [aliasFieldError, setAliasFieldError] = useState<string | null>(null);
   const [editingAliasId, setEditingAliasId] = useState<string | null>(null);
@@ -168,6 +174,11 @@ export function ProductAliasManager({ product }: { product: ProductWithDetails }
     updateAliasMutation.isPending ||
     deleteAliasMutation.isPending;
   const isEditingAliasDirty = editingAliasName !== editingAliasOriginalName;
+
+  const isDirty = isEditingAliasDirty || aliasName.trim().length > 0;
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   return (
     <Card>

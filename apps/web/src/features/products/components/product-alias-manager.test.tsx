@@ -72,7 +72,8 @@ describe("ProductAliasManager", () => {
   });
 
   it("disables alias save until the alias changes", () => {
-    render(<ProductAliasManager product={makeProductWithAlias()} />);
+    const onDirtyChange = vi.fn();
+    render(<ProductAliasManager product={makeProductWithAlias()} onDirtyChange={onDirtyChange} />);
 
     fireEvent.click(screen.getByRole("button", { name: /edit/i }));
 
@@ -83,5 +84,6 @@ describe("ProductAliasManager", () => {
     fireEvent.change(aliasInput, { target: { value: "Whole Milk 2" } });
 
     expect(saveButton.disabled).toBe(false);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
   });
 });
