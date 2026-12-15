@@ -33,6 +33,7 @@ import { Route as AppDashboardScansScanIdRouteImport } from './routes/_app/dashb
 import { Route as AppDashboardShoppingIndexRouteImport } from './routes/_app/dashboard/shopping/index'
 import { Route as AppDashboardShortcutsIndexRouteImport } from './routes/_app/dashboard/shortcuts/index'
 import { Route as AppDashboardShortcutsNewRouteImport } from './routes/_app/dashboard/shortcuts/new'
+import { Route as AppDashboardStoresIndexRouteImport } from './routes/_app/dashboard/stores/index'
 import { Route as AppDashboardTagsIndexRouteImport } from './routes/_app/dashboard/tags/index'
 import { Route as AppDashboardTagsTagIdRouteImport } from './routes/_app/dashboard/tags/$tagId'
 import { Route as AppDashboardTransactionsIndexRouteImport } from './routes/_app/dashboard/transactions/index'
@@ -173,6 +174,11 @@ const AppDashboardShortcutsNewRoute =
     path: '/dashboard/shortcuts/new',
     getParentRoute: () => AppRoute,
   } as any)
+const AppDashboardStoresIndexRoute = AppDashboardStoresIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppDashboardStoresRoute,
+} as any)
 const AppDashboardTagsIndexRoute = AppDashboardTagsIndexRouteImport.update({
   id: '/dashboard/tags/',
   path: '/dashboard/tags/',
@@ -240,7 +246,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/integrations': typeof AppDashboardIntegrationsRoute
   '/dashboard/more': typeof AppDashboardMoreRoute
   '/dashboard/profile': typeof AppDashboardProfileRoute
-  '/dashboard/stores': typeof AppDashboardStoresRoute
+  '/dashboard/stores': typeof AppDashboardStoresRouteWithChildren
   '/dashboard/year-in-review': typeof AppDashboardYearInReviewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/integrations/transactions': typeof ApiIntegrationsTransactionsRoute
@@ -257,6 +263,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/scans/': typeof AppDashboardScansIndexRoute
   '/dashboard/shopping/': typeof AppDashboardShoppingIndexRoute
   '/dashboard/shortcuts/': typeof AppDashboardShortcutsIndexRoute
+  '/dashboard/stores/': typeof AppDashboardStoresIndexRoute
   '/dashboard/tags/': typeof AppDashboardTagsIndexRoute
   '/dashboard/transactions/': typeof AppDashboardTransactionsIndexRoute
   '/dashboard/shortcuts/$id/edit': typeof AppDashboardShortcutsIdEditRoute
@@ -272,7 +279,6 @@ export interface FileRoutesByTo {
   '/dashboard/integrations': typeof AppDashboardIntegrationsRoute
   '/dashboard/more': typeof AppDashboardMoreRoute
   '/dashboard/profile': typeof AppDashboardProfileRoute
-  '/dashboard/stores': typeof AppDashboardStoresRoute
   '/dashboard/year-in-review': typeof AppDashboardYearInReviewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/integrations/transactions': typeof ApiIntegrationsTransactionsRoute
@@ -289,6 +295,7 @@ export interface FileRoutesByTo {
   '/dashboard/scans': typeof AppDashboardScansIndexRoute
   '/dashboard/shopping': typeof AppDashboardShoppingIndexRoute
   '/dashboard/shortcuts': typeof AppDashboardShortcutsIndexRoute
+  '/dashboard/stores': typeof AppDashboardStoresIndexRoute
   '/dashboard/tags': typeof AppDashboardTagsIndexRoute
   '/dashboard/transactions': typeof AppDashboardTransactionsIndexRoute
   '/dashboard/shortcuts/$id/edit': typeof AppDashboardShortcutsIdEditRoute
@@ -309,7 +316,7 @@ export interface FileRoutesById {
   '/_app/dashboard/integrations': typeof AppDashboardIntegrationsRoute
   '/_app/dashboard/more': typeof AppDashboardMoreRoute
   '/_app/dashboard/profile': typeof AppDashboardProfileRoute
-  '/_app/dashboard/stores': typeof AppDashboardStoresRoute
+  '/_app/dashboard/stores': typeof AppDashboardStoresRouteWithChildren
   '/_app/dashboard/year-in-review': typeof AppDashboardYearInReviewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/integrations/transactions': typeof ApiIntegrationsTransactionsRoute
@@ -326,6 +333,7 @@ export interface FileRoutesById {
   '/_app/dashboard/scans/': typeof AppDashboardScansIndexRoute
   '/_app/dashboard/shopping/': typeof AppDashboardShoppingIndexRoute
   '/_app/dashboard/shortcuts/': typeof AppDashboardShortcutsIndexRoute
+  '/_app/dashboard/stores/': typeof AppDashboardStoresIndexRoute
   '/_app/dashboard/tags/': typeof AppDashboardTagsIndexRoute
   '/_app/dashboard/transactions/': typeof AppDashboardTransactionsIndexRoute
   '/_app/dashboard/shortcuts/$id/edit': typeof AppDashboardShortcutsIdEditRoute
@@ -362,6 +370,7 @@ export interface FileRouteTypes {
     | '/dashboard/scans/'
     | '/dashboard/shopping/'
     | '/dashboard/shortcuts/'
+    | '/dashboard/stores/'
     | '/dashboard/tags/'
     | '/dashboard/transactions/'
     | '/dashboard/shortcuts/$id/edit'
@@ -377,7 +386,6 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/more'
     | '/dashboard/profile'
-    | '/dashboard/stores'
     | '/dashboard/year-in-review'
     | '/api/auth/$'
     | '/api/integrations/transactions'
@@ -394,6 +402,7 @@ export interface FileRouteTypes {
     | '/dashboard/scans'
     | '/dashboard/shopping'
     | '/dashboard/shortcuts'
+    | '/dashboard/stores'
     | '/dashboard/tags'
     | '/dashboard/transactions'
     | '/dashboard/shortcuts/$id/edit'
@@ -430,6 +439,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard/scans/'
     | '/_app/dashboard/shopping/'
     | '/_app/dashboard/shortcuts/'
+    | '/_app/dashboard/stores/'
     | '/_app/dashboard/tags/'
     | '/_app/dashboard/transactions/'
     | '/_app/dashboard/shortcuts/$id/edit'
@@ -618,6 +628,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardShortcutsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/dashboard/stores/': {
+      id: '/_app/dashboard/stores/'
+      path: '/'
+      fullPath: '/dashboard/stores/'
+      preLoaderRoute: typeof AppDashboardStoresIndexRouteImport
+      parentRoute: typeof AppDashboardStoresRoute
+    }
     '/_app/dashboard/tags/': {
       id: '/_app/dashboard/tags/'
       path: '/dashboard/tags'
@@ -727,6 +744,17 @@ const AppDashboardTransactionsRouteRouteWithChildren =
     AppDashboardTransactionsRouteRouteChildren,
   )
 
+interface AppDashboardStoresRouteChildren {
+  AppDashboardStoresIndexRoute: typeof AppDashboardStoresIndexRoute
+}
+
+const AppDashboardStoresRouteChildren: AppDashboardStoresRouteChildren = {
+  AppDashboardStoresIndexRoute: AppDashboardStoresIndexRoute,
+}
+
+const AppDashboardStoresRouteWithChildren =
+  AppDashboardStoresRoute._addFileChildren(AppDashboardStoresRouteChildren)
+
 interface AppRouteChildren {
   AppDashboardProductsRouteRoute: typeof AppDashboardProductsRouteRouteWithChildren
   AppDashboardTransactionsRouteRoute: typeof AppDashboardTransactionsRouteRouteWithChildren
@@ -734,7 +762,7 @@ interface AppRouteChildren {
   AppDashboardIntegrationsRoute: typeof AppDashboardIntegrationsRoute
   AppDashboardMoreRoute: typeof AppDashboardMoreRoute
   AppDashboardProfileRoute: typeof AppDashboardProfileRoute
-  AppDashboardStoresRoute: typeof AppDashboardStoresRoute
+  AppDashboardStoresRoute: typeof AppDashboardStoresRouteWithChildren
   AppDashboardYearInReviewRoute: typeof AppDashboardYearInReviewRoute
   AppDashboardIndexRoute: typeof AppDashboardIndexRoute
   AppDashboardRecurringNewRoute: typeof AppDashboardRecurringNewRoute
@@ -759,7 +787,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardIntegrationsRoute: AppDashboardIntegrationsRoute,
   AppDashboardMoreRoute: AppDashboardMoreRoute,
   AppDashboardProfileRoute: AppDashboardProfileRoute,
-  AppDashboardStoresRoute: AppDashboardStoresRoute,
+  AppDashboardStoresRoute: AppDashboardStoresRouteWithChildren,
   AppDashboardYearInReviewRoute: AppDashboardYearInReviewRoute,
   AppDashboardIndexRoute: AppDashboardIndexRoute,
   AppDashboardRecurringNewRoute: AppDashboardRecurringNewRoute,
