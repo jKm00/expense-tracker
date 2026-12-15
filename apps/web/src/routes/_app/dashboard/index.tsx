@@ -1,3 +1,4 @@
+import { useWideLayout } from "@/hooks/use-wide-layout";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   PageHeader,
@@ -21,7 +22,7 @@ import { useAuth } from "@/features/auth/auth.provider";
 import { YearInReviewBanner } from "@/features/year-in-review/components/year-in-review-banner";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense } from "react";
 import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
 const MonthlySpending = lazy(
   () => import("@/features/home/components/monthly-spending"),
@@ -64,19 +65,11 @@ export const Route = createFileRoute("/_app/dashboard/")({
 
 function RouteComponent() {
   const { user } = useAuth();
-  const container = useRef<HTMLDivElement>(null);
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) =>
-      setWide(entry.contentRect.width >= 1100),
-    );
-    observer.observe(container.current!);
-    return () => observer.disconnect();
-  }, []);
+  const wide = useWideLayout();
   const firstName = user?.name?.split(" ")[0] || "there";
 
   return (
-    <div ref={container} className="@container/home mx-auto max-w-[1840px]">
+    <div className="@container/home mx-auto max-w-[1840px]">
       <div className="mx-auto max-w-4xl space-y-6 @min-[1100px]/home:max-w-none">
         <PageHeader>
           <PageHeaderTitle>Hey, {firstName}</PageHeaderTitle>

@@ -1,3 +1,4 @@
+import { useWideLayout } from "@/hooks/use-wide-layout";
 import { Outlet, useNavigate } from "@tanstack/react-router";
 import { MousePointer2, type LucideIcon } from "lucide-react";
 import {
@@ -6,7 +7,7 @@ import {
   useContext,
   useEffect,
   useRef,
-  useState,
+  useLayoutEffect,
   type ReactNode,
 } from "react";
 import { SkeletonCard } from "./skeletons/skeleton-card";
@@ -34,19 +35,8 @@ export function SplitView({
   overviewLabel: string;
   children: (wide: boolean) => ReactNode;
 }) {
-  const container = useRef<HTMLDivElement>(null);
-
-  const [wide, setWide] = useState(false);
+  const wide = useWideLayout();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const node = container.current!;
-    const observer = new ResizeObserver(([entry]) =>
-      setWide(entry.contentRect.width >= 1100),
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!wide || !selectedId) return;
@@ -72,7 +62,7 @@ export function SplitView({
   const showList =
     !creating && (wide || !selectedId || to === "/dashboard/stores");
   return (
-    <div ref={container} className="mx-auto max-w-[1840px]">
+    <div className="mx-auto max-w-[1840px]">
       <div
         className={
           wide && !creating
@@ -145,7 +135,7 @@ function SplitSidebar({
   const sidebar = useRef<HTMLDivElement>(null);
 
   // Fill the space below the header until the list sticks to the viewport.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = sidebar.current;
     if (!wide || !node) return;
     function fitSidebar() {
