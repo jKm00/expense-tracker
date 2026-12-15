@@ -28,7 +28,13 @@ function ProductList({
     <div className="space-y-2">
       {title}
       {hasProducts ? (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div
+          className={
+            wide
+              ? undefined
+              : "overflow-hidden rounded-xl border border-border bg-card"
+          }
+        >
           {products.map((product, idx) => (
             <Link
               key={product.id}

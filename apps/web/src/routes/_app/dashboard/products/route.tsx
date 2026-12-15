@@ -126,7 +126,7 @@ function RouteComponent() {
       <div
         className={
           wide && !creating
-            ? "flex h-[calc(100dvh-4rem)] flex-col gap-6"
+            ? "flex min-h-[calc(100dvh-4rem)] flex-col gap-6"
             : "mx-auto max-w-4xl space-y-6"
         }
       >
@@ -134,32 +134,60 @@ function RouteComponent() {
         <div
           className={
             wide && !creating
-              ? "grid min-h-0 flex-1 grid-rows-1 grid-cols-[minmax(420px,36%)_minmax(0,1fr)] gap-8"
+              ? "grid flex-1 grid-cols-[minmax(420px,36%)_minmax(0,1fr)] gap-8"
               : undefined
           }
         >
           {showCatalog && (
-            <Suspense fallback={<ProductsContentSkeleton wide={wide} />}>
-              <ProductsContent
-                wide={wide}
-                search={search}
-                setSearch={setSearch}
-              />
-            </Suspense>
+            <div
+              className={
+                wide ? "sticky top-4 h-0 min-w-0 self-start" : undefined
+              }
+            >
+              <Suspense fallback={<ProductsContentSkeleton wide={wide} />}>
+                <ProductsContent
+                  wide={wide}
+                  search={search}
+                  setSearch={setSearch}
+                />
+              </Suspense>
+            </div>
           )}
           <div
-            key={detail?.params.id ?? "overview"}
             className={
-              wide && !creating
-                ? "min-w-0 overflow-y-auto overscroll-contain px-1"
-                : undefined
+              wide && !creating ? "flex min-w-0 flex-col gap-8 px-1" : undefined
             }
           >
-            <CatalogWide.Provider value={wide}>
-              <CatalogSearch.Provider value={setSearch}>
+            {wide && !creating && (
+              <section
+                aria-label="Catalog overview"
+                className="@container shrink-0 space-y-4 border-b pb-8"
+              >
+                <Suspense
+                  fallback={
+                    <div className="grid grid-cols-3 gap-3">
+                      <SkeletonCard />
+                      <SkeletonCard />
+                      <SkeletonCard />
+                    </div>
+                  }
+                >
+                  <OverviewStats setSearch={setSearch} />
+                </Suspense>
+              </section>
+            )}
+            <div
+              key={detail?.params.id ?? "overview"}
+              className={
+                wide && !creating
+                  ? "flex min-h-64 flex-auto flex-col"
+                  : undefined
+              }
+            >
+              <CatalogWide.Provider value={wide}>
                 <Outlet />
-              </CatalogSearch.Provider>
-            </CatalogWide.Provider>
+              </CatalogWide.Provider>
+            </div>
           </div>
         </div>
       </div>
@@ -168,7 +196,6 @@ function RouteComponent() {
 }
 
 export const CatalogWide = createContext(false);
-export const CatalogSearch = createContext<(value: string) => void>(() => {});
 
 function CatalogHeader() {
   return (
@@ -268,6 +295,27 @@ function ProductsContent({
     });
   const debouncedSearch = useDebouncedValue(search, 300);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const sidebar = useRef<HTMLDivElement>(null);
+
+  // Fill the space below the header until the list sticks to the viewport.
+  useEffect(() => {
+    const node = sidebar.current;
+    if (!wide || !node) return;
+    function fitSidebar() {
+      if (!node) return;
+      node.style.setProperty(
+        "--sidebar-top",
+        `${node.getBoundingClientRect().top}px`,
+      );
+    }
+    fitSidebar();
+    window.addEventListener("scroll", fitSidebar, { passive: true });
+    window.addEventListener("resize", fitSidebar);
+    return () => {
+      window.removeEventListener("scroll", fitSidebar);
+      window.removeEventListener("resize", fitSidebar);
+    };
+  }, [wide]);
 
   const {
     data: [expectedError, kpis],
@@ -345,7 +393,12 @@ function ProductsContent({
 
   return (
     <div
-      className={wide ? "flex min-h-0 min-w-0 flex-col gap-4" : "space-y-6 @container"}
+      ref={sidebar}
+      className={
+        wide
+          ? "flex h-[calc(100dvh-var(--sidebar-top,8rem)-2rem)] flex-col gap-4"
+          : "space-y-6 @container"
+      }
     >
       {!wide && <CatalogStats kpis={kpis} />}
       <Input
@@ -381,7 +434,9 @@ function ProductsContent({
       <div
         key={`${activeTab}:${debouncedSearch}`}
         className={
-          wide ? "min-h-0 overflow-y-auto overscroll-contain pr-1" : undefined
+          wide
+            ? `min-h-0 flex-1 overflow-y-auto overscroll-contain ${activeProducts.length ? "rounded-xl border bg-card [scrollbar-width:thin]" : ""}`
+            : undefined
         }
       >
         {activeIsPending ? (
@@ -475,7 +530,11 @@ function ProductsContent({
         )}
         <div
           ref={loadMoreRef}
-          className="flex min-h-10 items-center justify-center"
+          className={
+            wide && !activeHasNextPage
+              ? "hidden"
+              : "flex min-h-10 items-center justify-center"
+          }
         >
           {activeIsPending ? null : activeIsFetchingNextPage ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -493,7 +552,40 @@ function ProductsContent({
   );
 }
 
-export function CatalogStats({ kpis }: { kpis: ProductKpis }) {
+function OverviewStats({ setSearch }: { setSearch: (value: string) => void }) {
+  const {
+    data: [error, kpis],
+    error: unexpectedError,
+  } = useSuspenseQuery(productQueries.getProductKpisOptions());
+
+  if (error || unexpectedError) return <UnexpectedError />;
+  return (
+    <>
+      <CatalogStats kpis={kpis} />
+      {kpis.untagged > 0 && (
+        <div className="flex items-center gap-3 rounded-xl border bg-card p-4">
+          <PackageX className="size-5 text-primary" aria-hidden />
+          <p className="flex-1 text-sm font-medium">
+            {kpis.untagged}{" "}
+            {kpis.untagged === 1 ? "product needs" : "products need"} tags
+          </p>
+          <Button asChild variant="outline" size="sm">
+            <Link
+              to="/dashboard/products"
+              search={{ tab: "untagged" }}
+              onClick={() => setSearch("")}
+              resetScroll={false}
+            >
+              View untagged
+            </Link>
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function CatalogStats({ kpis }: { kpis: ProductKpis }) {
   return (
     <div className="grid gap-3 @lg:grid-cols-2 @xl:grid-cols-3">
       <div className="@lg:col-span-2 @xl:col-span-1">
