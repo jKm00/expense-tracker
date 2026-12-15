@@ -26,10 +26,10 @@ import { productQueries } from "@/features/products/products.queries";
 import { tagsQueries } from "@/features/tags/tags.queries";
 import { formatAmount } from "@/utils/format";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useBlocker } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Archive, Calendar, Merge, ShoppingCart, Trash, X } from "lucide-react";
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_app/dashboard/products/$id/")({
@@ -132,14 +132,6 @@ function ProductHeaderActions() {
 }
 
 function ProductDetails() {
-  const [nameDirty, setNameDirty] = useState(false);
-  const [aliasDirty, setAliasDirty] = useState(false);
-  useBlocker({
-    disabled: !nameDirty && !aliasDirty,
-    shouldBlockFn: ({ current, next }) =>
-      current.pathname !== next.pathname &&
-      !window.confirm("Discard unsaved product changes?"),
-  });
   const { id } = Route.useParams();
   const {
     data: [expectedProductError, product],
@@ -243,10 +235,9 @@ function ProductDetails() {
 
       <div className="grid items-start gap-6 @min-[900px]:grid-cols-2">
         <div className="min-w-0 space-y-6">
-          <ProductForm product={product} onDirtyChange={setNameDirty} />
+          <ProductForm product={product} />
           <ProductAliasManager
             product={product}
-            onDirtyChange={setAliasDirty}
           />
         </div>
         <Suspense fallback={<Skeleton className="h-32 w-full rounded-xl" />}>

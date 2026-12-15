@@ -5,12 +5,7 @@ import {
   ExpectedErrorTitle,
 } from "@/components/custom/errors/expected-error";
 import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
-import {
-  PageHeader,
-  PageHeaderBackButton,
-  PageHeaderTitle,
-  PageHeaderDescription,
-} from "@/components/custom/page-header";
+import { FormPage } from "@/components/custom/form";
 import { productQueries } from "@/features/products/products.queries";
 import { tagsQueries } from "@/features/tags/tags.queries";
 import { TransactionDraftWorkspace } from "@/features/transactions/components/transaction-draft-workspace";
@@ -37,18 +32,11 @@ export const Route = createFileRoute("/_app/dashboard/transactions/new")({
 
 function RouteComponent() {
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader>
-        <PageHeaderBackButton />
-        <PageHeaderTitle>New Transaction</PageHeaderTitle>
-        <PageHeaderDescription>
-          Document a new transaction manually or from a receipt scan
-        </PageHeaderDescription>
-      </PageHeader>
-      <Suspense fallback={<SkeletonForm fields={4} />}>
+    <FormPage title="New transaction" wide>
+      <Suspense fallback={<SkeletonForm fields={[2, 3, 2]} />}>
         <NewTransactionContent />
       </Suspense>
-    </div>
+    </FormPage>
   );
 }
 

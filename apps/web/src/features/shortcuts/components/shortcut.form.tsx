@@ -1,26 +1,24 @@
-import { Button } from "@/components/ui/button";
 import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
 import {
   Form,
+  FormSection,
+  FormRow,
+  FormActions,
   FormField,
   FormFieldError,
   FormFieldLabel,
 } from "@/components/custom/form";
-import { LoaderButton } from "@/components/custom/loader.button";
+
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import { productQueries } from "@/features/products/products.queries";
-import { entryTypes } from "@/features/transactions/transactions.models";
+import { EntryTypeButtons } from "@/features/transactions/components/entry-type";
+import { ShortcutTileContent } from "./shortcut-tile";
+import { Zap, Package } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -56,6 +54,7 @@ export function ShortcutForm({
     reset,
     formState: { errors, isDirty },
   } = useForm<CreateShortcutDTO>({
+    mode: "onBlur",
     resolver: zodResolver(createShortcutSchema),
     defaultValues: {
       name: shortcut?.name ?? "",
@@ -66,12 +65,6 @@ export function ShortcutForm({
     },
   });
 
-  useBlocker({
-    disabled: !shortcut || !isDirty,
-    shouldBlockFn: ({ current, next }) =>
-      current.pathname !== next.pathname &&
-      !window.confirm("Discard unsaved shortcut changes?"),
-  });
   const selectedIds = watch("productIds");
   const filteredProducts = useMemo(() => {
     const term = productSearch.trim().toLowerCase();
@@ -102,11 +95,12 @@ export function ShortcutForm({
       } else {
         toast.success(shortcut ? "Shortcut updated" : "Shortcut created");
         if (
+          shortcut &&
           editor.current &&
           getComputedStyle(editor.current).display === "grid"
         )
           reset(data);
-        else void navigate({ to: "/dashboard/shortcuts", ignoreBlocker: true });
+        else void navigate({ to: "/dashboard/shortcuts" });
       }
     };
     const onError = () =>
@@ -125,51 +119,57 @@ export function ShortcutForm({
   });
 
   if (productError || unexpected) return <UnexpectedError />;
+  const price = watch("price");
+  const name = watch("name").trim();
+  const missing = !name || !selectedIds.length;
   return (
-    <Form onSubmit={onSubmit}>
-      <div className="space-y-6 split:space-y-0 split:rounded-xl split:border split:bg-card">
-        <div
-          ref={editor}
-          className="space-y-6 split:space-y-0 split:grid split:gap-6 split:p-4 split:@min-[900px]:grid-cols-2"
-        >
-          <div className="min-w-0 space-y-6">
+    <Form onSubmit={onSubmit} fill={!shortcut}>
+      <div
+        ref={editor}
+        className={
+          shortcut
+            ? "space-y-4 split:space-y-0 split:grid split:items-start split:gap-4 split:@min-[900px]:grid-cols-2"
+            : "flex grow flex-col gap-4"
+        }
+      >
+        <FormSection title="Shortcut details" icon={Zap}>
+          <Controller
+            name="type"
+            control={control}
+            render={({ field }) => (
+              <EntryTypeButtons value={field.value} onChange={field.onChange} />
+            )}
+          />
+          <FormField>
+            <FormFieldLabel htmlFor="shortcut-name">Name</FormFieldLabel>
+            <Input
+              id="shortcut-name"
+              aria-invalid={!!errors.name}
+              {...register("name")}
+              placeholder="Energy drink"
+            />
+            <FormFieldError>{errors.name?.message}</FormFieldError>
+          </FormField>
+          <FormRow>
             <FormField>
-              <FormFieldLabel required>Name</FormFieldLabel>
-              <Input {...register("name")} placeholder="Energy drink" />
-              <FormFieldError>{errors.name?.message}</FormFieldError>
-            </FormField>
-
-            <FormField>
-              <FormFieldLabel>Store</FormFieldLabel>
-              <Input {...register("store")} placeholder="Optional" />
+              <FormFieldLabel htmlFor="shortcut-store" optional>
+                Store
+              </FormFieldLabel>
+              <Input
+                id="shortcut-store"
+                aria-invalid={!!errors.store}
+                {...register("store")}
+                placeholder="Store name"
+              />
               <FormFieldError>{errors.store?.message}</FormFieldError>
             </FormField>
-
             <FormField>
-              <FormFieldLabel required>Type</FormFieldLabel>
-              <Controller
-                name="type"
-                control={control}
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {entryTypes.map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {type.charAt(0).toUpperCase() + type.slice(1)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </FormField>
-
-            <FormField>
-              <FormFieldLabel>Price</FormFieldLabel>
+              <FormFieldLabel htmlFor="shortcut-price" optional>
+                Price
+              </FormFieldLabel>
               <Input
+                id="shortcut-price"
+                aria-invalid={!!errors.price}
                 {...register("price", {
                   setValueAs: (value: string) => {
                     const trimmed = value?.trim().replace(",", ".");
@@ -177,91 +177,99 @@ export function ShortcutForm({
                   },
                 })}
                 inputMode="decimal"
-                placeholder="Leave empty to enter it every time"
+                placeholder="Ask each time"
               />
               <FormFieldError>{errors.price?.message}</FormFieldError>
             </FormField>
-          </div>
-
-          <FormField>
-            <FormFieldLabel required>Products</FormFieldLabel>
-            <p className="text-xs text-muted-foreground">
-              With one product it is used directly. With several, you pick one
-              each time you run the shortcut.
+          </FormRow>
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-muted-foreground">
+              Home preview
             </p>
-            <Input
-              aria-label="Search products"
-              placeholder="Search products..."
-              value={productSearch}
-              onChange={(e) => setProductSearch(e.target.value)}
-            />
-            <div className="relative max-h-56 overflow-y-auto rounded-lg border border-border">
-              {products.length === 0 ? (
-                <p className="p-3 text-sm text-muted-foreground">
-                  You have no products yet.{" "}
-                  <Link
-                    to="/dashboard/products/new"
-                    className="underline underline-offset-4"
-                  >
-                    Create one
-                  </Link>{" "}
-                  first.
-                </p>
-              ) : filteredProducts.length === 0 ? (
-                <p className="p-3 text-sm text-muted-foreground">
-                  No products match your search.
-                </p>
-              ) : (
-                filteredProducts.map((product) => (
-                  <label
-                    key={product.id}
-                    className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-muted/50"
-                  >
-                    <Checkbox
-                      checked={selectedIds.includes(product.id)}
-                      onCheckedChange={(checked) =>
-                        toggleProduct(product.id, checked === true)
-                      }
-                    />
-                    {product.name}
-                  </label>
-                ))
-              )}
+            <div className="flex min-h-14 items-center gap-3 rounded-lg bg-muted/50 px-3 py-2">
+              <ShortcutTileContent
+                preview
+                shortcut={{
+                  name: name || "Shortcut name",
+                  type: watch("type"),
+                  store: watch("store") || null,
+                  price: price && Number.isFinite(Number(price)) ? price : null,
+                  products: products.filter((p) => selectedIds.includes(p.id)),
+                }}
+              />
             </div>
-            <p className="text-xs text-muted-foreground">
-              {selectedIds.length} selected
-            </p>
-            <FormFieldError>{errors.productIds?.message}</FormFieldError>
-          </FormField>
-        </div>
-        <div className="space-y-4 split:space-y-0 split:flex split:flex-wrap split:items-center split:justify-end split:gap-2 split:border-t split:p-4">
-          {submitError && (
-            <p className="text-xs text-destructive">{submitError}</p>
-          )}
-
-          {shortcut && isDirty && (
-            <Button
-              type="button"
-              variant="outline"
-              className="stacked:hidden"
-              disabled={isPending}
-              onClick={() => {
-                reset();
-                setSubmitError(null);
-              }}
-            >
-              Discard changes
-            </Button>
-          )}
-          <LoaderButton
-            type="submit"
-            isLoading={isPending}
-            disabled={isPending || (!!shortcut && !isDirty)}
+          </div>
+        </FormSection>
+        <FormSection title="Products" icon={Package} fill>
+          <p className="text-xs text-muted-foreground">
+            With one product it is used directly. With several, you pick one
+            each time you run the shortcut.
+          </p>
+          <Input
+            aria-label="Search products"
+            placeholder="Search products..."
+            value={productSearch}
+            onChange={(e) => setProductSearch(e.target.value)}
+          />
+          <div
+            className={`relative overflow-y-auto rounded-lg border border-border ${shortcut ? "max-h-[max(14rem,calc(100dvh-22rem))]" : "h-0 min-h-56 grow"}`}
           >
-            {shortcut ? "Save changes" : "Create shortcut"}
-          </LoaderButton>
-        </div>
+            {products.length === 0 ? (
+              <p className="p-3 text-sm text-muted-foreground">
+                You have no products yet.{" "}
+                <Link
+                  to="/dashboard/products/new"
+                  className="underline underline-offset-4"
+                >
+                  Create one
+                </Link>{" "}
+                first.
+              </p>
+            ) : filteredProducts.length === 0 ? (
+              <p className="p-3 text-sm text-muted-foreground">
+                No products match your search.
+              </p>
+            ) : (
+              filteredProducts.map((product) => (
+                <label
+                  key={product.id}
+                  className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-muted/50"
+                >
+                  <Checkbox
+                    checked={selectedIds.includes(product.id)}
+                    onCheckedChange={(checked) =>
+                      toggleProduct(product.id, checked === true)
+                    }
+                  />
+                  {product.name}
+                </label>
+              ))
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {selectedIds.length} selected
+          </p>
+          <FormFieldError>{errors.productIds?.message}</FormFieldError>
+        </FormSection>
       </div>
+      <FormActions
+        cancelDisabled={!!shortcut && !isDirty}
+        pending={isPending}
+        disabled={missing || (!!shortcut && !isDirty)}
+        hint={
+          missing ? "Enter a name and select at least one product." : undefined
+        }
+        error={submitError}
+        cancelLabel={shortcut ? "Discard" : "Cancel"}
+        onCancel={() => {
+          if (shortcut) {
+            reset();
+            setSubmitError(null);
+          } else void navigate({ to: "/dashboard/shortcuts" });
+        }}
+      >
+        {shortcut ? "Save changes" : "Create shortcut"}
+      </FormActions>
     </Form>
   );
 }

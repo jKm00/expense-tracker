@@ -1,29 +1,24 @@
-import { useBlocker } from "@tanstack/react-router";
 import {
   Form,
+  FormActions,
+  FormSection,
   FormField,
   FormFieldError,
   FormFieldLabel,
 } from "@/components/custom/form";
-import { LoaderButton } from "@/components/custom/loader.button";
+
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { RefreshCcw, RotateCcw } from "lucide-react";
+import { RefreshCcw, Tag as TagIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { updateTagSchema } from "../tags.dtos";
 import { Tag } from "../tags.models";
 import { tagsMutations } from "../tags.mutations";
+import { TagBadge } from "./tag";
 import { tagUtils } from "../tags.utils";
 
 function toFormValues(tag: Tag) {
@@ -114,19 +109,26 @@ export function EditTagFields({
   return (
     <>
       <FormField>
-        <FormFieldLabel required>Tag Name</FormFieldLabel>
-        <Input {...register("name")} placeholder="Grocery, Meat..." />
+        <FormFieldLabel htmlFor="edit-tag-name">Tag name</FormFieldLabel>
+        <Input
+          id="edit-tag-name"
+          aria-invalid={!!errors.name}
+          {...register("name")}
+          placeholder="Grocery, Meat..."
+        />
         <FormFieldError>{errors.name?.message}</FormFieldError>
       </FormField>
       <FormField>
-        <FormFieldLabel>
-          Color <span className="text-muted-foreground">(Optional)</span>
+        <FormFieldLabel optional htmlFor="edit-tag-color">
+          Color
         </FormFieldLabel>
         <div className="flex gap-2">
           <Input
+            id="edit-tag-color"
             readOnly
+            aria-invalid={!!errors.color}
             {...register("color")}
-            placeholder="Generate color >>>"
+            placeholder="Default color"
             className="border-muted"
             style={{
               borderColor: hexValues.border,
@@ -149,6 +151,15 @@ export function EditTagFields({
             <RefreshCcw className="size-4" />
           </Button>
         </div>
+        <TagBadge
+          variant="outline"
+          tag={{ color: color ?? null }}
+          className="max-w-full"
+        >
+          <span className="truncate">
+            {watch("name")?.trim() || "Tag name"}
+          </span>
+        </TagBadge>
         <FormFieldError>{errors.color?.message}</FormFieldError>
       </FormField>
     </>
@@ -159,52 +170,21 @@ export function EditTagForm({ tag }: { tag: Tag }) {
   const { form, mutation, submitError, onSubmit, discardChanges } =
     useEditTagForm(tag);
   const { isDirty } = form.formState;
-  useBlocker({
-    disabled: !isDirty,
-    shouldBlockFn: ({ current, next }) =>
-      current.pathname !== next.pathname && !window.confirm("Discard unsaved changes?"),
-  });
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>General</CardTitle>
-        <CardDescription>General information about this tag</CardDescription>
-      </CardHeader>
-      <Form onSubmit={onSubmit}>
-        <CardContent className="space-y-4">
-          <EditTagFields form={form} />
-        </CardContent>
-        <CardFooter className="mt-4 flex flex-wrap gap-3 border-t items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            {isDirty ? "You have unsaved changes." : "No unsaved changes."}
-          </p>
-          <div className="flex gap-2">
-            {isDirty ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={mutation.isPending}
-                onClick={discardChanges}
-              >
-                <RotateCcw className="size-3.5" /> Discard changes
-              </Button>
-            ) : null}
-            <LoaderButton
-              type="submit"
-              isLoading={mutation.isPending}
-              disabled={!isDirty || mutation.isPending}
-            >
-              Save
-            </LoaderButton>
-          </div>
-          {submitError ? (
-            <p className="w-full text-sm text-destructive sm:text-right">
-              {submitError}
-            </p>
-          ) : null}
-        </CardFooter>
-      </Form>
-    </Card>
+    <Form onSubmit={onSubmit}>
+      <FormSection icon={TagIcon} title="Tag details">
+        <EditTagFields form={form} />
+      </FormSection>
+      <FormActions
+        cancelDisabled={!isDirty}
+        pending={mutation.isPending}
+        disabled={!isDirty}
+        onCancel={discardChanges}
+        cancelLabel="Discard"
+        error={submitError}
+      >
+        Save changes
+      </FormActions>
+    </Form>
   );
 }

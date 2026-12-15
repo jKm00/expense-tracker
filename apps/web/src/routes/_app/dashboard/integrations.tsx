@@ -1,12 +1,13 @@
-import { Fragment } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  Form,
+  FormField,
+  FormFieldLabel,
+  FormFieldError,
+  FormDialog,
+  FormActions,
+} from "@/components/custom/form";
+import { Fragment } from "react";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -77,7 +78,6 @@ import {
   Copy,
   History,
   Info,
-  KeyRound,
   MoreVertical,
   Plus,
   LoaderCircle,
@@ -683,19 +683,27 @@ function CreateTokenDialog() {
   const [revealedToken, setRevealedToken] = useState<string | null>(null);
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [tokenCopied, setTokenCopied] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const createToken = integrationMutations.createIntegrationToken();
   const {
     register,
+    watch,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm<CreateIntegrationTokenDTO>({
+    mode: "onBlur",
     resolver: zodResolver(createIntegrationTokenSchema),
     defaultValues: { name: "" },
   });
 
   const onSubmit = handleSubmit((data) => {
+    setSubmitError(null);
     createToken.mutate(data, {
+      onError: () =>
+        setSubmitError(
+          "Could not create token. Check your connection and try again.",
+        ),
       onSuccess: ([error, result]) => {
         if (error) {
           const reason = error.reason;
@@ -703,7 +711,7 @@ function CreateTokenDialog() {
             reason === "INTEGRATION_TOKEN_LIMIT_REACHED"
               ? "You already have 10 active tokens. Revoke one before creating another."
               : "Failed to create token. Please try again.";
-          toast.error(message);
+          setSubmitError(message);
           return;
         }
 
@@ -749,6 +757,7 @@ function CreateTokenDialog() {
         if (!next) {
           setRevealedToken(null);
           setTokenCopied(false);
+          setSubmitError(null);
           reset();
         }
         setOpen(next);
@@ -761,50 +770,54 @@ function CreateTokenDialog() {
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="sm:max-w-lg"
+        className={revealedToken ? "sm:max-w-lg" : "sm:max-w-sm"}
         showCloseButton={!createToken.isPending}
         onInteractOutside={(event) => {
           if (revealedToken) event.preventDefault();
         }}
       >
-        <DialogHeader>
-          <DialogTitle>
-            {revealedToken ? "API token created" : "Create API token"}
-          </DialogTitle>
-          <DialogDescription>
-            {revealedToken
+        <FormDialog
+          title={revealedToken ? "API token created" : "New API token"}
+          description={
+            revealedToken
               ? "Save your token before closing this window."
-              : "Give this token a name so you can recognize its requests."}
-          </DialogDescription>
-        </DialogHeader>
-        {!revealedToken && (
-          <form onSubmit={onSubmit} className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="integration-token-name">Token name</Label>
-              <Input
-                id="integration-token-name"
-                placeholder="Apple Pay iPhone"
-                {...register("name")}
-              />
-              {errors.name?.message ? (
-                <p className="text-xs text-destructive">
-                  {errors.name.message}
-                </p>
-              ) : null}
-            </div>
-
-            <LoaderButton
-              type="submit"
-              size="sm"
-              isLoading={createToken.isPending}
-              disabled={createToken.isPending}
-            >
-              <KeyRound className="size-4" />
-              Create token
-            </LoaderButton>
-          </form>
-        )}
-
+              : "Give this token a name so you can recognize its requests."
+          }
+        >
+          {!revealedToken && (
+            <Form onSubmit={onSubmit}>
+              <FormField>
+                <FormFieldLabel htmlFor="integration-token-name">
+                  Token name
+                </FormFieldLabel>
+                <Input
+                  id="integration-token-name"
+                  placeholder="Apple Pay iPhone"
+                  aria-invalid={!!errors.name}
+                  {...register("name")}
+                />
+                <FormFieldError>{errors.name?.message}</FormFieldError>
+              </FormField>
+              <FormActions
+                pending={createToken.isPending}
+                error={submitError}
+                disabled={!watch("name").trim()}
+                hint={
+                  !watch("name").trim()
+                    ? "Enter a token name to continue."
+                    : undefined
+                }
+                onCancel={() => {
+                  reset();
+                  setSubmitError(null);
+                  setOpen(false);
+                }}
+              >
+                Create token
+              </FormActions>
+            </Form>
+          )}
+        </FormDialog>
         {revealedToken ? (
           <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
             <div className="flex items-start justify-between gap-3">
@@ -1367,7 +1380,10 @@ function IntegrationLogsCard({
               Filter by token
             </Label>
             <Select value={selectedTokenId} onValueChange={onSelect}>
-              <SelectTrigger id="integration-log-token-filter" className="w-full">
+              <SelectTrigger
+                id="integration-log-token-filter"
+                className="w-full"
+              >
                 <SelectValue placeholder="All tokens" />
               </SelectTrigger>
               <SelectContent>

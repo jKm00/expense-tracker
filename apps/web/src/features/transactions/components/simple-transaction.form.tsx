@@ -119,7 +119,7 @@ export function SimpleTransactionForm({ products }: { products: Product[] }) {
           <FormField>
             <FormFieldLabel>Price</FormFieldLabel>
             <Input
-              {...register("price")}
+              aria-invalid={!!errors.price} {...register("price")}
               inputMode="decimal"
               placeholder="123.45,-"
               className="h-11 md:h-9 text-base md:text-sm px-3"

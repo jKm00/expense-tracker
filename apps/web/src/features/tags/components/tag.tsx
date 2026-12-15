@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils.ts";
 
 export type TagBadgeProps = React.ComponentProps<"span"> &
   VariantProps<typeof badgeVariants> & {
-    tag: Tag;
+    tag: Pick<Tag, "color">;
   };
 
 export function TagBadge({
