@@ -1,3 +1,28 @@
+import { Fragment } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import { SkeletonList } from "@/components/custom/skeletons/skeleton-list";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -16,7 +41,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -24,6 +48,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import {
   Sheet,
   SheetClose,
@@ -53,6 +78,8 @@ import {
   History,
   Info,
   KeyRound,
+  MoreVertical,
+  Plus,
   LoaderCircle,
   TerminalSquare,
   ShieldCheck,
@@ -215,6 +242,13 @@ function getStatusBadgeVariant(
 }
 
 function RouteComponent() {
+  const [selectedTokenId, setSelectedTokenId] = useState("all");
+  const logsRef = useRef<HTMLDivElement>(null);
+  function filterLogs(id: string) {
+    setSelectedTokenId(id);
+    if (logsRef.current && logsRef.current.getBoundingClientRect().top < 0)
+      logsRef.current.scrollIntoView({ block: "start" });
+  }
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
   const {
     data: [expectedError, tokens],
@@ -235,34 +269,45 @@ function RouteComponent() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader>
-        <PageHeaderTitle>
-          <span className="inline-flex items-center gap-2">Integrations</span>
-        </PageHeaderTitle>
-        <PageHeaderDescription>
-          Create a token to let trusted automations and apps send transactions
-          into your account.
-        </PageHeaderDescription>
-        <PageHeaderActions>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setHowItWorksOpen(true)}
-          >
-            <Info className="size-4" />
-            How it works
-          </Button>
-        </PageHeaderActions>
-      </PageHeader>
+    <div className="@container/integrations mx-auto max-w-[1840px]">
+      <div className="mx-auto max-w-4xl space-y-6 @min-[1100px]/integrations:max-w-none">
+        <PageHeader>
+          <PageHeaderTitle>
+            <span className="inline-flex items-center gap-2">Integrations</span>
+          </PageHeaderTitle>
+          <PageHeaderDescription>
+            Create a token to let trusted automations and apps send transactions
+            into your account.
+          </PageHeaderDescription>
+          <PageHeaderActions>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setHowItWorksOpen(true)}
+            >
+              <Info className="size-4" />
+              <span className="max-md:sr-only">How it works</span>
+            </Button>
+            <CreateTokenDialog />
+          </PageHeaderActions>
+        </PageHeader>
 
-      <CreateTokenCard />
-
-      <TokenListCard tokens={tokens} />
-
-      <IntegrationLogsCard tokens={tokens} />
-
+        <div className="grid items-start gap-6 @min-[1100px]/integrations:grid-cols-[minmax(360px,35%)_minmax(0,1fr)] @min-[1100px]/integrations:gap-8">
+          <TokenListCard
+            tokens={tokens}
+            selectedTokenId={selectedTokenId}
+            onSelect={filterLogs}
+          />
+          <div className="min-w-0 scroll-mt-4" ref={logsRef}>
+            <IntegrationLogsCard
+              tokens={tokens}
+              selectedTokenId={selectedTokenId}
+              onSelect={filterLogs}
+            />
+          </div>
+        </div>
+      </div>
       <HowItWorksSheet open={howItWorksOpen} onOpenChange={setHowItWorksOpen} />
     </div>
   );
@@ -633,7 +678,8 @@ function CodeBlock({
   );
 }
 
-function CreateTokenCard() {
+function CreateTokenDialog() {
+  const [open, setOpen] = useState(false);
   const [revealedToken, setRevealedToken] = useState<string | null>(null);
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [tokenCopied, setTokenCopied] = useState(false);
@@ -690,38 +736,74 @@ function CreateTokenCard() {
     try {
       await navigator.clipboard.writeText(revealedToken);
       setTokenCopied(true);
-    } catch {}
+    } catch {
+      toast.error("Copy failed. Select the token and copy it manually.");
+    }
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Create API token</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <form onSubmit={onSubmit} className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="integration-token-name">Token name</Label>
-            <Input
-              id="integration-token-name"
-              placeholder="Apple Pay iPhone"
-              {...register("name")}
-            />
-            {errors.name?.message ? (
-              <p className="text-xs text-destructive">{errors.name.message}</p>
-            ) : null}
-          </div>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && (createToken.isPending || examplesOpen)) return;
+        if (!next) {
+          setRevealedToken(null);
+          setTokenCopied(false);
+          reset();
+        }
+        setOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button size="sm">
+          <Plus />
+          <span className="max-md:sr-only">New token</span>
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        className="sm:max-w-lg"
+        showCloseButton={!createToken.isPending}
+        onInteractOutside={(event) => {
+          if (revealedToken) event.preventDefault();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {revealedToken ? "API token created" : "Create API token"}
+          </DialogTitle>
+          <DialogDescription>
+            {revealedToken
+              ? "Save your token before closing this window."
+              : "Give this token a name so you can recognize its requests."}
+          </DialogDescription>
+        </DialogHeader>
+        {!revealedToken && (
+          <form onSubmit={onSubmit} className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="integration-token-name">Token name</Label>
+              <Input
+                id="integration-token-name"
+                placeholder="Apple Pay iPhone"
+                {...register("name")}
+              />
+              {errors.name?.message ? (
+                <p className="text-xs text-destructive">
+                  {errors.name.message}
+                </p>
+              ) : null}
+            </div>
 
-          <LoaderButton
-            type="submit"
-            size="sm"
-            isLoading={createToken.isPending}
-            disabled={createToken.isPending}
-          >
-            <KeyRound className="size-4" />
-            Create token
-          </LoaderButton>
-        </form>
+            <LoaderButton
+              type="submit"
+              size="sm"
+              isLoading={createToken.isPending}
+              disabled={createToken.isPending}
+            >
+              <KeyRound className="size-4" />
+              Create token
+            </LoaderButton>
+          </form>
+        )}
 
         {revealedToken ? (
           <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
@@ -777,14 +859,24 @@ function CreateTokenCard() {
             </div>
           </div>
         ) : null}
-      </CardContent>
-
-      <TokenExamplesSheet
-        open={examplesOpen}
-        onOpenChange={setExamplesOpen}
-        token={revealedToken}
-      />
-    </Card>
+        {revealedToken && (
+          <Button
+            onClick={() => {
+              setOpen(false);
+              setRevealedToken(null);
+              setTokenCopied(false);
+            }}
+          >
+            Done
+          </Button>
+        )}
+        <TokenExamplesSheet
+          open={examplesOpen}
+          onOpenChange={setExamplesOpen}
+          token={revealedToken}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -897,7 +989,18 @@ function TokenExamplesSheet({
   );
 }
 
-function TokenListCard({ tokens }: { tokens: IntegrationTokenMetadata[] }) {
+function TokenListCard({
+  tokens,
+  selectedTokenId,
+  onSelect,
+}: {
+  tokens: IntegrationTokenMetadata[];
+  selectedTokenId: string;
+  onSelect: (id: string) => void;
+}) {
+  const [revoking, setRevoking] = useState<IntegrationTokenMetadata | null>(
+    null,
+  );
   const revokeToken = integrationMutations.revokeIntegrationToken();
   const [selectedToken, setSelectedToken] =
     useState<IntegrationTokenMetadata | null>(null);
@@ -907,11 +1010,6 @@ function TokenListCard({ tokens }: { tokens: IntegrationTokenMetadata[] }) {
   );
   const revokedTokens = useMemo(
     () => tokens.filter((token) => token.revokedAt),
-    [tokens],
-  );
-
-  const activeCount = useMemo(
-    () => tokens.filter((token) => !token.revokedAt).length,
     [tokens],
   );
 
@@ -925,6 +1023,7 @@ function TokenListCard({ tokens }: { tokens: IntegrationTokenMetadata[] }) {
             return;
           }
 
+          setRevoking(null);
           toast.success("Token revoked");
         },
       },
@@ -933,65 +1032,90 @@ function TokenListCard({ tokens }: { tokens: IntegrationTokenMetadata[] }) {
 
   return (
     <>
-      <Card>
+      <Card className="min-w-0 @min-[1100px]/integrations:sticky @min-[1100px]/integrations:top-4 @min-[1100px]/integrations:max-h-[calc(100dvh-2rem)]">
         <CardHeader>
-          <CardTitle>Tokens ({activeCount}/10 active)</CardTitle>
+          <CardTitle className="flex items-center justify-between">
+            Tokens{" "}
+            <Badge variant="secondary">{activeTokens.length}/10 active</Badge>
+          </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {activeTokens.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-4 py-6 text-center">
-              <p className="text-sm font-medium text-foreground">
-                No active tokens
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Create a token above to enable Apple Pay integration imports.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
-              {activeTokens.map((token, index) => (
-                <ActiveTokenRow
+        <div className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+          <button
+            type="button"
+            aria-pressed={selectedTokenId === "all"}
+            onClick={() => onSelect("all")}
+            className="hidden @min-[1100px]/integrations:flex w-full items-center gap-3 border-y px-4 py-3 text-sm font-medium hover:bg-muted/50 aria-pressed:bg-primary/10 aria-pressed:shadow-[inset_3px_0_var(--primary)]"
+          >
+            <History className="size-4" />
+            All tokens
+          </button>
+          {activeTokens.length === 0 && (
+            <p className="p-4 text-sm text-muted-foreground">
+              No active tokens. Choose New token to connect an automation.
+            </p>
+          )}
+          {activeTokens.map((token) => (
+            <TokenRow
+              key={token.id}
+              token={token}
+              selected={selectedTokenId === token.id}
+              onSelect={onSelect}
+              onDetails={setSelectedToken}
+              onRevoke={setRevoking}
+            />
+          ))}
+          {revokedTokens.length > 0 && (
+            <details
+              className="group"
+              open={revokedTokens.some((token) => token.id === selectedTokenId)}
+            >
+              <summary className="flex cursor-pointer items-center justify-between border-t px-4 py-3 text-sm text-muted-foreground">
+                <span>Revoked ({revokedTokens.length})</span>
+                <ChevronDown className="size-4 group-open:rotate-180" />
+              </summary>
+              {revokedTokens.map((token) => (
+                <TokenRow
                   key={token.id}
                   token={token}
-                  isLast={index === activeTokens.length - 1}
-                  isRevoking={revokeToken.isPending}
-                  onOpen={() => setSelectedToken(token)}
-                  onRevoke={handleRevoke}
+                  selected={selectedTokenId === token.id}
+                  onSelect={onSelect}
+                  onDetails={setSelectedToken}
+                  onRevoke={setRevoking}
                 />
               ))}
-            </div>
-          )}
-
-          {revokedTokens.length > 0 ? (
-            <details className="group overflow-hidden rounded-xl border border-border/60 bg-muted/20">
-              <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 [&::-webkit-details-marker]:hidden">
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline">
-                    <ShieldX className="size-3" />
-                    Revoked
-                  </Badge>
-                  <p className="text-sm text-muted-foreground">
-                    {revokedTokens.length} token
-                    {revokedTokens.length === 1 ? "" : "s"}
-                  </p>
-                </div>
-                <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
-              </summary>
-              <div className="border-t border-border/40">
-                {revokedTokens.map((token, index) => (
-                  <RevokedTokenRow
-                    key={token.id}
-                    token={token}
-                    isLast={index === revokedTokens.length - 1}
-                    onOpen={() => setSelectedToken(token)}
-                  />
-                ))}
-              </div>
             </details>
-          ) : null}
-        </CardContent>
+          )}
+        </div>
       </Card>
-
+      <AlertDialog
+        open={!!revoking}
+        onOpenChange={(open) => {
+          if (!open && !revokeToken.isPending) setRevoking(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Revoke {revoking?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Automations using this token will stop working. This cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={revokeToken.isPending}>
+              Keep token
+            </AlertDialogCancel>
+            <LoaderButton
+              variant="destructive"
+              isLoading={revokeToken.isPending}
+              disabled={revokeToken.isPending}
+              onClick={() => revoking && handleRevoke(revoking.id)}
+            >
+              Revoke token
+            </LoaderButton>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <TokenDetailsSheet
         token={selectedToken}
         open={selectedToken !== null}
@@ -1005,92 +1129,74 @@ function TokenListCard({ tokens }: { tokens: IntegrationTokenMetadata[] }) {
   );
 }
 
-function ActiveTokenRow({
+function TokenRow({
   token,
-  isLast,
-  isRevoking,
-  onOpen,
+  selected,
+  onSelect,
+  onDetails,
   onRevoke,
 }: {
-  token: {
-    id: string;
-    name: string;
-    tokenPrefix: string;
-    createdAt: Date;
-    lastUsedAt: Date | null;
-  };
-  isLast: boolean;
-  isRevoking: boolean;
-  onOpen: () => void;
-  onRevoke: (tokenId: string) => void;
+  token: IntegrationTokenMetadata;
+  selected: boolean;
+  onSelect: (id: string) => void;
+  onDetails: (token: IntegrationTokenMetadata) => void;
+  onRevoke: (token: IntegrationTokenMetadata) => void;
 }) {
   return (
-    <div
-      className={`flex items-center gap-3 px-4 py-3 ${isLast ? "" : "border-b border-border/40"}`}
-    >
+    <div className="flex items-center border-b pr-2 last:border-b-0 hover:bg-muted/50 has-[button[aria-pressed=true]]:bg-primary/10 has-[button[aria-pressed=true]]:shadow-[inset_3px_0_var(--primary)]">
       <button
         type="button"
-        onClick={onOpen}
-        className="min-w-0 flex-1 text-left"
+        aria-pressed={selected}
+        onClick={() => onSelect(token.id)}
+        className="min-w-0 flex-1 px-4 py-3 text-left"
       >
-        <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-medium text-foreground">
-            {token.name}
-          </p>
-          <Badge variant="secondary">
-            <ShieldCheck className="size-3" />
-            Active
-          </Badge>
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Prefix: <span className="font-mono">{token.tokenPrefix}</span>
-        </p>
+        <span className="flex items-center gap-2">
+          <span className="truncate text-sm font-medium">{token.name}</span>
+          {token.revokedAt ? (
+            <Badge variant="outline">
+              <ShieldX />
+              Revoked
+            </Badge>
+          ) : (
+            <Badge variant="secondary">
+              <ShieldCheck />
+              Active
+            </Badge>
+          )}
+        </span>
+        <span className="mt-1 block text-xs text-muted-foreground">
+          <span className="font-mono">{token.tokenPrefix}</span> ·{" "}
+          {token.lastUsedAt
+            ? `Last used ${formatDateTime(token.lastUsedAt)}`
+            : "Never used"}
+        </span>
       </button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => onRevoke(token.id)}
-        disabled={isRevoking}
-      >
-        <Trash2 className="size-4" />
-        Revoke
-      </Button>
-    </div>
-  );
-}
-
-function RevokedTokenRow({
-  token,
-  isLast,
-  onOpen,
-}: {
-  token: {
-    id: string;
-    name: string;
-    tokenPrefix: string;
-    createdAt: Date;
-    revokedAt: Date | null;
-  };
-  isLast: boolean;
-  onOpen: () => void;
-}) {
-  return (
-    <div className={`px-4 py-3 ${isLast ? "" : "border-b border-border/40"}`}>
-      <button type="button" onClick={onOpen} className="w-full text-left">
-        <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-medium text-foreground">
-            {token.name}
-          </p>
-          <Badge variant="outline">
-            <ShieldX className="size-3" />
-            Revoked
-          </Badge>
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Prefix: <span className="font-mono">{token.tokenPrefix}</span>
-        </p>
-      </button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={`Actions for ${token.name}`}
+          >
+            <MoreVertical />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-max whitespace-nowrap">
+          <DropdownMenuItem onSelect={() => onDetails(token)}>
+            <Info />
+            Token details
+          </DropdownMenuItem>
+          {!token.revokedAt && (
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => onRevoke(token)}
+            >
+              <Trash2 />
+              Revoke token
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
@@ -1153,10 +1259,13 @@ function TokenDetailsSheet({
 
 function IntegrationLogsCard({
   tokens,
+  selectedTokenId,
+  onSelect,
 }: {
   tokens: IntegrationTokenMetadata[];
+  selectedTokenId: string;
+  onSelect: (id: string) => void;
 }) {
-  const [selectedTokenId, setSelectedTokenId] = useState<string>("all");
   const [selectedLog, setSelectedLog] =
     useState<IntegrationRequestLogListItem | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
@@ -1245,26 +1354,20 @@ function IntegrationLogsCard({
   return (
     <>
       <Card>
-        <CardHeader className="gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <History className="size-4" />
-              Integration logs
-            </CardTitle>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Recent integration requests with request and response details.
-            </p>
-          </div>
-
-          <div className="w-full sm:w-64">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <History className="size-4" />
+            Integration logs
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Recent integration requests with request and response details.
+          </p>
+          <div className="mt-3 min-w-0 space-y-1.5 @min-[1100px]/integrations:hidden">
             <Label htmlFor="integration-log-token-filter" className="text-xs">
               Filter by token
             </Label>
-            <Select value={selectedTokenId} onValueChange={setSelectedTokenId}>
-              <SelectTrigger
-                id="integration-log-token-filter"
-                className="mt-1 w-full"
-              >
+            <Select value={selectedTokenId} onValueChange={onSelect}>
+              <SelectTrigger id="integration-log-token-filter" className="w-full">
                 <SelectValue placeholder="All tokens" />
               </SelectTrigger>
               <SelectContent>
@@ -1292,9 +1395,7 @@ function IntegrationLogsCard({
               </p>
             </div>
           ) : isPending ? (
-            <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">
-              Loading integration logs...
-            </div>
+            <SkeletonList rows={5} />
           ) : logs.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-4 py-6 text-center">
               <p className="text-sm font-medium text-foreground">
@@ -1308,14 +1409,31 @@ function IntegrationLogsCard({
             </div>
           ) : (
             <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
-              {logs.map((log, index) => (
-                <IntegrationLogRow
-                  key={log.id}
-                  log={log}
-                  isLast={index === logs.length - 1}
-                  onClick={() => setSelectedLog(log)}
-                />
-              ))}
+              {logs.map((log, index) => {
+                const day = log.createdAt.toDateString();
+                const startsDay =
+                  index === 0 ||
+                  logs[index - 1].createdAt.toDateString() !== day;
+                return (
+                  <Fragment key={log.id}>
+                    {startsDay && (
+                      <h3 className="border-b bg-muted/50 px-4 py-2 text-xs font-medium text-muted-foreground">
+                        {log.createdAt.toLocaleDateString("en-GB", {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </h3>
+                    )}
+                    <IntegrationLogRow
+                      log={log}
+                      isLast={index === logs.length - 1}
+                      onClick={() => setSelectedLog(log)}
+                    />
+                  </Fragment>
+                );
+              })}
             </div>
           )}
 
@@ -1381,11 +1499,12 @@ function IntegrationLogRow({
           ) : null}
           {log.duplicate ? <Badge variant="outline">Duplicate</Badge> : null}
         </div>
-        <p className="text-xs text-muted-foreground sm:hidden">
-          {formatDateTime(log.createdAt)}
-        </p>
-        <p className="hidden text-xs text-muted-foreground sm:block">
-          {formatDateTime(log.createdAt)} - {log.requestMethod}
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {log.createdAt.toLocaleTimeString("en-GB", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}{" "}
+          · {log.requestMethod}
         </p>
       </div>
 
