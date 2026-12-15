@@ -16,7 +16,7 @@ import {
   PageHeaderDescription,
   PageHeaderActions,
 } from "@/components/custom/page-header";
-import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { KpiCard, KpiSummary } from "@/features/analytics/components/kpi-card";
 import { SkeletonList } from "@/components/custom/skeletons/skeleton-list";
 
 import { Button } from "@/components/ui/button";
@@ -432,27 +432,30 @@ function OverviewStats({ setSearch }: { setSearch: (value: string) => void }) {
 
 function CatalogStats({ kpis }: { kpis: ProductKpis }) {
   return (
-    <div className="grid gap-3 @lg:grid-cols-2 @xl:grid-cols-3">
-      <div className="@lg:col-span-2 @xl:col-span-1">
+    <>
+      <KpiSummary headline={`${kpis.total} ${kpis.total === 1 ? "product" : "products"}`}>
+        {kpis.tagged} tagged · {kpis.untagged} untagged
+      </KpiSummary>
+      <div className="hidden gap-3 @xl:grid @xl:grid-cols-3">
         <KpiCard
           title="Total"
           value={`${kpis.total}`}
           subtitle="All products"
           icon={Package}
         />
+        <KpiCard
+          title="Tagged"
+          value={`${kpis.tagged}`}
+          subtitle="With categories"
+          icon={Tag}
+        />
+        <KpiCard
+          title="Untagged"
+          value={`${kpis.untagged}`}
+          subtitle="Needs categorizing"
+          icon={PackageX}
+        />
       </div>
-      <KpiCard
-        title="Tagged"
-        value={`${kpis.tagged}`}
-        subtitle="With categories"
-        icon={Tag}
-      />
-      <KpiCard
-        title="Untagged"
-        value={`${kpis.untagged}`}
-        subtitle="Needs categorizing"
-        icon={PackageX}
-      />
-    </div>
+    </>
   );
 }

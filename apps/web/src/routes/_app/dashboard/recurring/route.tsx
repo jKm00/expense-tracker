@@ -16,7 +16,7 @@ import {
   PageHeaderDescription,
   PageHeaderActions,
 } from "@/components/custom/page-header";
-import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { KpiCard, KpiSummary } from "@/features/analytics/components/kpi-card";
 import { SkeletonList } from "@/components/custom/skeletons/skeleton-list";
 
 import { Button } from "@/components/ui/button";
@@ -214,37 +214,45 @@ function Overview() {
 }
 function RecurringStats({ items }: { items: RecurringWithProduct[] }) {
   const fixedTotals = calculateFixedTotalsFromRecurrings(items);
+  const income = formatAmount(fixedTotals.fixedIncome);
+  const spend = formatAmount(fixedTotals.fixedExpenses);
+  const activeCount = items.filter((item) => item.isActive).length;
   return (
-    <div className="grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-4">
-      <KpiCard
-        title="Recurring income"
-        value={formatAmount(fixedTotals.fixedIncome)}
-        subtitle="Monthly (active)"
-        icon={Repeat}
-        color="income"
-      />
+    <>
+      <KpiSummary headline={`${activeCount} of ${items.length} active`}>
+        Monthly income: {income} NOK · Monthly spend: {spend} NOK
+      </KpiSummary>
+      <div className="hidden gap-3 @xl:grid @xl:grid-cols-2 @3xl:grid-cols-4">
+        <KpiCard
+          title="Recurring income"
+          value={income}
+          subtitle="Monthly (active)"
+          icon={Repeat}
+          color="income"
+        />
 
-      <KpiCard
-        title="Recurring spend"
-        value={formatAmount(fixedTotals.fixedExpenses)}
-        subtitle="Monthly (active)"
-        icon={Repeat}
-        color="expense"
-      />
+        <KpiCard
+          title="Recurring spend"
+          value={spend}
+          subtitle="Monthly (active)"
+          icon={Repeat}
+          color="expense"
+        />
 
-      <KpiCard
-        title="Total"
-        value={`${items.length}`}
-        subtitle="All recurring"
-        icon={Repeat}
-      />
+        <KpiCard
+          title="Total"
+          value={`${items.length}`}
+          subtitle="All recurring"
+          icon={Repeat}
+        />
 
-      <KpiCard
-        title="Active"
-        value={`${items.filter((item) => item.isActive).length}`}
-        subtitle="Currently running"
-        icon={Play}
-      />
-    </div>
+        <KpiCard
+          title="Active"
+          value={`${activeCount}`}
+          subtitle="Currently running"
+          icon={Play}
+        />
+      </div>
+    </>
   );
 }
