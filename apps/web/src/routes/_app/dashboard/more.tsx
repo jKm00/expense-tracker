@@ -25,16 +25,16 @@ const sections = [
     title: "Tools",
     items: [
       {
-        label: "Shortcuts",
-        description: "One-tap transactions",
-        href: "/dashboard/shortcuts",
-        icon: Zap,
-      },
-      {
         label: "Scan",
         description: "Upload and review receipts",
         href: "/dashboard/scans",
         icon: FileImage,
+      },
+      {
+        label: "Shortcuts",
+        description: "One-tap transactions",
+        href: "/dashboard/shortcuts",
+        icon: Zap,
       },
     ],
   },
@@ -48,6 +48,12 @@ const sections = [
         icon: Package,
       },
       {
+        label: "Recurring",
+        description: "Track recurring expenses",
+        href: "/dashboard/recurring",
+        icon: Repeat,
+      },
+      {
         label: "Tags",
         description: "Organize with categories",
         href: "/dashboard/tags",
@@ -58,12 +64,6 @@ const sections = [
         description: "Merge store names",
         href: "/dashboard/stores",
         icon: Store,
-      },
-      {
-        label: "Recurring",
-        description: "Track recurring expenses",
-        href: "/dashboard/recurring",
-        icon: Repeat,
       },
     ],
   },
