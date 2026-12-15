@@ -54,7 +54,13 @@ export function DeleteRecurringDialog({
           } else {
             toast.success("Recurring transaction deleted!");
             setOpen(false);
-            navigate({ to: "/dashboard/recurring" });
+            navigate({
+              to: "/dashboard/recurring",
+              search: true,
+              resetScroll: false,
+              replace: true,
+              ignoreBlocker: true,
+            });
           }
         },
       },

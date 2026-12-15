@@ -65,6 +65,10 @@ export function DeleteProductDialog({
             setOpen(false);
             navigate({
               to: "/dashboard/products",
+              search: true,
+              resetScroll: false,
+              replace: true,
+              ignoreBlocker: true,
             });
           }
         },

@@ -120,7 +120,15 @@ function TagDetailsContent() {
         <PageHeaderActions>
           <DeleteTagDialog
             tag={tag}
-            onDeleted={() => navigate({ to: "/dashboard/tags" })}
+            onDeleted={() =>
+              navigate({
+                to: "/dashboard/tags",
+                search: true,
+                resetScroll: false,
+                replace: true,
+                ignoreBlocker: true,
+              })
+            }
           >
             <Button variant="destructive">
               <Trash className="size-4" />
