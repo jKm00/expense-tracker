@@ -37,7 +37,7 @@ it("keeps selected tags when filtering and clearing search", () => {
 });
 it("marks the empty name invalid on blur", async () => {
   render(<NewProductForm />);
-  const name = screen.getByLabelText("Product name");
+  const name = screen.getByRole("textbox", { name: "Product name required" });
   fireEvent.blur(name);
   await screen.findByText("Name is required");
   expect(name.getAttribute("aria-invalid")).toBe("true");

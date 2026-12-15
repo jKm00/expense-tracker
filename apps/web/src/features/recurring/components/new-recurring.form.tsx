@@ -1,6 +1,7 @@
 import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
 import {
-  Form,
+  FormCard,
+  FormFooter,
   FormSection,
   FormActions,
   FormRow,
@@ -154,7 +155,7 @@ export function NewRecurringForm() {
 
   if (productError || loadError) return <UnexpectedError />;
   return (
-    <Form onSubmit={onSubmit}>
+    <FormCard onSubmit={onSubmit}>
       <FormSection title="Transaction details" icon={Receipt}>
         <Controller
           name="type"
@@ -165,7 +166,7 @@ export function NewRecurringForm() {
         />
         <FormRow>
           <FormField>
-            <FormFieldLabel>Product</FormFieldLabel>
+            <FormFieldLabel required>Product</FormFieldLabel>
             <ProductSelect
               products={products}
               onValueChange={handleProductSelect}
@@ -175,7 +176,7 @@ export function NewRecurringForm() {
             </FormFieldError>
           </FormField>
           <FormField>
-            <FormFieldLabel htmlFor="recurring-price">Price</FormFieldLabel>
+            <FormFieldLabel required htmlFor="recurring-price">Price</FormFieldLabel>
             <Input
               id="recurring-price"
               aria-invalid={!!errors.price}
@@ -187,7 +188,7 @@ export function NewRecurringForm() {
           </FormField>
         </FormRow>
         <FormField>
-          <FormFieldLabel optional htmlFor="recurring-store">
+          <FormFieldLabel htmlFor="recurring-store">
             Store
           </FormFieldLabel>
           <Input
@@ -202,7 +203,7 @@ export function NewRecurringForm() {
       </FormSection>
       <FormSection title="Schedule" icon={CalendarDays}>
         <FormField>
-          <FormFieldLabel>Interval</FormFieldLabel>
+          <FormFieldLabel required>Interval</FormFieldLabel>
           <Controller
             name="interval"
             control={control}
@@ -225,7 +226,7 @@ export function NewRecurringForm() {
         </FormField>
         <FormRow>
           <FormField>
-            <FormFieldLabel htmlFor="recurring-start">
+            <FormFieldLabel required htmlFor="recurring-start">
               Start date
             </FormFieldLabel>
             <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
@@ -266,7 +267,7 @@ export function NewRecurringForm() {
             <FormFieldError>{errors.start?.message}</FormFieldError>
           </FormField>
           <FormField>
-            <FormFieldLabel optional htmlFor="recurring-end">
+            <FormFieldLabel htmlFor="recurring-end">
               End date
             </FormFieldLabel>
             <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
@@ -318,19 +319,16 @@ export function NewRecurringForm() {
           )}
         />
       </FormSection>
-      <FormActions
-        pending={mutation.isPending}
-        disabled={!canSubmit}
-        hint={
-          !canSubmit
-            ? "Select a product and enter a price to continue."
-            : undefined
-        }
-        onCancel={() => navigate({ to: "/dashboard/recurring" })}
-        error={submitError}
-      >
-        Create recurring transaction
-      </FormActions>
-    </Form>
+      <FormFooter>
+        <FormActions
+          pending={mutation.isPending}
+          disabled={!canSubmit}
+          onCancel={() => navigate({ to: "/dashboard/recurring" })}
+          error={submitError}
+        >
+          Create recurring transaction
+        </FormActions>
+      </FormFooter>
+    </FormCard>
   );
 }

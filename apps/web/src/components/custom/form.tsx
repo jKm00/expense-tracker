@@ -1,6 +1,6 @@
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DialogHeader,
   DialogTitle,
@@ -59,7 +59,7 @@ export function FormDialog({
     </>
   );
 }
-export function Form({
+export function FormCard({
   fill,
   onSubmit,
   children,
@@ -70,13 +70,14 @@ export function Form({
 }) {
   return (
     <form
-      className={fill ? "flex grow flex-col gap-4" : "space-y-4"}
+      className={fill ? "flex grow flex-col" : undefined}
       onSubmit={onSubmit}
     >
-      {children}
+      <Card className={fill ? "grow" : undefined}>{children}</Card>
     </form>
   );
 }
+export { CardFooter as FormFooter };
 export function FormSectionTitle({
   icon: Icon,
   children,
@@ -98,12 +99,12 @@ export function FormSection({
   children,
 }: {
   icon: LucideIcon;
-  title: string;
+  title: ReactNode;
   fill?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Card className={`@container/section min-w-0 ${fill ? "grow" : ""}`}>
+    <section className={`@container/section flex min-w-0 flex-col gap-4 not-first:border-t not-first:pt-4 ${fill ? "grow" : ""}`}>
       <CardHeader>
         <FormSectionTitle icon={icon}>{title}</FormSectionTitle>
       </CardHeader>
@@ -112,7 +113,7 @@ export function FormSection({
       >
         {children}
       </CardContent>
-    </Card>
+    </section>
   );
 }
 export function FormRow({ children }: { children: ReactNode }) {
@@ -121,12 +122,20 @@ export function FormRow({ children }: { children: ReactNode }) {
 export function FormField({ children }: { children: ReactNode }) {
   return <div className="min-w-0 space-y-1.5">{children}</div>;
 }
+export function RequiredMark() {
+  return (
+    <span className="text-primary">
+      <span aria-hidden="true">*</span>
+      <span className="sr-only"> required</span>
+    </span>
+  );
+}
 export function FormFieldLabel({
-  optional,
+  required,
   htmlFor,
   children,
 }: {
-  optional?: boolean;
+  required?: boolean;
   htmlFor?: string;
   children: ReactNode;
 }) {
@@ -135,8 +144,8 @@ export function FormFieldLabel({
       htmlFor={htmlFor}
       className="gap-1 text-xs font-medium text-muted-foreground"
     >
-      {children}
-      {optional && <span className="font-normal">(optional)</span>}
+      {children}{" "}
+      {required && <RequiredMark />}
     </Label>
   );
 }
@@ -150,7 +159,6 @@ export function FormFieldError({ children }: { children: ReactNode }) {
 export function FormActions({
   pending,
   disabled,
-  hint,
   error,
   cancelDisabled,
   onCancel,
@@ -160,7 +168,6 @@ export function FormActions({
 }: {
   pending: boolean;
   disabled?: boolean;
-  hint?: string;
   error?: string | null;
   cancelDisabled?: boolean;
   onCancel?: () => void;
@@ -171,9 +178,6 @@ export function FormActions({
   return (
     <div className="w-full space-y-2">
       <FormFieldError>{error}</FormFieldError>
-      {hint && (
-        <p className="text-xs text-muted-foreground sm:text-right">{hint}</p>
-      )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {onCancel && (
           <Button

@@ -1,4 +1,5 @@
-import { SkeletonForm } from "@/components/custom/skeletons/skeleton-form";
+import { Card } from "@/components/ui/card";
+import { SkeletonForm, SkeletonSection } from "@/components/custom/skeletons/skeleton-form";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -33,7 +34,14 @@ export const Route = createFileRoute("/_app/dashboard/transactions/new")({
 function RouteComponent() {
   return (
     <FormPage title="New transaction" wide>
-      <Suspense fallback={<SkeletonForm fields={[2, 3, 2]} />}>
+      <Suspense
+        fallback={
+          <div className="space-y-5">
+            <Card><SkeletonSection fields={2} /></Card>
+            <SkeletonForm fields={[3, 2]} />
+          </div>
+        }
+      >
         <NewTransactionContent />
       </Suspense>
     </FormPage>

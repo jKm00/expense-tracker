@@ -1,6 +1,7 @@
 import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
 import {
-  Form,
+  FormCard,
+  FormFooter,
   FormSection,
   FormActions,
   FormRow,
@@ -211,7 +212,7 @@ export function EditRecurringForm({
 
   if (productError || loadError) return <UnexpectedError />;
   return (
-    <Form onSubmit={onSubmit}>
+    <FormCard onSubmit={onSubmit}>
       <FormSection title="Transaction details" icon={Receipt}>
         <Controller
           name="type"
@@ -222,7 +223,7 @@ export function EditRecurringForm({
         />
         <FormRow>
           <FormField>
-            <FormFieldLabel>Product</FormFieldLabel>
+            <FormFieldLabel required>Product</FormFieldLabel>
             <ProductSelect
               key={productSelectKey}
               products={products}
@@ -234,7 +235,7 @@ export function EditRecurringForm({
             </FormFieldError>
           </FormField>
           <FormField>
-            <FormFieldLabel htmlFor="recurring-price">Price</FormFieldLabel>
+            <FormFieldLabel required htmlFor="recurring-price">Price</FormFieldLabel>
             <Input
               id="recurring-price"
               aria-invalid={!!errors.price}
@@ -246,7 +247,7 @@ export function EditRecurringForm({
           </FormField>
         </FormRow>
         <FormField>
-          <FormFieldLabel optional htmlFor="recurring-store">
+          <FormFieldLabel htmlFor="recurring-store">
             Store
           </FormFieldLabel>
           <Input
@@ -261,7 +262,7 @@ export function EditRecurringForm({
       </FormSection>
       <FormSection title="Schedule" icon={CalendarDays}>
         <FormField>
-          <FormFieldLabel>Interval</FormFieldLabel>
+          <FormFieldLabel required>Interval</FormFieldLabel>
           <Controller
             name="interval"
             control={control}
@@ -284,7 +285,7 @@ export function EditRecurringForm({
         </FormField>
         <FormRow>
           <FormField>
-            <FormFieldLabel htmlFor="recurring-start">
+            <FormFieldLabel required htmlFor="recurring-start">
               Start date
             </FormFieldLabel>
             <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
@@ -327,7 +328,7 @@ export function EditRecurringForm({
             <FormFieldError>{errors.start?.message}</FormFieldError>
           </FormField>
           <FormField>
-            <FormFieldLabel optional htmlFor="recurring-end">
+            <FormFieldLabel htmlFor="recurring-end">
               End date
             </FormFieldLabel>
             <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
@@ -395,16 +396,18 @@ export function EditRecurringForm({
           )}
         />
       </FormSection>
-      <FormActions
-        cancelDisabled={!isDirty}
-        pending={mutation.isPending}
-        disabled={!isDirty}
-        onCancel={discardChanges}
-        cancelLabel="Discard"
-        error={submitError}
-      >
-        Save changes
-      </FormActions>
-    </Form>
+      <FormFooter>
+        <FormActions
+          cancelDisabled={!isDirty}
+          pending={mutation.isPending}
+          disabled={!isDirty}
+          onCancel={discardChanges}
+          cancelLabel="Discard"
+          error={submitError}
+        >
+          Save changes
+        </FormActions>
+      </FormFooter>
+    </FormCard>
   );
 }

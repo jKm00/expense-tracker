@@ -106,7 +106,7 @@ export function SimpleTransactionForm({ products }: { products: Product[] }) {
       <CardContent>
         <form className="grid gap-4 @min-[1000px]/quick-log:grid-cols-[2fr_1fr_1fr] @min-[1000px]/quick-log:[&>p]:col-span-full">
           <FormField>
-            <FormFieldLabel>Product</FormFieldLabel>
+            <FormFieldLabel required>Product</FormFieldLabel>
             <ProductSelect
               products={products}
               defaultValue={getValues("product.name") ?? undefined}
@@ -117,7 +117,7 @@ export function SimpleTransactionForm({ products }: { products: Product[] }) {
             </FormFieldError>
           </FormField>
           <FormField>
-            <FormFieldLabel>Price</FormFieldLabel>
+            <FormFieldLabel required>Price</FormFieldLabel>
             <Input
               aria-invalid={!!errors.price} {...register("price")}
               inputMode="decimal"
@@ -150,11 +150,7 @@ export function SimpleTransactionForm({ products }: { products: Product[] }) {
               Income
             </LoaderButton>
           </div>
-          {!canSubmit ? (
-            <p className="text-xs text-muted-foreground">
-              Select a product and enter a price to save this transaction.
-            </p>
-          ) : submitError ? (
+          {submitError ? (
             <p className="text-xs text-destructive">{submitError}</p>
           ) : null}
         </form>

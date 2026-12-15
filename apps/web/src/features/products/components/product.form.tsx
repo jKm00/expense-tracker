@@ -1,5 +1,6 @@
 import {
-  Form,
+  FormCard,
+  FormFooter,
   FormActions,
   FormSection,
   FormField,
@@ -99,10 +100,10 @@ export function ProductForm({
   }, [isDirty, onDirtyChange]);
 
   return (
-    <Form onSubmit={onSubmit}>
+    <FormCard onSubmit={onSubmit}>
       <FormSection title="Product details" icon={Package}>
         <FormField>
-          <FormFieldLabel htmlFor="edit-product-name">
+          <FormFieldLabel required htmlFor="edit-product-name">
             Product name
           </FormFieldLabel>
           <Input
@@ -114,15 +115,17 @@ export function ProductForm({
           <FormFieldError>{errors.name?.message}</FormFieldError>
         </FormField>
       </FormSection>
-      <FormActions
-        cancelDisabled={!isDirty}
-        onCancel={handleDiscardName}
-        cancelLabel="Discard"
-        pending={updateMutation.isPending}
-        disabled={!isDirty}
-      >
-        Save changes
-      </FormActions>
-    </Form>
+      <FormFooter>
+        <FormActions
+          cancelDisabled={!isDirty}
+          onCancel={handleDiscardName}
+          cancelLabel="Discard"
+          pending={updateMutation.isPending}
+          disabled={!isDirty}
+        >
+          Save changes
+        </FormActions>
+      </FormFooter>
+    </FormCard>
   );
 }
