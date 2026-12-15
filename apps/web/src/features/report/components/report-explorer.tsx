@@ -100,6 +100,12 @@ export function ReportExplorer({ report }: { report: Report }) {
   const selected =
     (linked && filtered.includes(linked) ? linked : null) ?? filtered[0] ?? null;
   const noun = tabs.find((t) => t.tab === tab)!.noun;
+  const activeTabRef = useRef<HTMLAnchorElement>(null);
+
+  // A tab opened by a link (or the URL) may sit outside the scrolled pills.
+  useEffect(() => {
+    if (activeTabRef.current) revealPill(activeTabRef.current);
+  }, [tab]);
   const periodLabel = report.month === null ? `in ${report.year}` : "this month";
 
   function select(item: ReportItem | null) {
@@ -121,7 +127,7 @@ export function ReportExplorer({ report }: { report: Report }) {
       <CardContent className="space-y-4">
         {/* The container stays inside the card; the pills scroll within it when they don't fit. */}
         <nav aria-label="Explore by" className="flex h-9 max-w-full rounded-lg bg-muted p-1 md:w-fit">
-          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="relative flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tabs.map((t) => {
             const isActive = t.tab === tab;
             return (
@@ -137,6 +143,8 @@ export function ReportExplorer({ report }: { report: Report }) {
                 replace
                 resetScroll={false}
                 aria-current={isActive ? "page" : undefined}
+                ref={isActive ? activeTabRef : undefined}
+                onClick={(event) => revealPill(event.currentTarget)}
                 className={cn(
                   "inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
                   isActive && "bg-background text-foreground shadow-sm",
@@ -205,6 +213,25 @@ export function ReportExplorer({ report }: { report: Report }) {
       )}
     </Card>
   );
+}
+
+/**
+ * Scrolls the pill row just enough to show `pill` whole. Only the row moves:
+ * `scrollIntoView` would scroll the page too.
+ */
+function revealPill(pill: HTMLElement) {
+  const row = pill.parentElement;
+  if (!row) return;
+  // The row is `relative`, so offsetLeft is measured from it.
+  const left = pill.offsetLeft;
+  const right = left + pill.offsetWidth;
+  const target =
+    left < row.scrollLeft
+      ? left
+      : right > row.scrollLeft + row.clientWidth
+        ? right - row.clientWidth
+        : null;
+  if (target !== null) row.scrollTo({ left: target, behavior: "smooth" });
 }
 
 function ItemList({
