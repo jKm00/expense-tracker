@@ -63,6 +63,8 @@ export function DeleteTransactionDialog({
             setOpen(false);
             navigate({
               to: "/dashboard/transactions",
+              search: true,
+              resetScroll: false,
             });
           }
         },

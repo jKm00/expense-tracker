@@ -30,7 +30,7 @@ import { createFileRoute, Link, useBlocker } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Archive, Calendar, Merge, ShoppingCart, Trash, X } from "lucide-react";
 import { Suspense, useContext, useState } from "react";
-import { CatalogWide } from "../route";
+import { SplitWide } from "@/components/custom/split-view";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_app/dashboard/products/$id/")({
@@ -49,7 +49,7 @@ export const Route = createFileRoute("/_app/dashboard/products/$id/")({
 });
 
 function RouteComponent() {
-  const wide = useContext(CatalogWide);
+  const wide = useContext(SplitWide);
   return (
     <div
       className={

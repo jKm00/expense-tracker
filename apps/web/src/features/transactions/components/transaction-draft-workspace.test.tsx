@@ -11,6 +11,7 @@ import { TransactionDraftWorkspace } from "./transaction-draft-workspace";
 const mocks = vi.hoisted(() => ({
   queryData: new Map<string, unknown>(),
   save: vi.fn(),
+  blocker: vi.fn(),
   update: vi.fn(),
   checkout: vi.fn(),
   scan: vi.fn(),
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
+  useBlocker: mocks.blocker,
   Link: () => null,
 }));
 vi.mock("@tanstack/react-query", () => ({
@@ -232,7 +234,7 @@ describe("TransactionDraftWorkspace product tags", () => {
     fireEvent.click(await screen.findByRole("option", { name: bakery.name }));
     expectEntryTags(dairy.name, entryTag.name, bakery.name);
     fireEvent.click(editor().getByRole("button", { name: "Expense" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(mocks.update.mock.calls[0][0].entries[0].tagIds).toEqual([
       dairy.id, entryTag.id, bakery.id,
@@ -315,7 +317,7 @@ describe("TransactionDraftWorkspace product tags", () => {
     expectEntryTags(entryTag.name);
     fireEvent.change(editor().getByDisplayValue("1"), { target: { value: "2" } });
     fireEvent.click(editor().getByRole("button", { name: "Expense" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(mocks.update).toHaveBeenCalledTimes(1);
     expect(mocks.update.mock.calls[0][0].entries).toEqual([{
@@ -392,16 +394,33 @@ describe("TransactionDraftWorkspace product tags", () => {
     }]);
   });
 
+  it("discards item and store edits together and restores the signed total", () => {
+    render(<TransactionDraftWorkspace kind="edit" transaction={transaction(milk)} products={products} tags={tags} />);
+    const group = within(screen.getByRole("group", { name: "Edit transaction" }));
+    const store = group.getByPlaceholderText("Store");
+    fireEvent.change(store, { target: { value: "Other store" } });
+    fireEvent.click(group.getByRole("button", { name: /^Milk 1 x/ }));
+    fireEvent.click(editor().getByRole("button", { name: "Income" }));
+    expect(group.getByText(/^Total:/).textContent).toBe("Total: +5.00 NOK");
+    expect(mocks.update).not.toHaveBeenCalled();
+    fireEvent.click(group.getByRole("button", { name: "Discard changes" }));
+    expect(store).toHaveProperty("value", "Store");
+    expect(group.getByText(/^Total:/).textContent).toBe("Total: -5.00 NOK");
+    expect(group.getByRole("button", { name: "Save changes" })).toHaveProperty("disabled", true);
+  });
+
   it("enables Save only when the edited transaction differs from the saved one", () => {
     render(<TransactionDraftWorkspace kind="edit" transaction={transaction(milk)} products={products} tags={tags} />);
-    const save = screen.getByRole("button", { name: "Save" });
+    const save = screen.getByRole("button", { name: "Save changes" });
     const store = screen.getByPlaceholderText("Store");
     expect(save).toHaveProperty("disabled", true);
 
     fireEvent.change(store, { target: { value: "Other store" } });
     expect(save).toHaveProperty("disabled", false);
+    expect(mocks.blocker).toHaveBeenLastCalledWith(expect.objectContaining({ disabled: false }));
 
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(mocks.blocker).toHaveBeenLastCalledWith(expect.objectContaining({ disabled: true }));
     expect(save).toHaveProperty("disabled", true);
     expect(store).toHaveProperty("value", "Store");
   });

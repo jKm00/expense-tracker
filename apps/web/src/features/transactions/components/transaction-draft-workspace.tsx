@@ -78,7 +78,7 @@ import { useOnlineStatus } from "@/hooks/use-online-status";
 import { cn } from "@/lib/utils";
 import { formatAmount } from "@/utils/format";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { format, subDays } from "date-fns";
 import {
   AlertTriangle,
@@ -1032,6 +1032,12 @@ export function TransactionDraftWorkspace(props: Props) {
     hasCompletedScanDraft ||
     draftSnapshot({ store, description, date, source, entries }) !==
       savedSnapshot;
+  useBlocker({
+    disabled: props.kind !== "edit" || !hasChanges,
+    shouldBlockFn: ({ current, next }) =>
+      current.pathname !== next.pathname &&
+      !window.confirm("Discard unsaved transaction changes?"),
+  });
   const isSubmitting =
     transactionMutation.isPending ||
     updateTransactionMutation.isPending ||
@@ -1338,6 +1344,8 @@ export function TransactionDraftWorkspace(props: Props) {
 
               navigate({
                 to: "/dashboard/transactions/$id",
+                search: true,
+                resetScroll: false,
                 params: { id: transaction.id },
               });
             },
@@ -1364,6 +1372,8 @@ export function TransactionDraftWorkspace(props: Props) {
 
             navigate({
               to: "/dashboard/transactions/$id",
+              search: true,
+              resetScroll: false,
               params: { id: transaction.id },
             });
           },
@@ -1465,7 +1475,7 @@ export function TransactionDraftWorkspace(props: Props) {
     props.kind === "new"
       ? "Create transaction"
       : props.kind === "edit"
-        ? "Save"
+        ? "Save changes"
         : selectedCheckoutTransaction
           ? "Update linked transaction"
           : "Complete checkout";
@@ -1627,6 +1637,177 @@ export function TransactionDraftWorkspace(props: Props) {
       </Card>
     );
   }
+
+  const detailsFields = (
+    <>
+      <CardHeader>
+        <CardTitle className="text-base">Details</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-3 md:grid-cols-2">
+          <FormField>
+            <FormFieldLabel>
+              Store{" "}
+              <span className="text-muted-foreground">(optional)</span>
+            </FormFieldLabel>
+            <Input
+              value={store}
+              onChange={(event) => setStore(event.target.value)}
+              placeholder="Store"
+            />
+          </FormField>
+          <FormField>
+            <FormFieldLabel>Date</FormFieldLabel>
+            <Input
+              type="date"
+              value={toDateInputValue(date)}
+              onChange={(event) =>
+                setDate(fromDateInputValue(event.target.value))
+              }
+            />
+          </FormField>
+        </div>
+        {props.kind === "edit" ? (
+          <FormField>
+            <FormFieldLabel>Source</FormFieldLabel>
+            <Select
+              value={source}
+              onValueChange={(value) =>
+                setSource(value as TransactionSource)
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SOURCE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+        ) : null}
+        <FormField>
+          <FormFieldLabel>
+            Description{" "}
+            <span className="text-muted-foreground">(optional)</span>
+          </FormFieldLabel>
+          <Textarea
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="Optional note"
+            className="resize-none"
+          />
+        </FormField>
+      </CardContent>
+    </>
+  );
+
+  const itemFields = (
+    <>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <ShoppingBag className="size-4" /> Items
+        </CardTitle>
+        {props.kind === "checkout" ? (
+          <CardDescription>
+            Add or review the line items before checkout is completed.
+          </CardDescription>
+        ) : null}
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {totalMismatch ? (
+          <div className="flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>
+              Reviewed total {formatAmount(reviewedTotal)} differs from
+              receipt total {formatAmount(receiptTotal)}.
+            </span>
+          </div>
+        ) : null}
+        {originalTotalMismatch ? (
+          <div className="flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>
+              Reviewed total differs from the original transaction total{" "}
+              {formatAmount(Math.abs(Number(props.transaction.totalPrice)))}
+              .
+            </span>
+          </div>
+        ) : null}
+        <EntryRows
+          entries={entries}
+          tags={props.tags}
+          onEdit={setEditingEntry}
+          onRemove={(id) =>
+            setEntries((current) =>
+              current.filter((entry) => entry.id !== id),
+            )
+          }
+          scanMode={hasCompletedScanDraft}
+          submitAttempted={submitAttempted}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={addEntry}
+        >
+          <Plus className="size-3.5" /> Add item
+        </Button>
+      </CardContent>
+    </>
+  );
+
+  const saveFooter = (
+    <CardFooter className="flex flex-col gap-3 border-t bg-card sticky bottom-0 z-10 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="space-y-1 text-sm">
+        <p className="text-muted-foreground">{submitDescription}</p>
+        <p className="font-medium">
+          Total:{" "}
+          <span className="tabular-nums">
+            {formatAmount(
+              !hasCompletedScanDraft
+                ? signedTotal
+                : -reviewedTotal,
+              { sign: true },
+            )}
+          </span> NOK
+        </p>
+      </div>
+      <div className="flex gap-2">
+        {props.kind === "edit" && hasChanges && !hasCompletedScanDraft ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSubmitting}
+            onClick={resetScanDraft}
+          >
+            <RotateCcw className="size-3.5" /> Discard changes
+          </Button>
+        ) : null}
+        <LoaderButton
+          type="button"
+          isLoading={isSubmitting}
+          disabled={isSubmitting || entries.length === 0 || !hasChanges}
+          onClick={submit}
+        >
+          {submitLabel}
+        </LoaderButton>
+      </div>
+      {submitError ? (
+        <p className="w-full text-sm text-destructive sm:text-right">
+          {submitError}
+        </p>
+      ) : entries.length === 0 ? (
+        <p className="w-full text-xs text-muted-foreground sm:text-right">
+          Add at least one item before saving this transaction.
+        </p>
+      ) : null}
+    </CardFooter>
+  );
 
   return (
     <div className="space-y-6">
@@ -1833,70 +2014,21 @@ export function TransactionDraftWorkspace(props: Props) {
 
       {props.kind !== "edit" ? scanSection : null}
 
-      {showDetails ? (
+      {props.kind === "edit" ? (
+        <Card className="overflow-visible" role="group" aria-label="Edit transaction">
+          <div className="grid gap-y-4 @min-[900px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+            <section className="min-w-0 space-y-4 @min-[900px]:col-start-2 @min-[900px]:border-l">
+              {detailsFields}
+            </section>
+            <section className="min-w-0 space-y-4 border-t pt-4 @min-[900px]:col-start-1 @min-[900px]:row-start-1 @min-[900px]:border-t-0 @min-[900px]:pt-0">
+              {itemFields}
+            </section>
+          </div>
+          {saveFooter}
+        </Card>
+      ) : showDetails ? (
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Details</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-3 md:grid-cols-2">
-              <FormField>
-                <FormFieldLabel>
-                  Store{" "}
-                  <span className="text-muted-foreground">(optional)</span>
-                </FormFieldLabel>
-                <Input
-                  value={store}
-                  onChange={(event) => setStore(event.target.value)}
-                  placeholder="Store"
-                />
-              </FormField>
-              <FormField>
-                <FormFieldLabel>Date</FormFieldLabel>
-                <Input
-                  type="date"
-                  value={toDateInputValue(date)}
-                  onChange={(event) =>
-                    setDate(fromDateInputValue(event.target.value))
-                  }
-                />
-              </FormField>
-            </div>
-            {props.kind === "edit" ? (
-              <FormField>
-                <FormFieldLabel>Source</FormFieldLabel>
-                <Select
-                  value={source}
-                  onValueChange={(value) =>
-                    setSource(value as TransactionSource)
-                  }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SOURCE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-            ) : null}
-            <FormField>
-              <FormFieldLabel>
-                Description{" "}
-                <span className="text-muted-foreground">(optional)</span>
-              </FormFieldLabel>
-              <Textarea
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Optional note"
-                className="resize-none"
-              />
-            </FormField>
-          </CardContent>
+          {detailsFields}
           {props.kind === "checkout" ? (
             <CardFooter className="justify-between border-t bg-card/95">
               <Button
@@ -1940,59 +2072,9 @@ export function TransactionDraftWorkspace(props: Props) {
         </Card>
       ) : null}
 
-      {showItems ? (
+      {props.kind !== "edit" && showItems ? (
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <ShoppingBag className="size-4" /> Items
-            </CardTitle>
-            {props.kind === "checkout" ? (
-              <CardDescription>
-                Add or review the line items before checkout is completed.
-              </CardDescription>
-            ) : null}
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {totalMismatch ? (
-              <div className="flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                <span>
-                  Reviewed total {formatAmount(reviewedTotal)} differs from
-                  receipt total {formatAmount(receiptTotal)}.
-                </span>
-              </div>
-            ) : null}
-            {originalTotalMismatch ? (
-              <div className="flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                <span>
-                  Reviewed total differs from the original transaction total{" "}
-                  {formatAmount(Math.abs(Number(props.transaction.totalPrice)))}
-                  .
-                </span>
-              </div>
-            ) : null}
-            <EntryRows
-              entries={entries}
-              tags={props.tags}
-              onEdit={setEditingEntry}
-              onRemove={(id) =>
-                setEntries((current) =>
-                  current.filter((entry) => entry.id !== id),
-                )
-              }
-              scanMode={hasCompletedScanDraft}
-              submitAttempted={submitAttempted}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={addEntry}
-            >
-              <Plus className="size-3.5" /> Add item
-            </Button>
-          </CardContent>
+          {itemFields}
           {props.kind === "checkout" ? (
             <CardFooter className="flex flex-col gap-3 border-t bg-card/95">
               <div className="flex w-full gap-2 sm:items-center sm:justify-between">
@@ -2031,51 +2113,7 @@ export function TransactionDraftWorkspace(props: Props) {
               </div>
             </CardFooter>
           ) : (
-            <CardFooter className="flex flex-col gap-3 border-t bg-card/95 sm:sticky sm:bottom-0 sm:z-10 sm:flex-row sm:items-center sm:justify-between sm:backdrop-blur sm:supports-[backdrop-filter]:bg-card/80">
-              <div className="space-y-1 text-sm">
-                <p className="text-muted-foreground">{submitDescription}</p>
-                <p className="font-medium">
-                  Total:{" "}
-                  <span className="tabular-nums">
-                    {formatAmount(
-                      props.kind === "new" && !hasCompletedScanDraft
-                        ? signedTotal
-                        : -reviewedTotal,
-                      { sign: true },
-                    )}
-                  </span>
-                </p>
-              </div>
-              <div className="flex gap-2">
-                {props.kind === "edit" && hasChanges && !hasCompletedScanDraft ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={isSubmitting}
-                    onClick={resetScanDraft}
-                  >
-                    <RotateCcw className="size-3.5" /> Discard changes
-                  </Button>
-                ) : null}
-                <LoaderButton
-                  type="button"
-                  isLoading={isSubmitting}
-                  disabled={isSubmitting || entries.length === 0 || !hasChanges}
-                  onClick={submit}
-                >
-                  {submitLabel}
-                </LoaderButton>
-              </div>
-              {submitError ? (
-                <p className="w-full text-sm text-destructive sm:text-right">
-                  {submitError}
-                </p>
-              ) : entries.length === 0 ? (
-                <p className="w-full text-xs text-muted-foreground sm:text-right">
-                  Add at least one item before saving this transaction.
-                </p>
-              ) : null}
-            </CardFooter>
+            saveFooter
           )}
         </Card>
       ) : null}

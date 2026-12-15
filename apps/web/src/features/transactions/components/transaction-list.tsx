@@ -21,8 +21,10 @@ import { formatAmount } from "@/utils";
 
 export function TransactionList({
   transactions,
+  wide = false,
 }: {
   transactions: FullTransaction[];
+  wide?: boolean;
 }) {
   const hasProducts = transactions.length > 0;
 
@@ -32,9 +34,15 @@ export function TransactionList({
   );
 
   return (
-    <div>
+    <div
+      className={
+        wide
+          ? `min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] ${hasProducts ? "rounded-xl border bg-card" : ""}`
+          : undefined
+      }
+    >
       {hasProducts ? (
-        <div className="space-y-6">
+        <div className={wide ? undefined : "space-y-6"}>
           {grouped.map((group) => {
             const balance = group.reduce(
               (sum, transaction) => sum + Number(transaction.totalPrice),
@@ -44,7 +52,9 @@ export function TransactionList({
 
             return (
               <div key={group[0].date.toISOString()}>
-                <div className="mb-2 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <div
+                  className={`flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground ${wide ? "border-y bg-muted/50 px-4 py-2" : "mb-2"}`}
+                >
                   <h3 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                     {group[0].date.toLocaleString("en-UK", {
                       weekday: "long",
@@ -58,12 +68,22 @@ export function TransactionList({
                     {formatAmount(Math.abs(balance))} NOK
                   </span>
                 </div>
-                <div className="overflow-hidden rounded-xl border border-border bg-card">
+                <div
+                  className={
+                    wide
+                      ? undefined
+                      : "overflow-hidden rounded-xl border border-border bg-card"
+                  }
+                >
                   {group.map((transaction, idx) => (
                     <Link
                       key={transaction.id}
                       to="/dashboard/transactions/$id"
                       params={{ id: transaction.id }}
+                      data-split-row
+                      search={true}
+                      resetScroll={!wide}
+                      className="group block outline-offset-[-3px] aria-[current=page]:bg-primary/10 aria-[current=page]:shadow-[inset_3px_0_var(--primary)]"
                     >
                       <div
                         className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 ${idx !== group.length - 1 ? "border-b border-border" : ""}`}
@@ -86,11 +106,12 @@ export function TransactionList({
                           </p>
                         </div>
                         <span
-                          className={`text-sm font-semibold tabular-nums ${Number(transaction.totalPrice) < 0 ? "text-expense" : "text-income"}`}
+                          className={`shrink-0 text-sm font-semibold tabular-nums ${Number(transaction.totalPrice) < 0 ? "text-expense" : "text-income"}`}
                         >
-                          {formatAmount(transaction.totalPrice, { sign: true })} NOK
+                          {formatAmount(transaction.totalPrice, { sign: true })}{" "}
+                          NOK
                         </span>
-                        <ChevronRight className="size-3.5 text-muted-foreground/40" />
+                        <ChevronRight className="size-3.5 text-muted-foreground/60 group-hover:text-primary group-aria-[current=page]:text-primary" />
                       </div>
                     </Link>
                   ))}

@@ -40,22 +40,10 @@ function ProductList({
               key={product.id}
               to="/dashboard/products/$id"
               params={{ id: product.id }}
+              data-split-row
               search={true}
               resetScroll={!wide}
               className="group block outline-offset-[-3px] aria-[current=page]:bg-primary/10 aria-[current=page]:shadow-[inset_3px_0_var(--primary)]"
-              onKeyDown={(event) => {
-                if (!wide || !["ArrowDown", "ArrowUp"].includes(event.key))
-                  return;
-                event.preventDefault();
-                const link =
-                  event.key === "ArrowDown"
-                    ? event.currentTarget.nextElementSibling
-                    : event.currentTarget.previousElementSibling;
-                if (link instanceof HTMLAnchorElement) {
-                  link.focus();
-                  link.click();
-                }
-              }}
             >
               <div
                 className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 ${idx !== products.length - 1 ? "border-b border-border" : ""}`}
