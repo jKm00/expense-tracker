@@ -88,7 +88,7 @@ export function SimpleTransactionForm({ products }: { products: Product[] }) {
   }
 
   return (
-    <Card>
+    <Card className="@container/quick-log">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
@@ -104,7 +104,7 @@ export function SimpleTransactionForm({ products }: { products: Product[] }) {
         </div>
       </CardHeader>
       <CardContent>
-        <form className="space-y-4">
+        <form className="grid gap-4 @min-[1000px]/quick-log:grid-cols-[2fr_1fr_1fr] @min-[1000px]/quick-log:[&>p]:col-span-full">
           <FormField>
             <FormFieldLabel>Product</FormFieldLabel>
             <ProductSelect
@@ -126,7 +126,7 @@ export function SimpleTransactionForm({ products }: { products: Product[] }) {
             />
             <FormFieldError>{errors.price?.message}</FormFieldError>
           </FormField>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 @min-[1000px]/quick-log:pt-5">
             <LoaderButton
               onClick={() => onSubmit("expense")}
               variant="outline"
