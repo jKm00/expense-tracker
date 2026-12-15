@@ -13,7 +13,7 @@ export function ThemePicker() {
   const { palette, mode, setPalette, setMode } = useTheme();
 
   return (
-    <div className="space-y-4">
+    <div className="@container/palettes space-y-4">
       <div className="inline-grid grid-cols-2 rounded-xl border border-border bg-muted/50 p-1">
         {modes.map((item) => {
           const Icon = item.icon;
@@ -39,7 +39,7 @@ export function ThemePicker() {
         })}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 @min-[440px]/palettes:grid-cols-2 @min-[700px]/palettes:grid-cols-3">
         {THEME_PALETTES.map((item) => {
           const isSelected = palette === item.id;
 

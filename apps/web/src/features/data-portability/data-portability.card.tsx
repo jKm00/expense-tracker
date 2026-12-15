@@ -49,7 +49,7 @@ function SummaryCounts({ summary }: { summary: ImportSummary }) {
   const errors = summary.errors.length;
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 @min-[580px]/data:grid-cols-4">
       <SummaryBadge label="Create" value={created} />
       <SummaryBadge label="Skip" value={skipped} />
       <SummaryBadge label="Conflicts" value={conflicts} />
@@ -178,7 +178,7 @@ export function DataPortabilityCard() {
   const importEnabled = isDataImportEnabled();
 
   return (
-    <Card>
+    <Card className="@container/data min-w-0">
       <CardHeader>
         <div className="flex items-center gap-3">
           <div className="grid size-8 place-items-center rounded-lg bg-muted">
@@ -200,7 +200,7 @@ export function DataPortabilityCard() {
             <Download className="size-4 text-muted-foreground" />
             <h3 className="text-sm font-medium">Export data</h3>
           </div>
-          <div className="grid gap-3 sm:grid-cols-[160px_1fr_1fr_auto] sm:items-end">
+          <div className="grid gap-3 @min-[440px]/data:grid-cols-2 @min-[440px]/data:items-end @min-[700px]/data:grid-cols-[160px_1fr_1fr_auto]">
             <div className="space-y-1.5">
               <Label htmlFor="export-period">Period</Label>
               <select
@@ -295,7 +295,7 @@ export function DataPortabilityCard() {
               <div className="space-y-3">
                 <SummaryCounts summary={previewSummary} />
                 <ReportList summary={previewSummary} />
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="flex flex-col gap-2 @min-[580px]/data:flex-row @min-[580px]/data:items-center">
                   <Button
                     type="button"
                     disabled={!canApply || applyMutation.isPending}

@@ -55,78 +55,84 @@ function RouteComponent() {
     // redirects to login (also when the installed app redirects "/" to the
     // dashboard). The rest of the user's cached data is dropped once the app
     // pages are gone, so they don't refetch without a session.
-    queryClient.setQueryData(appShellQueries.getAppShellOptions().queryKey, null);
+    queryClient.setQueryData(
+      appShellQueries.getAppShellOptions().queryKey,
+      null,
+    );
     await navigate({ to: "/" });
     queryClient.clear();
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader>
-        <PageHeaderTitle>Profile</PageHeaderTitle>
-        <PageHeaderDescription>
-          Manage your account settings
-        </PageHeaderDescription>
-        <PageHeaderActions>
-          <LoaderButton
-            variant="outline"
-            onClick={handleSignOut}
-            size="sm"
-            isLoading={isSigningOut}
-          >
-            <LogOutIcon className="size-4" />
-            <span className="sr-only sm:not-sr-only">Sign Out</span>
-          </LoaderButton>
-        </PageHeaderActions>
-      </PageHeader>
+    <div className="@container/settings mx-auto max-w-[1840px]">
+      <div className="mx-auto max-w-4xl space-y-6 @min-[1100px]/settings:max-w-none">
+        <PageHeader>
+          <PageHeaderTitle>Settings</PageHeaderTitle>
+          <PageHeaderDescription>
+            Manage your account, appearance and data
+          </PageHeaderDescription>
+          <PageHeaderActions>
+            <LoaderButton
+              variant="outline"
+              onClick={handleSignOut}
+              size="sm"
+              isLoading={isSigningOut}
+            >
+              <LogOutIcon className="size-4" />
+              <span className="sr-only sm:not-sr-only">Sign Out</span>
+            </LoaderButton>
+          </PageHeaderActions>
+        </PageHeader>
 
-      {/* User Info */}
-      <Card>
-        <CardContent className="flex items-center gap-4 py-2">
-          <Avatar className="size-12 ring-2 ring-border">
-            {user?.image && (
-              <AvatarImage src={user.image} alt={user.name ?? "User"} />
-            )}
-            <AvatarFallback className="text-sm font-semibold">
-              {user?.name ? getInitials(user.name) : "?"}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <p className="text-base font-semibold truncate">
-              {user?.name ?? "Unknown"}
-            </p>
-            <p className="text-sm text-muted-foreground truncate">
-              {user?.email ?? ""}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+        <div className="flex flex-col gap-6 @min-[1100px]/settings:flex-row @min-[1100px]/settings:*:min-w-0 @min-[1100px]/settings:*:flex-1 [&>a>div]:h-full [&>a>div]:justify-center">
+          {/* User Info */}
+          <Card>
+            <CardContent className="flex items-center gap-4 py-2">
+              <Avatar className="size-12 ring-2 ring-border">
+                {user?.image && (
+                  <AvatarImage src={user.image} alt={user.name ?? "User"} />
+                )}
+                <AvatarFallback className="text-sm font-semibold">
+                  {user?.name ? getInitials(user.name) : "?"}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <p className="text-base font-semibold truncate">
+                  {user?.name ?? "Unknown"}
+                </p>
+                <p className="text-sm text-muted-foreground truncate">
+                  {user?.email ?? ""}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
 
-      <YearInReviewCard />
+          <YearInReviewCard />
+        </div>
+        <div className="grid min-w-0 items-start gap-6 @min-[1100px]/settings:grid-cols-2">
+          {/* Preferences */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
+                  <Palette className="size-4 text-muted-foreground" />
+                </div>
+                <div>
+                  <CardTitle>Appearance</CardTitle>
+                  <CardDescription>
+                    Choose a palette and light or dark mode
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <ThemePicker />
+            </CardContent>
+          </Card>
 
-      {/* Preferences */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Preferences</CardTitle>
-          <CardDescription>Customize your experience</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-4 flex items-center gap-3">
-            <div className="size-8 rounded-lg bg-muted grid place-items-center">
-              <Palette className="size-4 text-muted-foreground" />
-            </div>
-            <div>
-              <p className="text-sm font-medium">Theme</p>
-              <p className="text-xs text-muted-foreground">
-                Choose a palette and light or dark mode
-              </p>
-            </div>
-          </div>
-          <ThemePicker />
-        </CardContent>
-      </Card>
-
-      <DataPortabilityCard />
+          <DataPortabilityCard />
+        </div>
+      </div>
     </div>
   );
 }
