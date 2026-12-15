@@ -17,11 +17,13 @@ export function DeleteShortcutDialog({
   shortcutName,
   open,
   onOpenChange,
+  onDeleted,
 }: {
   shortcutId: string;
   shortcutName: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onDeleted?: () => void;
 }) {
   const mutation = shortcutMutations.deleteShortcut();
 
@@ -39,6 +41,7 @@ export function DeleteShortcutDialog({
           } else {
             toast.success("Shortcut deleted");
             onOpenChange(false);
+            onDeleted?.();
           }
         },
       },

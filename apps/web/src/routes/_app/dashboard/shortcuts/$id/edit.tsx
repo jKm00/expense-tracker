@@ -1,3 +1,7 @@
+import { SplitWide } from "@/components/custom/split-view";
+import { Button } from "@/components/ui/button";
+import { DeleteShortcutDialog } from "@/features/shortcuts/components/delete-shortcut.dialog";
+import { Trash, X } from "lucide-react";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -15,8 +19,8 @@ import { productQueries } from "@/features/products/products.queries";
 import { ShortcutForm } from "@/features/shortcuts/components/shortcut.form";
 import { shortcutQueries } from "@/features/shortcuts/shortcuts.queries";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Suspense, useContext, useState } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/shortcuts/$id/edit")({
   loader: ({ context, params }) => {
@@ -31,13 +35,16 @@ export const Route = createFileRoute("/_app/dashboard/shortcuts/$id/edit")({
 });
 
 function RouteComponent() {
+  const wide = useContext(SplitWide);
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader>
-        <PageHeaderBackButton />
-        <PageHeaderTitle>Edit Shortcut</PageHeaderTitle>
-        <PageHeaderDescription>Modify shortcut details</PageHeaderDescription>
-      </PageHeader>
+    <div className="@container space-y-6">
+      {!wide && (
+        <PageHeader>
+          <PageHeaderBackButton />
+          <PageHeaderTitle>Edit Shortcut</PageHeaderTitle>
+          <PageHeaderDescription>Modify shortcut details</PageHeaderDescription>
+        </PageHeader>
+      )}
       <Suspense fallback={<SkeletonForm fields={5} />}>
         <EditShortcutContent />
       </Suspense>
@@ -47,6 +54,9 @@ function RouteComponent() {
 
 function EditShortcutContent() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
+  const wide = useContext(SplitWide);
+  const [deleting, setDeleting] = useState(false);
   const {
     data: [expectedError, shortcut],
     error: unexpectedError,
@@ -83,5 +93,43 @@ function EditShortcutContent() {
     );
   }
 
-  return <ShortcutForm key={shortcut.id} shortcut={shortcut} />;
+  return (
+    <>
+      {wide && (
+        <div className="flex items-center gap-2">
+          <h2 className="mr-auto truncate text-xl font-semibold tracking-tight">
+            {shortcut.name}
+          </h2>
+          <Button variant="destructive" onClick={() => setDeleting(true)}>
+            <Trash />
+            Delete
+          </Button>
+          <DeleteShortcutDialog
+            shortcutId={id}
+            shortcutName={shortcut.name}
+            open={deleting}
+            onOpenChange={setDeleting}
+            onDeleted={() =>
+              void navigate({
+                to: "/dashboard/shortcuts",
+                replace: true,
+                resetScroll: false,
+                ignoreBlocker: true,
+              })
+            }
+          />
+          <Button asChild variant="ghost" size="icon">
+            <Link
+              to="/dashboard/shortcuts"
+              resetScroll={false}
+              aria-label="Close shortcut details"
+            >
+              <X />
+            </Link>
+          </Button>
+        </div>
+      )}
+      <ShortcutForm key={shortcut.id} shortcut={shortcut} wide={wide} />
+    </>
+  );
 }
