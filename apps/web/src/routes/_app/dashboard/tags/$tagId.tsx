@@ -32,11 +32,15 @@ import {
   Palette,
   Trash,
 } from "lucide-react";
-import { Suspense } from "react";
+import { SplitWide } from "@/components/custom/split-view";
+import { X } from "lucide-react";
+import { Suspense, useContext } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/tags/$tagId")({
   loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(tagsQueries.getTagOptions(params.tagId));
+    void context.queryClient.prefetchQuery(
+      tagsQueries.getTagOptions(params.tagId),
+    );
   },
   component: RouteComponent,
 });
@@ -58,6 +62,7 @@ function TagDetailsSkeleton() {
 }
 
 function TagDetailsContent() {
+  const wide = useContext(SplitWide);
   const { tagId } = Route.useParams();
   const navigate = useNavigate();
 
@@ -104,98 +109,131 @@ function TagDetailsContent() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 @container">
+    <div className="@container flex flex-auto flex-col gap-6">
       <PageHeader>
-        <PageHeaderBackButton />
-        <PageHeaderTitle>Tag Details</PageHeaderTitle>
-        <PageHeaderDescription>
-          View and edit details of the tag
-        </PageHeaderDescription>
+        {!wide && <PageHeaderBackButton />}
+        <PageHeaderTitle>{wide ? tag.name : "Tag Details"}</PageHeaderTitle>
+        {!wide && (
+          <PageHeaderDescription>
+            View and edit details of the tag
+          </PageHeaderDescription>
+        )}
         <PageHeaderActions>
           <DeleteTagDialog
             tag={tag}
             onDeleted={() => navigate({ to: "/dashboard/tags" })}
           >
-            <Trash className="size-4" />
-            <span className="sr-only">Delete tag {tag.name}</span>
+            <Button variant="destructive">
+              <Trash className="size-4" />
+              <span className="@max-lg:sr-only">Delete</span>
+            </Button>
           </DeleteTagDialog>
+          {wide && (
+            <Button asChild size="icon" variant="ghost">
+              <Link
+                to="/dashboard/tags"
+                resetScroll={false}
+                aria-label="Close tag details"
+              >
+                <X />
+              </Link>
+            </Button>
+          )}
         </PageHeaderActions>
       </PageHeader>
-      <div className="grid gap-3 @xl:grid-cols-2 @2xl:grid-cols-4">
-        <KpiCard
-          title="Products"
-          value={`${tag.products.length}`}
-          subtitle="Linked products"
-          icon={Package}
-        />
-        <KpiCard
-          title="Color"
-          value={tag.color ?? "None"}
-          subtitle="Tag accent"
-          icon={Palette}
-        />
-        <KpiCard
-          title="Name"
-          value={tag.name}
-          subtitle="Current label"
-          icon={Hash}
-        />
-        <KpiCard
-          title="Updated"
-          value={tag.updatedAt.toLocaleString("en-UK", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          })}
-          subtitle="Last changed"
-          icon={Calendar}
-        />
+      <div className="rounded-xl border bg-card px-4 py-3 @xl:hidden">
+        <p className="font-semibold">{tag.name}</p>
+        <p className="text-sm text-muted-foreground">
+          {tag.products.length}{" "}
+          {tag.products.length === 1 ? "product" : "products"} ·{" "}
+          {tag.color ?? "No color"} · Updated{" "}
+          {tag.updatedAt.toLocaleDateString("en-GB", { dateStyle: "medium" })}
+        </p>
       </div>
-
-      <EditTagForm tag={tag} />
-
-      <div className="space-y-2">
-        <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-          Products
-        </h2>
-        {tag.products.length === 0 ? (
-          <EmptyState icon={Package}>
-            <EmptyStateMessage>
-              No products are linked to this tag yet. Link this tag to products to
-              see them listed here.
-            </EmptyStateMessage>
-            <EmptyStateAction>
-              <Button asChild size="sm" variant="outline">
-                <Link to="/dashboard/products">Browse products</Link>
-              </Button>
-            </EmptyStateAction>
-          </EmptyState>
-        ) : (
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
-            {tag.products.map((product, idx) => (
-              <Link
-                key={product.id}
-                to="/dashboard/products/$id"
-                params={{ id: product.id }}
-                className="block"
-              >
-                <div
-                  className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 ${idx !== tag.products.length - 1 ? "border-b border-border" : ""}`}
-                >
-                  <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
-                    <Package className="size-3.5 text-muted-foreground" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {product.name}
-                    </p>
-                  </div>
-                  <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/40" />
-                </div>
-              </Link>
-            ))}
+      <div className="grid min-w-0 items-start gap-6 @min-[900px]:flex-auto @min-[900px]:grid-cols-2">
+        <div className="min-w-0 space-y-6">
+          <div className="hidden gap-3 @xl:grid @xl:grid-cols-2 @2xl:@max-[900px]:grid-cols-4">
+            <KpiCard
+              title="Products"
+              value={`${tag.products.length}`}
+              subtitle="Linked products"
+              icon={Package}
+            />
+            <KpiCard
+              title="Color"
+              value={tag.color ?? "None"}
+              subtitle="Tag accent"
+              icon={Palette}
+            />
+            <KpiCard
+              title="Name"
+              value={tag.name}
+              subtitle="Current label"
+              icon={Hash}
+            />
+            <KpiCard
+              title="Updated"
+              value={tag.updatedAt.toLocaleString("en-UK", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })}
+              subtitle="Last changed"
+              icon={Calendar}
+            />
           </div>
-        )}
+
+          <EditTagForm tag={tag} />
+        </div>
+
+        <div className="@max-[900px]:space-y-2 @min-[900px]:flex @min-[900px]:flex-col @min-[900px]:self-stretch @min-[900px]:overflow-hidden @min-[900px]:rounded-xl @min-[900px]:bg-card @min-[900px]:ring-1 @min-[900px]:ring-foreground/10 @min-[900px]:[contain:size]">
+          <h2 className="font-medium @max-[900px]:text-[11px] @max-[900px]:uppercase @max-[900px]:tracking-wider @max-[900px]:text-muted-foreground @min-[900px]:border-b @min-[900px]:p-4 @min-[900px]:font-heading @min-[900px]:text-base @min-[900px]:leading-snug">
+            Products
+            <span className="ml-2 hidden text-sm font-normal text-muted-foreground @min-[900px]:inline">
+              {tag.products.length}
+            </span>
+          </h2>
+          <div className="min-h-0 overflow-y-auto [scrollbar-width:thin] @max-[900px]:rounded-xl @min-[900px]:overscroll-contain">
+            {tag.products.length === 0 ? (
+              <EmptyState icon={Package}>
+                <EmptyStateMessage>
+                  No products are linked to this tag yet. Link this tag to
+                  products to see them listed here.
+                </EmptyStateMessage>
+                <EmptyStateAction>
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/dashboard/products">Browse products</Link>
+                  </Button>
+                </EmptyStateAction>
+              </EmptyState>
+            ) : (
+              <div className="@max-[900px]:overflow-hidden @max-[900px]:rounded-xl @max-[900px]:border @max-[900px]:bg-card">
+                {tag.products.map((product, idx) => (
+                  <Link
+                    key={product.id}
+                    to="/dashboard/products/$id"
+                    params={{ id: product.id }}
+                    className="block"
+                  >
+                    <div
+                      className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 ${idx !== tag.products.length - 1 ? "border-b border-border" : ""}`}
+                    >
+                      <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
+                        <Package className="size-3.5 text-muted-foreground" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {product.name}
+                        </p>
+                      </div>
+                      <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/40" />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

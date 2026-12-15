@@ -1,3 +1,4 @@
+import { useBlocker } from "@tanstack/react-router";
 import {
   Form,
   FormField,
@@ -158,6 +159,11 @@ export function EditTagForm({ tag }: { tag: Tag }) {
   const { form, mutation, submitError, onSubmit, discardChanges } =
     useEditTagForm(tag);
   const { isDirty } = form.formState;
+  useBlocker({
+    disabled: !isDirty,
+    shouldBlockFn: ({ current, next }) =>
+      current.pathname !== next.pathname && !window.confirm("Discard unsaved changes?"),
+  });
 
   return (
     <Card>
@@ -169,7 +175,7 @@ export function EditTagForm({ tag }: { tag: Tag }) {
         <CardContent className="space-y-4">
           <EditTagFields form={form} />
         </CardContent>
-        <CardFooter className="mt-4 flex flex-col gap-3 border-t sm:flex-row sm:items-center sm:justify-between">
+        <CardFooter className="mt-4 flex flex-wrap gap-3 border-t items-center justify-between">
           <p className="text-sm text-muted-foreground">
             {isDirty ? "You have unsaved changes." : "No unsaved changes."}
           </p>
