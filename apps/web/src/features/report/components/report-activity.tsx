@@ -136,7 +136,12 @@ export function ReportActivity({ report }: { report: Report }) {
               }
             />
             {(showIncome || hasUsual) && <ChartLegend content={<ChartLegendContent />} />}
-            <Bar dataKey="expenses" radius={[3, 3, 0, 0]} maxBarSize={isMonth ? 18 : 28}>
+            <Bar
+              dataKey="expenses"
+              fill="var(--color-expenses)"
+              radius={[3, 3, 0, 0]}
+              maxBarSize={isMonth ? 18 : 28}
+            >
               {data.map((point) => (
                 <Cell
                   key={point.key}

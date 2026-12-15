@@ -33,8 +33,12 @@ export function ReportHeadline({ report }: { report: Report }) {
                 spent
               </span>
             </p>
-            <p className="text-sm text-muted-foreground text-pretty">
+            {/* A phone gets the gist; the full comparison needs the room. */}
+            <p className="text-sm text-muted-foreground text-pretty @max-xl/report:hidden">
               {getComparison(report, change)}
+            </p>
+            <p className="text-sm text-muted-foreground @xl/report:hidden">
+              {getShortComparison(report, change)}
             </p>
           </div>
           {report.score && <ReportScore score={report.score} hasBaseline={baseline !== null} />}
@@ -103,6 +107,19 @@ function getComparison(report: Report, change: number | null): ReactNode {
         {Math.round(Math.abs(change))}% {change > 0 ? "more" : "less"}
       </Strong>{" "}
       than {usual}{byWhen} ({formatMoney(report.baseline.expenses)}).{projection}
+    </>
+  );
+}
+
+function getShortComparison(report: Report, change: number | null): ReactNode {
+  if (report.baseline === null) return "Nothing to compare with yet";
+  if (change === null || Math.abs(change) < STEADY_PERCENT) return "About as usual";
+  return (
+    <>
+      <Strong className={change > 0 ? "text-expense" : "text-income"}>
+        {Math.round(Math.abs(change))}% {change > 0 ? "more" : "less"}
+      </Strong>{" "}
+      than usual
     </>
   );
 }

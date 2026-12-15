@@ -100,7 +100,7 @@ export function ReportExplorer({ report }: { report: Report }) {
   const selected =
     (linked && filtered.includes(linked) ? linked : null) ?? filtered[0] ?? null;
   const noun = tabs.find((t) => t.tab === tab)!.noun;
-  const periodLabel = report.month === null ? String(report.year) : "this month";
+  const periodLabel = report.month === null ? `in ${report.year}` : "this month";
 
   function select(item: ReportItem | null) {
     void navigate({
@@ -119,9 +119,11 @@ export function ReportExplorer({ report }: { report: Report }) {
         <CardDescription>Every product, tag and store {periodLabel}, and its trend</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {/* Scrolls sideways when the tabs don't fit, like the records. */}
+        <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
         <nav
           aria-label="Explore by"
-          className="flex h-9 items-center gap-1 rounded-lg bg-muted p-1 md:inline-flex"
+          className="inline-flex h-9 w-max items-center gap-1 rounded-lg bg-muted p-1"
         >
           {tabs.map((t) => {
             const isActive = t.tab === tab;
@@ -139,7 +141,7 @@ export function ReportExplorer({ report }: { report: Report }) {
                 resetScroll={false}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:flex-none",
+                  "inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
                   isActive && "bg-background text-foreground shadow-sm",
                 )}
               >
@@ -150,6 +152,7 @@ export function ReportExplorer({ report }: { report: Report }) {
             );
           })}
         </nav>
+        </div>
 
         {items.length === 0 ? (
           <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
