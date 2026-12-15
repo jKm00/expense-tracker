@@ -1,5 +1,7 @@
+import { Card } from "@/components/ui/card";
 import {
-  Form,
+  FormCard,
+  FormFooter,
   FormSection,
   FormActions,
   FormField,
@@ -112,76 +114,78 @@ export function NewProductForm() {
   }
 
   return (
-    <Form onSubmit={onSubmit}>
-      <FormSection title="Product details" icon={Package}>
-        <FormField>
-          <FormFieldLabel htmlFor="product-name">Product name</FormFieldLabel>
-          <Input
-            id="product-name"
-            aria-invalid={!!errors.name}
-            {...register("name")}
-            placeholder="Milk"
-          />
-          <FormFieldError>{errors.name?.message}</FormFieldError>
-        </FormField>
-      </FormSection>
-      <FormSection title="Tags (optional)" icon={Tags}>
-        {tagsError || loadError ? (
-          <FormFieldError>
-            Could not load tags. Reload to try again.
-          </FormFieldError>
-        ) : tags.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No tags yet. You can add tags later.
-          </p>
-        ) : (
-          <>
+    <div className="space-y-4">
+      <FormCard onSubmit={onSubmit}>
+        <FormSection title="Product details" icon={Package}>
+          <FormField>
+            <FormFieldLabel required htmlFor="product-name">Product name</FormFieldLabel>
             <Input
-              type="search"
-              aria-label="Search tags"
-              placeholder="Search tags..."
-              value={tagSearch}
-              onChange={(e) => setTagSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") e.preventDefault();
-              }}
+              id="product-name"
+              aria-invalid={!!errors.name}
+              {...register("name")}
+              placeholder="Milk"
             />
-            <div className="flex flex-wrap gap-2">
-              {!visibleTags.length && (
-                <p className="text-sm text-muted-foreground">
-                  No tags match your search.
-                </p>
-              )}
-              {visibleTags.map((tag) => {
-                const selected = selectedTags.some((t) => t.id === tag.id);
-                const Icon = selected ? Check : Plus;
-                return (
-                  <TagBadge
-                    key={tag.id}
-                    tag={tag}
-                    variant="outline"
-                    className="cursor-pointer px-3 py-1.5 aria-pressed:ring-1 aria-pressed:ring-current"
-                    aria-pressed={selected}
-                    onClick={() => (selected ? removeTag(tag) : addTag(tag))}
-                  >
-                    <Icon />
-                    {tag.name}
-                  </TagBadge>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </FormSection>
-      <FormActions
-        onCancel={() => navigate({ to: "/dashboard/products" })}
-        pending={mutation.isPending}
-        disabled={!canSubmit}
-        hint={!canSubmit ? "Enter a product name to continue." : undefined}
-        error={submitError}
-      >
-        Create product
-      </FormActions>
-    </Form>
+            <FormFieldError>{errors.name?.message}</FormFieldError>
+          </FormField>
+        </FormSection>
+        <FormFooter>
+          <FormActions
+            onCancel={() => navigate({ to: "/dashboard/products" })}
+            pending={mutation.isPending}
+            disabled={!canSubmit}
+            error={submitError}
+          >
+            Create product
+          </FormActions>
+        </FormFooter>
+      </FormCard>
+      <Card>
+        <FormSection title="Tags" icon={Tags}>
+          {tagsError || loadError ? (
+            <FormFieldError>
+              Could not load tags. Reload to try again.
+            </FormFieldError>
+          ) : tags.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No tags yet. You can add tags later.
+            </p>
+          ) : (
+            <>
+              <Input
+                type="search"
+                aria-label="Search tags"
+                placeholder="Search tags..."
+                value={tagSearch}
+                onChange={(e) => setTagSearch(e.target.value)}
+              />
+              <div className="flex flex-wrap gap-2">
+                {!visibleTags.length && (
+                  <p className="text-sm text-muted-foreground">
+                    No tags match your search.
+                  </p>
+                )}
+                {visibleTags.map((tag) => {
+                  const selected = selectedTags.some((t) => t.id === tag.id);
+                  const Icon = selected ? Check : Plus;
+                  return (
+                    <TagBadge
+                      key={tag.id}
+                      tag={tag}
+                      variant="outline"
+                      className="cursor-pointer px-3 py-1.5 aria-pressed:ring-1 aria-pressed:ring-current"
+                      aria-pressed={selected}
+                      onClick={() => (selected ? removeTag(tag) : addTag(tag))}
+                    >
+                      <Icon />
+                      {tag.name}
+                    </TagBadge>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </FormSection>
+      </Card>
+    </div>
   );
 }

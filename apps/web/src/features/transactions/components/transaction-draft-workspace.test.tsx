@@ -392,6 +392,16 @@ describe("TransactionDraftWorkspace product tags", () => {
     }]);
   });
 
+  it("groups new transaction details and items with one save footer", () => {
+    render(<TransactionDraftWorkspace kind="new" products={products} tags={tags} />);
+    const card = screen.getByRole("group", { name: "New transaction" });
+    const group = within(card);
+    expect(group.getByPlaceholderText("Store")).toBeTruthy();
+    expect(group.getByRole("button", { name: "Add item" })).toBeTruthy();
+    const save = group.getByRole("button", { name: "Create transaction" });
+    expect(save.closest('[data-slot="card-footer"]')?.parentElement).toBe(card);
+  });
+
   it("discards item and store edits together and restores the signed total", () => {
     render(<TransactionDraftWorkspace kind="edit" transaction={transaction(milk)} products={products} tags={tags} />);
     const group = within(screen.getByRole("group", { name: "Edit transaction" }));

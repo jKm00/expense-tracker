@@ -1,5 +1,6 @@
 import {
-  Form,
+  FormCard,
+  FormFooter,
   FormActions,
   FormSection,
   FormField,
@@ -109,7 +110,7 @@ export function EditTagFields({
   return (
     <>
       <FormField>
-        <FormFieldLabel htmlFor="edit-tag-name">Tag name</FormFieldLabel>
+        <FormFieldLabel required htmlFor="edit-tag-name">Tag name</FormFieldLabel>
         <Input
           id="edit-tag-name"
           aria-invalid={!!errors.name}
@@ -119,7 +120,7 @@ export function EditTagFields({
         <FormFieldError>{errors.name?.message}</FormFieldError>
       </FormField>
       <FormField>
-        <FormFieldLabel optional htmlFor="edit-tag-color">
+        <FormFieldLabel htmlFor="edit-tag-color">
           Color
         </FormFieldLabel>
         <div className="flex gap-2">
@@ -171,20 +172,22 @@ export function EditTagForm({ tag }: { tag: Tag }) {
     useEditTagForm(tag);
   const { isDirty } = form.formState;
   return (
-    <Form onSubmit={onSubmit}>
+    <FormCard onSubmit={onSubmit}>
       <FormSection icon={TagIcon} title="Tag details">
         <EditTagFields form={form} />
       </FormSection>
-      <FormActions
-        cancelDisabled={!isDirty}
-        pending={mutation.isPending}
-        disabled={!isDirty}
-        onCancel={discardChanges}
-        cancelLabel="Discard"
-        error={submitError}
-      >
-        Save changes
-      </FormActions>
-    </Form>
+      <FormFooter>
+        <FormActions
+          cancelDisabled={!isDirty}
+          pending={mutation.isPending}
+          disabled={!isDirty}
+          onCancel={discardChanges}
+          cancelLabel="Discard"
+          error={submitError}
+        >
+          Save changes
+        </FormActions>
+      </FormFooter>
+    </FormCard>
   );
 }

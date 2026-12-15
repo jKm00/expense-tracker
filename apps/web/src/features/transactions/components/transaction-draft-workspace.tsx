@@ -5,7 +5,7 @@ import {
   EmptyStateAction,
   EmptyStateMessage,
 } from "@/components/custom/empty-state";
-import { FormField, FormFieldLabel } from "@/components/custom/form";
+import { FormField, FormFieldLabel, RequiredMark } from "@/components/custom/form";
 import { LoaderButton } from "@/components/custom/loader.button";
 import { ProductSelect } from "@/components/custom/product-select";
 import { Badge } from "@/components/ui/badge";
@@ -465,7 +465,7 @@ function LineEditorDialog({
           ) : null}
 
           <FormField>
-            <FormFieldLabel>Product</FormFieldLabel>
+            <FormFieldLabel required>Product</FormFieldLabel>
             <ProductSelect
               products={products}
               defaultValue={draft.product?.name}
@@ -511,7 +511,7 @@ function LineEditorDialog({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <FormField>
-              <FormFieldLabel>Quantity</FormFieldLabel>
+              <FormFieldLabel required>Quantity</FormFieldLabel>
               <Input
                 inputMode="numeric"
                 value={draft.quantity}
@@ -521,7 +521,7 @@ function LineEditorDialog({
               />
             </FormField>
             <FormField>
-              <FormFieldLabel>Unit price</FormFieldLabel>
+              <FormFieldLabel required>Unit price</FormFieldLabel>
               <Input
                 inputMode="decimal"
                 value={draft.price}
@@ -545,10 +545,7 @@ function LineEditorDialog({
           </div>
 
           <FormField>
-            <FormFieldLabel>
-              Entry tags{" "}
-              <span className="text-muted-foreground">(optional)</span>
-            </FormFieldLabel>
+            <FormFieldLabel>Entry tags</FormFieldLabel>
             <TagSelect
               tags={tags.filter(
                 (tag) =>
@@ -580,20 +577,10 @@ function LineEditorDialog({
             >
               Save item
             </Button>
-            {!canSave ? (
-              <p className="w-full text-xs text-muted-foreground">
-                Select a product, quantity, and price before saving this item.
-              </p>
-            ) : null}
           </DialogFooter>
         ) : (
           <DialogFooter className="grid grid-cols-1">
             <EntryTypeButtons disabled={!canSave} onChange={saveAs} />
-            {!canSave ? (
-              <p className="text-xs text-muted-foreground">
-                Select a product, quantity, and price before saving this item.
-              </p>
-            ) : null}
           </DialogFooter>
         )}
       </DialogContent>
@@ -1456,7 +1443,6 @@ export function TransactionDraftWorkspace(props: Props) {
           : "Checkout will create a new transaction.";
   const showCheckoutDestination =
     props.kind === "checkout" && checkoutStep === "destination";
-  const showDetails = props.kind !== "checkout" || checkoutStep === "details";
   const showCheckoutItems =
     props.kind === "checkout" && checkoutStep === "items";
   const showItems = props.kind !== "checkout" || showCheckoutItems;
@@ -1606,7 +1592,7 @@ export function TransactionDraftWorkspace(props: Props) {
       <CardContent className="space-y-4">
         <div className="grid gap-3 md:grid-cols-2">
           <FormField>
-            <FormFieldLabel htmlFor="transaction-store" optional>
+            <FormFieldLabel htmlFor="transaction-store">
               Store
             </FormFieldLabel>
             <Input
@@ -1617,7 +1603,7 @@ export function TransactionDraftWorkspace(props: Props) {
             />
           </FormField>
           <FormField>
-            <FormFieldLabel htmlFor="transaction-date">Date</FormFieldLabel>
+            <FormFieldLabel required htmlFor="transaction-date">Date</FormFieldLabel>
             <Input
               id="transaction-date"
               type="date"
@@ -1630,7 +1616,7 @@ export function TransactionDraftWorkspace(props: Props) {
         </div>
         {props.kind === "edit" ? (
           <FormField>
-            <FormFieldLabel>Source</FormFieldLabel>
+            <FormFieldLabel required>Source</FormFieldLabel>
             <Select
               value={source}
               onValueChange={(value) => setSource(value as TransactionSource)}
@@ -1649,7 +1635,7 @@ export function TransactionDraftWorkspace(props: Props) {
           </FormField>
         ) : null}
         <FormField>
-          <FormFieldLabel htmlFor="transaction-description" optional>
+          <FormFieldLabel htmlFor="transaction-description">
             Description
           </FormFieldLabel>
           <Textarea
@@ -1667,7 +1653,7 @@ export function TransactionDraftWorkspace(props: Props) {
   const itemFields = (
     <>
       <CardHeader>
-        <FormSectionTitle icon={ShoppingBag}>Items</FormSectionTitle>
+        <FormSectionTitle icon={ShoppingBag}>Items <RequiredMark /></FormSectionTitle>
         {props.kind === "checkout" ? (
           <CardDescription>
             Add or review the line items before checkout is completed.
@@ -1735,11 +1721,6 @@ export function TransactionDraftWorkspace(props: Props) {
           pending={isSubmitting}
           disabled={entries.length === 0 || !hasChanges}
           error={submitError}
-          hint={
-            !entries.length
-              ? "Add at least one item before saving this transaction."
-              : undefined
-          }
           cancelLabel={props.kind === "edit" ? "Discard changes" : "Cancel"}
           onCancel={
             props.kind === "edit"
@@ -1961,11 +1942,11 @@ export function TransactionDraftWorkspace(props: Props) {
 
       {props.kind !== "edit" ? scanSection : null}
 
-      {props.kind === "edit" ? (
+      {props.kind !== "checkout" ? (
         <Card
           className="overflow-visible"
           role="group"
-          aria-label="Edit transaction"
+          aria-label={props.kind === "edit" ? "Edit transaction" : "New transaction"}
         >
           <div className="grid gap-y-4 @min-[900px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
             <section className="min-w-0 space-y-4 @min-[900px]:col-start-2 @min-[900px]:border-l">
@@ -1977,23 +1958,21 @@ export function TransactionDraftWorkspace(props: Props) {
           </div>
           {saveFooter}
         </Card>
-      ) : showDetails ? (
+      ) : checkoutStep === "details" ? (
         <Card>
           {detailsFields}
-          {props.kind === "checkout" ? (
-            <CardFooter className="justify-between border-t bg-card/95">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => goToCheckoutStep("destination")}
-              >
-                Back
-              </Button>
-              <Button type="button" onClick={() => goToCheckoutStep("items")}>
-                Continue
-              </Button>
-            </CardFooter>
-          ) : null}
+          <CardFooter className="justify-between border-t bg-card/95">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => goToCheckoutStep("destination")}
+            >
+              Back
+            </Button>
+            <Button type="button" onClick={() => goToCheckoutStep("items")}>
+              Continue
+            </Button>
+          </CardFooter>
         </Card>
       ) : null}
 
@@ -2023,49 +2002,45 @@ export function TransactionDraftWorkspace(props: Props) {
         </Card>
       ) : null}
 
-      {props.kind !== "edit" && showItems ? (
+      {showCheckoutItems ? (
         <Card>
           {itemFields}
-          {props.kind === "checkout" ? (
-            <CardFooter className="flex flex-col gap-3 border-t bg-card/95">
-              <div className="flex w-full gap-2 sm:items-center sm:justify-between">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="flex-1 sm:flex-none"
-                  onClick={() => goToCheckoutStep("details")}
-                >
-                  Back
-                </Button>
-                <Button
-                  type="button"
-                  className="flex-1 sm:flex-none"
-                  disabled={entries.length === 0}
-                  onClick={goToCheckoutSummary}
-                >
-                  Review summary
-                </Button>
-              </div>
-              {entries.length === 0 ? (
-                <p className="w-full text-xs text-muted-foreground">
-                  Add at least one item before reviewing checkout.
-                </p>
-              ) : null}
-              <div className="flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-                <p>
-                  Total:{" "}
-                  <span className="font-medium text-foreground tabular-nums">
-                    {formatAmount(-reviewedTotal, { sign: true })}
-                  </span>
-                </p>
-                <p className="text-xs">
-                  Unchecked shopping-list items will be kept.
-                </p>
-              </div>
-            </CardFooter>
-          ) : (
-            saveFooter
-          )}
+          <CardFooter className="flex flex-col gap-3 border-t bg-card/95">
+            <div className="flex w-full gap-2 sm:items-center sm:justify-between">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1 sm:flex-none"
+                onClick={() => goToCheckoutStep("details")}
+              >
+                Back
+              </Button>
+              <Button
+                type="button"
+                className="flex-1 sm:flex-none"
+                disabled={entries.length === 0}
+                onClick={goToCheckoutSummary}
+              >
+                Review summary
+              </Button>
+            </div>
+            {entries.length === 0 ? (
+              <p className="w-full text-xs text-muted-foreground">
+                Add at least one item before reviewing checkout.
+              </p>
+            ) : null}
+            <div className="flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                Total:{" "}
+                <span className="font-medium text-foreground tabular-nums">
+                  {formatAmount(-reviewedTotal, { sign: true })}
+                </span>
+              </p>
+              <p className="text-xs">
+                Unchecked shopping-list items will be kept.
+              </p>
+            </div>
+          </CardFooter>
         </Card>
       ) : null}
 

@@ -1,9 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, RefreshCcw } from "lucide-react";
 import {
   FormField,
-  Form,
   FormDialog,
   FormActions,
   FormFieldError,
@@ -118,9 +117,9 @@ export function NewTagDialog() {
           title="New tag"
           description="Use tags to group products and transaction items."
         >
-          <Form onSubmit={onSubmit}>
+          <form className="flex flex-col gap-4" onSubmit={onSubmit}>
             <FormField>
-              <FormFieldLabel htmlFor="new-tag-name">Tag name</FormFieldLabel>
+              <FormFieldLabel required htmlFor="new-tag-name">Tag name</FormFieldLabel>
               <Input
                 id="new-tag-name"
                 aria-invalid={!!errors.name}
@@ -130,7 +129,7 @@ export function NewTagDialog() {
               <FormFieldError>{errors.name?.message}</FormFieldError>
             </FormField>
             <FormField>
-              <FormFieldLabel optional htmlFor="new-tag-color">
+              <FormFieldLabel htmlFor="new-tag-color">
                 Color
               </FormFieldLabel>
               <div className="flex gap-2">
@@ -167,16 +166,17 @@ export function NewTagDialog() {
               <span className="truncate">{tagName?.trim() || "Tag name"}</span>
             </TagBadge>
             <FormFieldError>{errors.color?.message}</FormFieldError>
-            <FormActions
-              pending={mutation.isPending}
-              disabled={!canSubmit}
-              hint={!canSubmit ? "Enter a tag name to continue." : undefined}
-              onCancel={() => handleOpenChange(false)}
-              error={submitError}
-            >
-              Create tag
-            </FormActions>
-          </Form>
+            <DialogFooter>
+              <FormActions
+                pending={mutation.isPending}
+                disabled={!canSubmit}
+                onCancel={() => handleOpenChange(false)}
+                error={submitError}
+              >
+                Create tag
+              </FormActions>
+            </DialogFooter>
+          </form>
         </FormDialog>
       </DialogContent>
     </Dialog>

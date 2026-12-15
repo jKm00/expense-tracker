@@ -1,6 +1,8 @@
 import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
 import {
-  Form,
+  FormCard,
+  RequiredMark,
+  FormFooter,
   FormSection,
   FormRow,
   FormActions,
@@ -123,12 +125,12 @@ export function ShortcutForm({
   const name = watch("name").trim();
   const missing = !name || !selectedIds.length;
   return (
-    <Form onSubmit={onSubmit} fill={!shortcut}>
+    <FormCard onSubmit={onSubmit} fill={!shortcut}>
       <div
         ref={editor}
         className={
           shortcut
-            ? "space-y-4 split:space-y-0 split:grid split:items-start split:gap-4 split:@min-[900px]:grid-cols-2"
+            ? "flex flex-col gap-y-4 split:grid split:@min-[900px]:grid-cols-2 split:@min-[900px]:[&>section+section]:border-t-0 split:@min-[900px]:[&>section+section]:border-l split:@min-[900px]:[&>section+section]:pt-0"
             : "flex grow flex-col gap-4"
         }
       >
@@ -141,7 +143,7 @@ export function ShortcutForm({
             )}
           />
           <FormField>
-            <FormFieldLabel htmlFor="shortcut-name">Name</FormFieldLabel>
+            <FormFieldLabel required htmlFor="shortcut-name">Name</FormFieldLabel>
             <Input
               id="shortcut-name"
               aria-invalid={!!errors.name}
@@ -152,7 +154,7 @@ export function ShortcutForm({
           </FormField>
           <FormRow>
             <FormField>
-              <FormFieldLabel htmlFor="shortcut-store" optional>
+              <FormFieldLabel htmlFor="shortcut-store">
                 Store
               </FormFieldLabel>
               <Input
@@ -164,7 +166,7 @@ export function ShortcutForm({
               <FormFieldError>{errors.store?.message}</FormFieldError>
             </FormField>
             <FormField>
-              <FormFieldLabel htmlFor="shortcut-price" optional>
+              <FormFieldLabel htmlFor="shortcut-price">
                 Price
               </FormFieldLabel>
               <Input
@@ -200,7 +202,7 @@ export function ShortcutForm({
             </div>
           </div>
         </FormSection>
-        <FormSection title="Products" icon={Package} fill>
+        <FormSection title={<>Products <RequiredMark /></>} icon={Package} fill>
           <p className="text-xs text-muted-foreground">
             With one product it is used directly. With several, you pick one
             each time you run the shortcut.
@@ -252,24 +254,23 @@ export function ShortcutForm({
           <FormFieldError>{errors.productIds?.message}</FormFieldError>
         </FormSection>
       </div>
-      <FormActions
-        cancelDisabled={!!shortcut && !isDirty}
-        pending={isPending}
-        disabled={missing || (!!shortcut && !isDirty)}
-        hint={
-          missing ? "Enter a name and select at least one product." : undefined
-        }
-        error={submitError}
-        cancelLabel={shortcut ? "Discard" : "Cancel"}
-        onCancel={() => {
-          if (shortcut) {
-            reset();
-            setSubmitError(null);
-          } else void navigate({ to: "/dashboard/shortcuts" });
-        }}
-      >
-        {shortcut ? "Save changes" : "Create shortcut"}
-      </FormActions>
-    </Form>
+      <FormFooter>
+        <FormActions
+          cancelDisabled={!!shortcut && !isDirty}
+          pending={isPending}
+          disabled={missing || (!!shortcut && !isDirty)}
+          error={submitError}
+          cancelLabel={shortcut ? "Discard" : "Cancel"}
+          onCancel={() => {
+            if (shortcut) {
+              reset();
+              setSubmitError(null);
+            } else void navigate({ to: "/dashboard/shortcuts" });
+          }}
+        >
+          {shortcut ? "Save changes" : "Create shortcut"}
+        </FormActions>
+      </FormFooter>
+    </FormCard>
   );
 }

@@ -1,5 +1,4 @@
 import {
-  Form,
   FormField,
   FormFieldLabel,
   FormFieldError,
@@ -7,7 +6,7 @@ import {
   FormActions,
 } from "@/components/custom/form";
 import { Fragment } from "react";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -785,9 +784,9 @@ function CreateTokenDialog() {
           }
         >
           {!revealedToken && (
-            <Form onSubmit={onSubmit}>
+            <form className="flex flex-col gap-4" onSubmit={onSubmit}>
               <FormField>
-                <FormFieldLabel htmlFor="integration-token-name">
+                <FormFieldLabel required htmlFor="integration-token-name">
                   Token name
                 </FormFieldLabel>
                 <Input
@@ -798,24 +797,21 @@ function CreateTokenDialog() {
                 />
                 <FormFieldError>{errors.name?.message}</FormFieldError>
               </FormField>
-              <FormActions
-                pending={createToken.isPending}
-                error={submitError}
-                disabled={!watch("name").trim()}
-                hint={
-                  !watch("name").trim()
-                    ? "Enter a token name to continue."
-                    : undefined
-                }
-                onCancel={() => {
-                  reset();
-                  setSubmitError(null);
-                  setOpen(false);
-                }}
-              >
-                Create token
-              </FormActions>
-            </Form>
+              <DialogFooter>
+                <FormActions
+                  pending={createToken.isPending}
+                  error={submitError}
+                  disabled={!watch("name").trim()}
+                  onCancel={() => {
+                    reset();
+                    setSubmitError(null);
+                    setOpen(false);
+                  }}
+                >
+                  Create token
+                </FormActions>
+              </DialogFooter>
+            </form>
           )}
         </FormDialog>
         {revealedToken ? (
@@ -873,15 +869,17 @@ function CreateTokenDialog() {
           </div>
         ) : null}
         {revealedToken && (
-          <Button
-            onClick={() => {
-              setOpen(false);
-              setRevealedToken(null);
-              setTokenCopied(false);
-            }}
-          >
-            Done
-          </Button>
+          <DialogFooter>
+            <Button
+              onClick={() => {
+                setOpen(false);
+                setRevealedToken(null);
+                setTokenCopied(false);
+              }}
+            >
+              Done
+            </Button>
+          </DialogFooter>
         )}
         <TokenExamplesSheet
           open={examplesOpen}

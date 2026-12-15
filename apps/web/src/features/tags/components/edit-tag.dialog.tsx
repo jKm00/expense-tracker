@@ -1,4 +1,3 @@
-import { Form } from "@/components/custom/form";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,16 +42,19 @@ export function EditTagDialog({
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
-        <Form onSubmit={onSubmit}>
+        <form className="flex flex-col gap-4" onSubmit={onSubmit}>
           <DialogHeader>
             <DialogTitle>Edit Tag</DialogTitle>
             <DialogDescription>
               Make changes to your tag here. Click save when you&apos;re done.
             </DialogDescription>
           </DialogHeader>
-          <div className="my-4 space-y-4">
+          <div className="space-y-4">
             <EditTagFields form={form} />
           </div>
+          {submitError ? (
+            <p className="mt-3 text-xs text-destructive">{submitError}</p>
+          ) : null}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline" size="sm">Cancel</Button>
@@ -66,10 +68,7 @@ export function EditTagDialog({
               Save changes
             </LoaderButton>
           </DialogFooter>
-          {submitError ? (
-            <p className="mt-3 text-xs text-destructive">{submitError}</p>
-          ) : null}
-        </Form>
+        </form>
       </DialogContent>
     </Dialog>
   );
