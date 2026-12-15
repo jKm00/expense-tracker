@@ -46,25 +46,25 @@ const navSections = [
     label: "Tools",
     items: [
       {
+        label: "Scan",
+        href: "/dashboard/scans",
+        icon: FileImage,
+      },
+      {
         label: "Shopping",
         href: "/dashboard/shopping",
         icon: ShoppingBag,
       },
       { label: "Shortcuts", href: "/dashboard/shortcuts", icon: Zap },
-      {
-        label: "Scan",
-        href: "/dashboard/scans",
-        icon: FileImage,
-      },
     ],
   },
   {
     label: "Organize",
     items: [
       { label: "Products", href: "/dashboard/products", icon: PackageIcon },
+      { label: "Recurring", href: "/dashboard/recurring", icon: RepeatIcon },
       { label: "Tags", href: "/dashboard/tags", icon: Tag },
       { label: "Stores", href: "/dashboard/stores", icon: Store },
-      { label: "Recurring", href: "/dashboard/recurring", icon: RepeatIcon },
     ],
   },
   {
