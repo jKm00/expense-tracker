@@ -181,7 +181,13 @@ function DeleteProductPermanentlyContent({
 
           toast.success(`${product.name} was deleted`);
           onDone();
-          navigate({ to: "/dashboard/products", replace: true });
+          navigate({
+            to: "/dashboard/products",
+            search: true,
+            resetScroll: false,
+            replace: true,
+            ignoreBlocker: true,
+          });
         },
       },
     );
