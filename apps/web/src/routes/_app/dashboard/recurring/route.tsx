@@ -78,16 +78,14 @@ function RouteComponent() {
       overviewLabel="Recurring overview"
       overview={<Overview />}
     >
-      {(wide) => (
-        <Suspense fallback={<SkeletonList rows={6} />}>
-          <RecurringContent wide={wide} />
-        </Suspense>
-      )}
+      <Suspense fallback={<SkeletonList rows={6} />}>
+        <RecurringContent />
+      </Suspense>
     </SplitView>
   );
 }
 
-function RecurringContent({ wide }: { wide: boolean }) {
+function RecurringContent() {
   const [search, setSearch] = useState("");
 
   const {
@@ -158,10 +156,7 @@ function RecurringContent({ wide }: { wide: boolean }) {
   }
 
   return (
-    <div
-      className={wide ? "flex h-full flex-col gap-4" : "space-y-6 @container"}
-    >
-      {!wide && <RecurringStats items={items} />}
+    <div className="stacked:order-2 stacked:space-y-6 split:flex split:h-full split:flex-col split:gap-4">
       <Input
         aria-label="Search recurring entries"
         placeholder="Search..."
@@ -184,15 +179,8 @@ function RecurringContent({ wide }: { wide: boolean }) {
           </EmptyStateAction>
         </EmptyState>
       ) : (
-        <div
-          key={search}
-          className={
-            wide
-              ? "min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border bg-card [scrollbar-width:thin]"
-              : "space-y-6"
-          }
-        >
-          <RecurringList wide={wide} items={filteredActiveItems}>
+        <div key={search} className="stacked:space-y-6 split:list-panel">
+          <RecurringList items={filteredActiveItems}>
             <RecurringListTitle>Active</RecurringListTitle>
             <RecurringListEmpty>
               {search
@@ -202,7 +190,7 @@ function RecurringContent({ wide }: { wide: boolean }) {
                   : "No active recurring entries yet"}
             </RecurringListEmpty>
           </RecurringList>
-          <RecurringList wide={wide} items={filteredPausedItems}>
+          <RecurringList items={filteredPausedItems}>
             <RecurringListTitle>Paused</RecurringListTitle>
             <RecurringListEmpty>
               {search

@@ -8,11 +8,9 @@ import { formatAmount } from "@/utils/format";
 
 function RecurringList({
   items,
-  wide,
   children,
 }: {
   items: RecurringWithProduct[];
-  wide: boolean;
   children: React.ReactNode;
 }) {
   const hasItems = items.length > 0;
@@ -26,29 +24,17 @@ function RecurringList({
   );
 
   return (
-    <div
-      className={
-        wide
-          ? "[&>h2]:border-b [&>h2]:bg-muted/50 [&>h2]:px-4 [&>h2]:py-2"
-          : "space-y-2"
-      }
-    >
+    <div className="stacked:space-y-2 split:[&>h2]:border-b split:[&>h2]:bg-muted/50 split:[&>h2]:px-4 split:[&>h2]:py-2">
       {title}
       {hasItems ? (
-        <div
-          className={
-            wide
-              ? undefined
-              : "overflow-hidden rounded-xl border border-border bg-card"
-          }
-        >
+        <div className="stacked:overflow-hidden stacked:rounded-xl stacked:border stacked:bg-card">
           {items.map((item, idx) => (
             <Link
               key={item.id}
               to="/dashboard/recurring/$id"
               params={{ id: item.id }}
               data-split-row
-              resetScroll={!wide}
+              resetScroll={false}
               className="block aria-[current=page]:bg-primary/10 aria-[current=page]:shadow-[inset_3px_0_var(--primary)]"
             >
               <div

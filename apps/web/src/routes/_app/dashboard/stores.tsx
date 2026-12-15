@@ -46,11 +46,9 @@ function RouteComponent() {
       overviewLabel="Store overview"
       overview={<StoreOverview />}
     >
-      {(wide) => (
-        <Suspense fallback={<StoresSkeleton />}>
-          <StoresContent wide={wide} />
-        </Suspense>
-      )}
+      <Suspense fallback={<StoresSkeleton />}>
+        <StoresContent />
+      </Suspense>
     </SplitView>
   );
 }
@@ -95,7 +93,7 @@ function StoresSkeleton() {
   );
 }
 
-function StoresContent({ wide }: { wide: boolean }) {
+function StoresContent() {
   const {
     data: [expectedError, stores],
     error: unexpectedError,
@@ -128,5 +126,5 @@ function StoresContent({ wide }: { wide: boolean }) {
     );
   }
 
-  return <StoreList wide={wide} stores={stores} />;
+  return <StoreList stores={stores} />;
 }

@@ -19,10 +19,9 @@ import { EditRecurringForm } from "@/features/recurring/components/edit-recurrin
 import { recurringQueries } from "@/features/recurring/recurring.queries";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { SplitWide } from "@/components/custom/split-view";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Calendar, Repeat, ToggleLeft, Trash, X } from "lucide-react";
-import { Suspense, useContext } from "react";
+import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/recurring/$id/")({
   loader: ({ context, params }) => {
@@ -46,7 +45,6 @@ function RouteComponent() {
 }
 
 function RecurringDetails() {
-  const wide = useContext(SplitWide);
   const { id } = Route.useParams();
   const {
     data: [expectedError, recurring],
@@ -107,33 +105,37 @@ function RecurringDetails() {
     <div className="space-y-6 @container">
       {" "}
       <PageHeader>
-        {!wide && <PageHeaderBackButton />}
+        <PageHeaderBackButton />
         <PageHeaderTitle>
-          {wide
-            ? (recurring.products?.name ?? "Recurring entry")
-            : "Recurring Details"}
+          <span className="stacked:hidden">
+            {recurring.products?.name ?? "Recurring entry"}
+          </span>
+          <span className="split:hidden">Recurring Details</span>
         </PageHeaderTitle>
-        {!wide && (
-          <PageHeaderDescription>
+        <PageHeaderDescription>
+          <span className="split:hidden">
             View and edit this recurring item
-          </PageHeaderDescription>
-        )}
+          </span>
+        </PageHeaderDescription>
         <PageHeaderActions>
           <DeleteRecurringDialog recurringId={id}>
             <Trash className="size-4" />
             <span className="@max-lg:sr-only">Delete</span>
           </DeleteRecurringDialog>
-          {wide && (
-            <Button asChild size="icon" variant="ghost">
-              <Link
-                to="/dashboard/recurring"
-                resetScroll={false}
-                aria-label="Close recurring details"
-              >
-                <X />
-              </Link>
-            </Button>
-          )}
+          <Button
+            asChild
+            size="icon"
+            variant="ghost"
+            className="stacked:hidden"
+          >
+            <Link
+              to="/dashboard/recurring"
+              resetScroll={false}
+              aria-label="Close recurring details"
+            >
+              <X />
+            </Link>
+          </Button>
         </PageHeaderActions>
       </PageHeader>
       <div className="rounded-xl border bg-card px-4 py-3 @xl:hidden">

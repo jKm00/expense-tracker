@@ -75,24 +75,18 @@ function RouteComponent() {
       overviewLabel="Tags overview"
       overview={<Overview />}
     >
-      {(wide) => (
-        <Suspense fallback={<SkeletonList rows={6} />}>
-          <TagContent wide={wide} />
-        </Suspense>
-      )}
+      <Suspense fallback={<SkeletonList rows={6} />}>
+        <TagContent />
+      </Suspense>
     </SplitView>
   );
 }
 
-function TagContent({ wide }: { wide: boolean }) {
+function TagContent() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 300);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
-  const {
-    data: [expectedError, kpis],
-    error: unexpectedError,
-  } = useSuspenseQuery(tagsQueries.getTagKpisOptions());
   const {
     data: paginatedData,
     error: listUnexpectedError,
@@ -163,15 +157,15 @@ function TagContent({ wide }: { wide: boolean }) {
     debouncedSearch,
   ]);
 
-  if (unexpectedError || listUnexpectedError) {
+  if (listUnexpectedError) {
     return <UnexpectedError />;
   }
 
-  if (expectedError || listExpectedError) {
+  if (listExpectedError) {
     let title: string;
     let message: string;
 
-    const reason = (expectedError || listExpectedError)!.reason;
+    const reason = listExpectedError.reason;
     switch (reason) {
       case "UNEXPECTED_DB_ERROR":
         title = "Database error";
@@ -192,35 +186,17 @@ function TagContent({ wide }: { wide: boolean }) {
   }
 
   return (
-    <div
-      className={wide ? "flex h-full flex-col gap-4" : "space-y-6 @container"}
-    >
-      {!wide && (
-        <TagKpis
-          count={kpis.count}
-          averageReferences={kpis.averageReferences}
-          mostUsedTagName={kpis.mostUsedTagName}
-        />
-      )}
+    <div className="stacked:order-2 stacked:space-y-6 split:flex split:h-full split:flex-col split:gap-4">
       <Input
         aria-label="Search tags"
         placeholder="Search..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-      <div
-        key={debouncedSearch}
-        className={
-          wide
-            ? "min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border bg-card [scrollbar-width:thin]"
-            : undefined
-        }
-      >
-        {!wide && (
-          <h2 className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            All tags
-          </h2>
-        )}
+      <div key={debouncedSearch} className="stacked:space-y-6 split:list-panel">
+        <h2 className="split:hidden mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          All tags
+        </h2>
         {isListPending ? (
           <SkeletonList rows={4} />
         ) : visibleTags.length === 0 ? (
@@ -237,13 +213,7 @@ function TagContent({ wide }: { wide: boolean }) {
             )}
           </EmptyState>
         ) : (
-          <div
-            className={
-              wide
-                ? undefined
-                : "overflow-hidden rounded-xl border border-border/60 bg-card"
-            }
-          >
+          <div className="stacked:overflow-hidden stacked:rounded-xl stacked:border stacked:bg-card">
             {visibleTags.map((tag, idx) => (
               <div
                 key={tag.id}
@@ -253,7 +223,7 @@ function TagContent({ wide }: { wide: boolean }) {
                   to="/dashboard/tags/$tagId"
                   params={{ tagId: tag.id }}
                   data-split-row
-                  resetScroll={!wide}
+                  resetScroll={false}
                   className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-4 hover:bg-muted/50 aria-[current=page]:bg-primary/10 aria-[current=page]:shadow-[inset_3px_0_var(--primary)]"
                 >
                   <div className="flex items-center gap-2">
@@ -266,24 +236,22 @@ function TagContent({ wide }: { wide: boolean }) {
                     {tag.products.length !== 1 ? "s" : ""}
                   </span>
                 </Link>
-                {!wide && (
-                  <div className="flex gap-1">
-                    <EditTagDialog tag={tag}>
-                      <SquarePen className="size-4" />
-                      <span className="sr-only">Edit tag {tag.name}</span>
-                    </EditTagDialog>
-                    <DeleteTagDialog tag={tag}>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="size-8 p-0 text-destructive hover:text-destructive"
-                      >
-                        <Trash className="size-4" />
-                        <span className="sr-only">Delete tag {tag.name}</span>
-                      </Button>
-                    </DeleteTagDialog>
-                  </div>
-                )}
+                <div className="split:hidden flex gap-1">
+                  <EditTagDialog tag={tag}>
+                    <SquarePen className="size-4" />
+                    <span className="sr-only">Edit tag {tag.name}</span>
+                  </EditTagDialog>
+                  <DeleteTagDialog tag={tag}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="size-8 p-0 text-destructive hover:text-destructive"
+                    >
+                      <Trash className="size-4" />
+                      <span className="sr-only">Delete tag {tag.name}</span>
+                    </Button>
+                  </DeleteTagDialog>
+                </div>
               </div>
             ))}
           </div>
@@ -291,8 +259,8 @@ function TagContent({ wide }: { wide: boolean }) {
         <div
           ref={loadMoreRef}
           className={
-            wide && !hasNextPage
-              ? "hidden"
+            !hasNextPage
+              ? "split:hidden flex min-h-10 items-center justify-center"
               : "flex min-h-10 items-center justify-center"
           }
         >

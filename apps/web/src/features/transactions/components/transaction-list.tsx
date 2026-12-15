@@ -21,10 +21,8 @@ import { formatAmount } from "@/utils";
 
 export function TransactionList({
   transactions,
-  wide = false,
 }: {
   transactions: FullTransaction[];
-  wide?: boolean;
 }) {
   const hasProducts = transactions.length > 0;
 
@@ -34,15 +32,9 @@ export function TransactionList({
   );
 
   return (
-    <div
-      className={
-        wide
-          ? `min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] ${hasProducts ? "rounded-xl border bg-card" : ""}`
-          : undefined
-      }
-    >
+    <div className={hasProducts ? "split:list-panel" : "split:overflow-y-auto"}>
       {hasProducts ? (
-        <div className={wide ? undefined : "space-y-6"}>
+        <div className="stacked:space-y-6">
           {grouped.map((group) => {
             const balance = group.reduce(
               (sum, transaction) => sum + Number(transaction.totalPrice),
@@ -53,7 +45,7 @@ export function TransactionList({
             return (
               <div key={group[0].date.toISOString()}>
                 <div
-                  className={`flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground ${wide ? "border-y bg-muted/50 px-4 py-2" : "mb-2"}`}
+                  className={`flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground split:border-y split:bg-muted/50 split:px-4 split:py-2 stacked:mb-2`}
                 >
                   <h3 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                     {group[0].date.toLocaleString("en-UK", {
@@ -68,13 +60,7 @@ export function TransactionList({
                     {formatAmount(Math.abs(balance))} NOK
                   </span>
                 </div>
-                <div
-                  className={
-                    wide
-                      ? undefined
-                      : "overflow-hidden rounded-xl border border-border bg-card"
-                  }
-                >
+                <div className="stacked:overflow-hidden stacked:rounded-xl stacked:border stacked:bg-card">
                   {group.map((transaction, idx) => (
                     <Link
                       key={transaction.id}
@@ -82,7 +68,7 @@ export function TransactionList({
                       params={{ id: transaction.id }}
                       data-split-row
                       search={true}
-                      resetScroll={!wide}
+                      resetScroll={false}
                       className="group block outline-offset-[-3px] aria-[current=page]:bg-primary/10 aria-[current=page]:shadow-[inset_3px_0_var(--primary)]"
                     >
                       <div

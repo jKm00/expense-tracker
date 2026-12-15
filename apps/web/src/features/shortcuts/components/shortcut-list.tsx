@@ -12,49 +12,9 @@ import { ShortcutWithProducts } from "../shortcuts.models";
 import { DeleteShortcutDialog } from "./delete-shortcut.dialog";
 import { ShortcutTile, shortcutSummary } from "./shortcut-tile";
 
-export function ShortcutList({
-  items,
-  wide = false,
-}: {
-  items: ShortcutWithProducts[];
-  wide?: boolean;
-}) {
-  if (wide)
-    return (
-      <div className="min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain rounded-xl border bg-card [scrollbar-width:thin]">
-        {items.map((shortcut) => (
-          <div
-            key={shortcut.id}
-            className="flex items-center has-[a[aria-current=page]]:bg-primary/10 has-[a[aria-current=page]]:shadow-[inset_3px_0_var(--primary)]"
-          >
-            <Link
-              data-split-row
-              to="/dashboard/shortcuts/$id/edit"
-              params={{ id: shortcut.id }}
-              resetScroll={false}
-              className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-muted/50"
-            >
-              {shortcut.type === "expense" ? (
-                <Minus className="size-8 shrink-0 rounded-lg bg-expense/10 p-2 text-expense" />
-              ) : (
-                <Plus className="size-8 shrink-0 rounded-lg bg-income/10 p-2 text-income" />
-              )}
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{shortcut.name}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {shortcut.products.length
-                    ? shortcutSummary(shortcut)
-                    : "Products no longer available"}
-                </p>
-              </div>
-            </Link>
-            <ShortcutTile shortcut={shortcut} compact />
-          </div>
-        ))}
-      </div>
-    );
+export function ShortcutList({ items }: { items: ShortcutWithProducts[] }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="stacked:grid stacked:gap-3 stacked:sm:grid-cols-2 split:list-panel split:divide-y">
       {items.map((shortcut) => (
         <ShortcutCard key={shortcut.id} shortcut={shortcut} />
       ))}
@@ -66,12 +26,35 @@ function ShortcutCard({ shortcut }: { shortcut: ShortcutWithProducts }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
-    <div className="flex items-center rounded-xl border border-border bg-card pr-1">
-      <ShortcutTile shortcut={shortcut} className="min-h-16 flex-1" />
+    <div className="flex items-center stacked:rounded-xl stacked:border stacked:bg-card stacked:pr-1 has-[a[aria-current=page]]:bg-primary/10 has-[a[aria-current=page]]:shadow-[inset_3px_0_var(--primary)]">
+      <Link
+        data-split-row
+        to="/dashboard/shortcuts/$id/edit"
+        params={{ id: shortcut.id }}
+        resetScroll={false}
+        className="stacked:hidden flex min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-muted/50"
+      >
+        {shortcut.type === "expense" ? (
+          <Minus className="size-8 shrink-0 rounded-lg bg-expense/10 p-2 text-expense" />
+        ) : (
+          <Plus className="size-8 shrink-0 rounded-lg bg-income/10 p-2 text-income" />
+        )}
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium">{shortcut.name}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {shortcut.products.length
+              ? shortcutSummary(shortcut)
+              : "Products no longer available"}
+          </p>
+        </div>
+      </Link>
+
+      <ShortcutTile shortcut={shortcut} compact className="min-h-16 flex-1" />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
+            className="split:hidden"
             size="icon"
             aria-label={`Actions for ${shortcut.name}`}
           >

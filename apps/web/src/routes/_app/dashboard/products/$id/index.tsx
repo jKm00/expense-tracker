@@ -29,8 +29,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useBlocker } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Archive, Calendar, Merge, ShoppingCart, Trash, X } from "lucide-react";
-import { Suspense, useContext, useState } from "react";
-import { SplitWide } from "@/components/custom/split-view";
+import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_app/dashboard/products/$id/")({
@@ -49,33 +48,31 @@ export const Route = createFileRoute("/_app/dashboard/products/$id/")({
 });
 
 function RouteComponent() {
-  const wide = useContext(SplitWide);
   return (
-    <div
-      className={
-        wide ? "space-y-6 @container" : "mx-auto max-w-4xl space-y-6 @container"
-      }
-    >
-      {!wide && (
-        <PageHeader>
-          <PageHeaderBackButton />
-          <PageHeaderTitle>Product Details</PageHeaderTitle>
-          <PageHeaderDescription>
-            View details about this product
-          </PageHeaderDescription>
-          <PageHeaderActions>
-            <Suspense fallback={<Skeleton className="h-8 w-24" />}>
-              <ProductHeaderActions />
+    <div className="space-y-6 @container">
+      <PageHeader>
+        <PageHeaderBackButton />
+        <PageHeaderTitle>
+          <span className="split:hidden">Product Details</span>
+          <span className="stacked:hidden">
+            <Suspense fallback={<Skeleton className="h-8 w-44" />}>
+              <ProductTitle />
             </Suspense>
-          </PageHeaderActions>
-        </PageHeader>
-      )}
-      {wide && (
-        <div className="flex items-center justify-between gap-3">
-          <Suspense fallback={<Skeleton className="h-8 flex-1" />}>
-            <ProductHeaderActions wide />
+          </span>
+        </PageHeaderTitle>
+        <PageHeaderDescription>
+          <span className="split:hidden">View details about this product</span>
+        </PageHeaderDescription>
+        <PageHeaderActions>
+          <Suspense fallback={<Skeleton className="h-8 w-24" />}>
+            <ProductHeaderActions />
           </Suspense>
-          <Button asChild variant="ghost" size="icon" className="shrink-0">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="stacked:hidden"
+          >
             <Link
               to="/dashboard/products"
               search={true}
@@ -85,8 +82,8 @@ function RouteComponent() {
               <X />
             </Link>
           </Button>
-        </div>
-      )}
+        </PageHeaderActions>
+      </PageHeader>
       <Suspense fallback={<SkeletonForm fields={5} />}>
         <ProductDetails />
       </Suspense>
@@ -94,7 +91,16 @@ function RouteComponent() {
   );
 }
 
-function ProductHeaderActions({ wide = false }: { wide?: boolean }) {
+function ProductTitle() {
+  const { id } = Route.useParams();
+  const {
+    data: [, product],
+  } = useSuspenseQuery(productQueries.getProductOptions(id));
+  return (
+    <span className="block truncate">{product?.name ?? "Product Details"}</span>
+  );
+}
+function ProductHeaderActions() {
   const { id } = Route.useParams();
   const {
     data: [, product],
@@ -105,14 +111,6 @@ function ProductHeaderActions({ wide = false }: { wide?: boolean }) {
 
   return (
     <>
-      {wide && (
-        <h2
-          className="mr-auto min-w-0 truncate text-xl font-semibold tracking-tight"
-          title={product.name}
-        >
-          {product.name}
-        </h2>
-      )}
       <MergeProductDialog product={product}>
         <Merge className="size-4" />
         <span className="@max-lg:sr-only">Merge</span>

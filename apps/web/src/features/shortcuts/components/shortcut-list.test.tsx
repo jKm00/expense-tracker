@@ -43,7 +43,7 @@ afterEach(() => {
 });
 
 it("only runs a shortcut from the dedicated desktop Run button", () => {
-  render(<ShortcutList wide items={[shortcut]} />);
+  render(<ShortcutList items={[shortcut]} />);
   fireEvent.click(screen.getByRole("link", { name: /Coffee/ }));
   expect(run).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Run Coffee" }));
@@ -54,7 +54,7 @@ it("only runs a shortcut from the dedicated desktop Run button", () => {
 });
 
 it("asks for a missing price before logging a transaction", () => {
-  render(<ShortcutList wide items={[{ ...shortcut, price: null }]} />);
+  render(<ShortcutList items={[{ ...shortcut, price: null }]} />);
   fireEvent.click(screen.getByRole("button", { name: "Run Coffee" }));
   expect(screen.getByRole("dialog")).toBeTruthy();
   expect(run).not.toHaveBeenCalled();

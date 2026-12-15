@@ -1,4 +1,3 @@
-import { useWideLayout } from "@/hooks/use-wide-layout";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   PageHeader,
@@ -22,7 +21,7 @@ import { useAuth } from "@/features/auth/auth.provider";
 import { YearInReviewBanner } from "@/features/year-in-review/components/year-in-review-banner";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
 const MonthlySpending = lazy(
   () => import("@/features/home/components/monthly-spending"),
@@ -65,7 +64,6 @@ export const Route = createFileRoute("/_app/dashboard/")({
 
 function RouteComponent() {
   const { user } = useAuth();
-  const wide = useWideLayout();
   const firstName = user?.name?.split(" ")[0] || "there";
 
   return (
@@ -74,12 +72,15 @@ function RouteComponent() {
         <PageHeader>
           <PageHeaderTitle>Hey, {firstName}</PageHeaderTitle>
           <PageHeaderDescription>
-            {wide
-              ? new Date().toLocaleDateString("en-GB", {
-                  month: "long",
-                  year: "numeric",
-                })
-              : "Your month at a glance."}
+            <span className="@min-[1100px]/home:hidden">
+              Your month at a glance.
+            </span>
+            <span className="hidden @min-[1100px]/home:inline">
+              {new Date().toLocaleDateString("en-GB", {
+                month: "long",
+                year: "numeric",
+              })}
+            </span>
           </PageHeaderDescription>
           <PageHeaderActions>
             <Suspense fallback={<Skeleton className="size-8 rounded-md" />}>
@@ -95,7 +96,7 @@ function RouteComponent() {
         </Suspense>
 
         <Suspense fallback={<FinancialOverviewSkeleton />}>
-          <FinancialOverviewSection wide={wide} />
+          <FinancialOverviewSection />
         </Suspense>
 
         <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
@@ -106,7 +107,7 @@ function RouteComponent() {
   );
 }
 
-function FinancialOverviewSection({ wide }: { wide: boolean }) {
+function FinancialOverviewSection() {
   const now = new Date();
 
   const {
@@ -120,13 +121,33 @@ function FinancialOverviewSection({ wide }: { wide: boolean }) {
 
   if (error) return <UnexpectedError />;
   return (
-    <FinancialOverview transactions={transactions} wide={wide}>
-      {wide && (
-        <Suspense fallback={<Skeleton className="h-64 rounded-lg" />}>
-          <MonthlySpending transactions={transactions} today={now} />
-        </Suspense>
-      )}
+    <FinancialOverview transactions={transactions}>
+      <SpendingPanel transactions={transactions} today={now} />
     </FinancialOverview>
+  );
+}
+
+// CSS reserves the chart's space. Only load the chart and comparison query when visible.
+function SpendingPanel(props: React.ComponentProps<typeof MonthlySpending>) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, []);
+  const loading = <Skeleton className="h-64 rounded-lg" />;
+  return (
+    <div ref={ref} className="hidden @min-[1100px]/home:block">
+      <Suspense fallback={loading}>
+        {visible ? <MonthlySpending {...props} /> : loading}
+      </Suspense>
+    </div>
   );
 }
 

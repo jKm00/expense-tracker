@@ -32,9 +32,8 @@ import {
   Palette,
   Trash,
 } from "lucide-react";
-import { SplitWide } from "@/components/custom/split-view";
 import { X } from "lucide-react";
-import { Suspense, useContext } from "react";
+import { Suspense } from "react";
 
 export const Route = createFileRoute("/_app/dashboard/tags/$tagId")({
   loader: ({ context, params }) => {
@@ -62,7 +61,6 @@ function TagDetailsSkeleton() {
 }
 
 function TagDetailsContent() {
-  const wide = useContext(SplitWide);
   const { tagId } = Route.useParams();
   const navigate = useNavigate();
 
@@ -111,13 +109,14 @@ function TagDetailsContent() {
   return (
     <div className="@container flex flex-auto flex-col gap-6">
       <PageHeader>
-        {!wide && <PageHeaderBackButton />}
-        <PageHeaderTitle>{wide ? tag.name : "Tag Details"}</PageHeaderTitle>
-        {!wide && (
-          <PageHeaderDescription>
-            View and edit details of the tag
-          </PageHeaderDescription>
-        )}
+        <PageHeaderBackButton />
+        <PageHeaderTitle>
+          <span className="stacked:hidden">{tag.name}</span>
+          <span className="split:hidden">Tag Details</span>
+        </PageHeaderTitle>
+        <PageHeaderDescription>
+          <span className="split:hidden">View and edit details of the tag</span>
+        </PageHeaderDescription>
         <PageHeaderActions>
           <DeleteTagDialog
             tag={tag}
@@ -128,17 +127,20 @@ function TagDetailsContent() {
               <span className="@max-lg:sr-only">Delete</span>
             </Button>
           </DeleteTagDialog>
-          {wide && (
-            <Button asChild size="icon" variant="ghost">
-              <Link
-                to="/dashboard/tags"
-                resetScroll={false}
-                aria-label="Close tag details"
-              >
-                <X />
-              </Link>
-            </Button>
-          )}
+          <Button
+            asChild
+            size="icon"
+            variant="ghost"
+            className="stacked:hidden"
+          >
+            <Link
+              to="/dashboard/tags"
+              resetScroll={false}
+              aria-label="Close tag details"
+            >
+              <X />
+            </Link>
+          </Button>
         </PageHeaderActions>
       </PageHeader>
       <div className="rounded-xl border bg-card px-4 py-3 @xl:hidden">

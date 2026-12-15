@@ -1,4 +1,3 @@
-import { LayoutWidthProvider } from "@/hooks/use-wide-layout";
 import { AuthProvider } from "@/features/auth/auth.provider";
 import { OfflineBanner } from "@/components/custom/offline-banner";
 import { MobileNav } from "@/components/custom/mobile-nav";
@@ -50,9 +49,7 @@ function AppLayout() {
             <DesktopSidebar defaultCollapsed={sidebarCollapsed} />
           </div>
           <main className="min-w-0 flex-1 px-4 pt-6 pb-28 md:px-6 md:py-8">
-            <LayoutWidthProvider>
-              <Outlet />
-            </LayoutWidthProvider>
+            <Outlet />
           </main>
           <div className="md:hidden">
             <MobileNav />

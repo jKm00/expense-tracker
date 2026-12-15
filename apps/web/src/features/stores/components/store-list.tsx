@@ -18,13 +18,7 @@ function matchesSearch(store: Store, normalizedSearch: string) {
   );
 }
 
-export function StoreList({
-  stores,
-  wide,
-}: {
-  stores: Store[];
-  wide: boolean;
-}) {
+export function StoreList({ stores }: { stores: Store[] }) {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -59,7 +53,7 @@ export function StoreList({
   }
 
   return (
-    <div className={wide ? "flex h-full flex-col gap-4" : "space-y-4"}>
+    <div className="stacked:space-y-4 split:flex split:h-full split:flex-col split:gap-4">
       <p className="text-sm text-muted-foreground">
         Select the stores that are really the same place and merge them into one
         name. Removing an alias later only affects new transactions; past ones
@@ -91,7 +85,7 @@ export function StoreList({
       ) : (
         <ul
           key={normalizedSearch}
-          className={`rounded-xl border border-border/60 bg-card ${wide ? "min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]" : "overflow-hidden"}`}
+          className="split:list-panel stacked:rounded-xl stacked:border stacked:overflow-hidden stacked:bg-card"
         >
           {visibleStores.map((store, idx) => (
             <li
@@ -103,7 +97,6 @@ export function StoreList({
               }
             >
               <StoreRow
-                wide={wide}
                 store={store}
                 checked={selected.has(store.name)}
                 onCheckedChange={(checked) => toggle(store.name, checked)}
@@ -118,12 +111,11 @@ export function StoreList({
         onOpenChange={setMergeOpen}
         onMerged={() => {
           setSelected(new Set());
-          if (wide)
-            void navigate({
-              to: "/dashboard/stores",
-              replace: true,
-              resetScroll: false,
-            });
+          void navigate({
+            to: "/dashboard/stores",
+            replace: true,
+            resetScroll: false,
+          });
         }}
       />
     </div>
@@ -131,55 +123,44 @@ export function StoreList({
 }
 
 function StoreRow({
-  wide,
   store,
   checked,
   onCheckedChange,
 }: {
-  wide: boolean;
   store: Store;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
 }) {
   const id = `store-${store.name}`;
 
-  if (wide)
-    return (
-      <div className="flex items-center gap-3 pl-4 hover:bg-muted/50 has-[a[aria-current=page]]:bg-primary/10 has-[a[aria-current=page]]:shadow-[inset_3px_0_var(--primary)]">
-        <Checkbox
-          aria-label={`Select ${store.name} for merging`}
-          checked={checked}
-          onCheckedChange={(value) => onCheckedChange(value === true)}
-        />
-        <Link
-          data-split-row
-          to="/dashboard/stores"
-          search={{ store: store.name }}
-          resetScroll={false}
-          className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-4"
-        >
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{store.name}</p>
-            <p className="text-xs text-muted-foreground">
-              {store.visitCount}{" "}
-              {store.visitCount === 1 ? "transaction" : "transactions"} ·{" "}
-              {store.aliases.length}{" "}
-              {store.aliases.length === 1 ? "alias" : "aliases"}
-            </p>
-          </div>
-          <ChevronRight className="size-3.5 text-muted-foreground" />
-        </Link>
-      </div>
-    );
   return (
-    <div className="flex items-start gap-3 px-4 py-3">
+    <div className="flex items-start gap-3 px-4 py-3 split:items-center split:py-0 split:pr-0 split:hover:bg-muted/50 has-[a[aria-current=page]]:bg-primary/10 has-[a[aria-current=page]]:shadow-[inset_3px_0_var(--primary)]">
       <Checkbox
         id={id}
+        aria-label={`Select ${store.name} for merging`}
         className="mt-0.5"
         checked={checked}
         onCheckedChange={(value) => onCheckedChange(value === true)}
       />
-      <div className="min-w-0 flex-1">
+      <Link
+        data-split-row
+        to="/dashboard/stores"
+        search={{ store: store.name }}
+        resetScroll={false}
+        className="stacked:hidden flex min-w-0 flex-1 items-center gap-3 py-3 pr-4"
+      >
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{store.name}</p>
+          <p className="text-xs text-muted-foreground">
+            {store.visitCount}{" "}
+            {store.visitCount === 1 ? "transaction" : "transactions"} ·{" "}
+            {store.aliases.length}{" "}
+            {store.aliases.length === 1 ? "alias" : "aliases"}
+          </p>
+        </div>
+        <ChevronRight className="size-3.5 text-muted-foreground" />
+      </Link>
+      <div className="min-w-0 flex-1 split:hidden">
         <label htmlFor={id} className="block cursor-pointer">
           <span className="block truncate text-sm font-medium">
             {store.name}

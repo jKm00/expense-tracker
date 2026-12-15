@@ -78,11 +78,9 @@ function RouteComponent() {
         </PageHeader>
       }
     >
-      {(wide) => (
-        <Suspense fallback={<SkeletonList rows={4} />}>
-          <ShortcutsContent wide={wide} />
-        </Suspense>
-      )}
+      <Suspense fallback={<SkeletonList rows={4} />}>
+        <ShortcutsContent />
+      </Suspense>
     </SplitView>
   );
 }
@@ -118,7 +116,7 @@ function ShortcutOverview() {
     </div>
   );
 }
-function ShortcutsContent({ wide }: { wide: boolean }) {
+function ShortcutsContent() {
   const [search, setSearch] = useState("");
   const {
     data: [expectedError, items],
@@ -159,7 +157,6 @@ function ShortcutsContent({ wide }: { wide: boolean }) {
     );
   }
 
-  if (!wide) return <ShortcutList items={items} />;
   const term = search.trim().toLowerCase();
   const filtered = items.filter((item) =>
     [
@@ -171,13 +168,14 @@ function ShortcutsContent({ wide }: { wide: boolean }) {
   return (
     <div className="flex h-full flex-col gap-4">
       <Input
+        className={search ? undefined : "stacked:hidden"}
         aria-label="Search shortcuts"
         placeholder="Search shortcuts..."
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
       {filtered.length ? (
-        <ShortcutList wide items={filtered} />
+        <ShortcutList items={filtered} />
       ) : (
         <EmptyState icon={Zap}>
           <EmptyStateMessage>No shortcuts match your search.</EmptyStateMessage>
