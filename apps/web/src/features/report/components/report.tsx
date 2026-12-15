@@ -45,7 +45,7 @@ export function Report({ report }: { report: ReportData }) {
       <ReportHeadline report={report} />
       <ReportInsights report={report} />
       <ReportChanges report={report} />
-      <div className="grid grid-cols-1 items-start gap-4 @4xl/report:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 @4xl/report:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <ReportActivity report={report} />
         <ReportRecords report={report} />
       </div>

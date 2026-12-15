@@ -43,7 +43,8 @@ function RouteComponent() {
         <PageHeader>
           <PageHeaderTitle>Analytics</PageHeaderTitle>
           <PageHeaderDescription>
-            What stood out, and the numbers behind it
+            {/* Hidden on a phone, where every line above the report counts. */}
+            <span className="max-sm:hidden">What stood out, and the numbers behind it</span>
           </PageHeaderDescription>
         </PageHeader>
         <ReportPeriodPicker />
