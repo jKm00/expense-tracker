@@ -7,15 +7,19 @@ import {
   ExpectedErrorTitle,
 } from "@/components/custom/errors/expected-error";
 import { Route } from "@/routes/_app/dashboard/analytics";
-import { monthlyReportQueries } from "../monthly-report.queries";
-import { MonthlyReport } from "./monthly-report";
+import { reportQueries } from "../report.queries";
+import { Report } from "./report";
 
-export function MonthlyReportLoader() {
-  const { month = dayjs().month(), year = dayjs().year() } = Route.useSearch();
+export function ReportLoader() {
+  const {
+    period = "month",
+    month = dayjs().month(),
+    year = dayjs().year(),
+  } = Route.useSearch();
   const {
     data: [expectedError, report],
     error: unexpectedError,
-  } = useSuspenseQuery(monthlyReportQueries.getMonthlyReportOptions(year, month));
+  } = useSuspenseQuery(reportQueries.getReportOptions({ period, year, month }));
 
   if (unexpectedError) {
     return <UnexpectedError />;
@@ -27,16 +31,14 @@ export function MonthlyReportLoader() {
 
     const reason = expectedError.reason;
     switch (reason) {
-      case "MONTHLY_REPORT_FUTURE_MONTH":
-        title = "This month hasn't started yet";
-        message =
-          "There's nothing to report until the month begins. Pick an earlier month to see its report.";
+      case "REPORT_FUTURE_PERIOD":
+        title = period === "month" ? "This month hasn't started yet" : "This year hasn't started yet";
+        message = "There's nothing to report until it begins. Pick an earlier one.";
         break;
-      case "MONTHLY_REPORT_DB_ERROR":
-      case "MONTHLY_REPORT_PREFERENCES_ERROR":
+      case "REPORT_DB_ERROR":
+      case "REPORT_RECURRING_ERROR":
         title = "Couldn't build your report";
-        message =
-          "Something went wrong while loading your transactions. Please try again!";
+        message = "Something went wrong while loading your transactions. Please try again!";
         break;
       default:
         title = "Unexpected error";
@@ -51,5 +53,5 @@ export function MonthlyReportLoader() {
     );
   }
 
-  return <MonthlyReport report={report} />;
+  return <Report report={report} />;
 }

@@ -4,7 +4,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "@/features/auth/auth.utils";
 import { analyticsService } from "./analytics.service";
 import { updateAnalyticsExclusionsSchema } from "./analytics.dtos";
-import { MONTHLY_REPORT_QUERY_KEY } from "@/features/monthly-report/monthly-report.queries";
 
 const getPreferences = createServerFn({ method: "GET" })
   .middleware([authenticated])
@@ -13,7 +12,7 @@ const getPreferences = createServerFn({ method: "GET" })
   });
 
 const updateExclusions = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [ANALYTICS_PREFERENCES_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [ANALYTICS_PREFERENCES_QUERY_KEY])])
   .validator(updateAnalyticsExclusionsSchema)
   .handler(async ({ context, data }) => {
     return await analyticsService.updateExclusions(

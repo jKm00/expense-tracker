@@ -1,6 +1,7 @@
 import { singleFlight } from "@/lib/tanstack-query/single-flight";
 import { PRODUCT_QUERY_KEY } from "@/features/products/products.queries";
 import { RECURRING_QUERY_KEY } from "@/features/recurring/recurring.queries";
+import { REPORT_QUERY_KEY } from "@/features/report/report.queries";
 import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "../auth/auth.utils";
 import { recurringService } from "./recurring.service";
@@ -29,7 +30,7 @@ const getRecurring = createServerFn({ method: "GET" })
   });
 
 const createRecurring = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [RECURRING_QUERY_KEY, PRODUCT_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [RECURRING_QUERY_KEY, PRODUCT_QUERY_KEY, REPORT_QUERY_KEY])])
   .validator(createRecurringSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -46,7 +47,7 @@ const createRecurring = createServerFn({ method: "POST" })
   });
 
 const updateRecurring = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [RECURRING_QUERY_KEY, PRODUCT_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [RECURRING_QUERY_KEY, PRODUCT_QUERY_KEY, REPORT_QUERY_KEY])])
   .validator(updateRecurringSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
@@ -55,7 +56,7 @@ const updateRecurring = createServerFn({ method: "POST" })
   });
 
 const deleteRecurring = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [RECURRING_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [RECURRING_QUERY_KEY, REPORT_QUERY_KEY])])
   .validator(deleteRecurringSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;

@@ -3,20 +3,14 @@ import { ok } from "@/utils/result";
 import { err } from "../logger/logger.result";
 import { getLogger } from "../logger/logger.context";
 import { transactionService } from "../transactions/transactions.service";
-import { GetYearItemPurchasesDTO } from "./year-in-review.dtos";
 import {
-  YearDetails,
-  YearDetailsItem,
-  YearDetailsKind,
-  YearItemPurchase,
-  YearItemPurchaseLine,
   YearInReview,
   YearInReviewMonth,
   YearInReviewPersonality,
   YearInReviewRankedItem,
   YearInReviewTransaction,
 } from "./year-in-review.models";
-import { getAvailableReviewYear, getYearDetailsItemKey } from "./year-in-review.utils";
+import { getAvailableReviewYear } from "./year-in-review.utils";
 
 const TOP_LIMIT = 5;
 const DAY_FORMAT = "YYYY-MM-DD";
@@ -50,141 +44,6 @@ async function getYearInReview(
   }
 
   return ok(buildYearInReview(transactions, year));
-}
-
-/**
- * The Wrapped highlights plus every product, tag and store of the year. Unlike
- * the Wrapped story it isn't seasonal: any year up to the current one works.
- */
-async function getYearDetails(
-  userId: string,
-  year: number,
-  now: Date = new Date(),
-) {
-  const logger = getLogger();
-  logger.addAttrs({ yearInReviewAction: "getYearDetails", year });
-
-  if (year > now.getFullYear()) {
-    return err({
-      reason: "YEAR_DETAILS_FUTURE_YEAR",
-      message: `Year details for ${year} are not available yet`,
-    });
-  }
-
-  const [error, transactions] = await transactionService.getTransactionsForYear(
-    userId,
-    year,
-  );
-  if (error) {
-    return err({
-      reason: "YEAR_DETAILS_DB_ERROR",
-      message: `Failed to build year details for user ${userId} in ${year}`,
-    });
-  }
-
-  return ok(buildYearDetails(transactions, year, now));
-}
-
-/**
- * The purchases behind one bar of a year-overview item's monthly chart:
- * everything `buildYearDetails` counted for that item in that month.
- */
-async function getYearItemPurchases(
-  userId: string,
-  { year, kind, itemKey, month }: GetYearItemPurchasesDTO,
-  now: Date = new Date(),
-) {
-  const logger = getLogger();
-  logger.addAttrs({ yearInReviewAction: "getYearItemPurchases", year, kind, month });
-
-  if (year > now.getFullYear()) {
-    return err({
-      reason: "YEAR_ITEM_PURCHASES_FUTURE_YEAR",
-      message: `Purchases for ${year} are not available yet`,
-    });
-  }
-
-  const start = new Date(year, month, 1);
-  const end = dayjs(start).endOf("month").toDate();
-  const [error, transactions] = await transactionService.getTransactionsBetween(
-    userId,
-    start,
-    end,
-  );
-  if (error) {
-    return err({
-      reason: "YEAR_ITEM_PURCHASES_DB_ERROR",
-      message: `Failed to fetch purchases for user ${userId} in ${year}-${month + 1}`,
-    });
-  }
-
-  return ok(buildYearItemPurchases(transactions, kind, itemKey, year, month));
-}
-
-/**
- * Pure filter of a month's transactions down to the ones holding the item,
- * oldest first. Each keeps the entries that were counted for the item: the
- * matching products or tagged entries, or every expense of a store visit.
- */
-function buildYearItemPurchases(
-  transactions: YearInReviewTransaction[],
-  kind: YearDetailsKind,
-  itemKey: string,
-  year: number,
-  month: number,
-): YearItemPurchase[] {
-  const purchases: YearItemPurchase[] = [];
-
-  for (const transaction of transactions) {
-    const date = dayjs(transaction.date);
-    if (date.year() !== year || date.month() !== month) continue;
-
-    const store = transaction.store?.trim() || null;
-    if (kind === "stores" && (!store || getYearDetailsItemKey({ id: null, name: store }) !== itemKey)) {
-      continue;
-    }
-
-    const items: YearItemPurchaseLine[] = [];
-    for (const entry of transaction.entries) {
-      if (entry.type === "income") continue;
-      const product = entry.products;
-      const matches =
-        kind === "stores" ||
-        (kind === "products"
-          ? getProductKey(product) === itemKey
-          : (entry.tags.length ? entry.tags : (product?.tags ?? [])).some(
-              (tag) => tag.id === itemKey,
-            ));
-      if (!matches) continue;
-      const unitPrice = Math.abs(Number(entry.price));
-      items.push({
-        name: product?.name ?? UNKNOWN_PRODUCT,
-        quantity: entry.quantity,
-        unitPrice,
-        amount: unitPrice * entry.quantity,
-      });
-    }
-
-    const amount = items.reduce((sum, item) => sum + item.amount, 0);
-    // A store visit counts only when it spent something, like in the overview.
-    if (items.length === 0 || (kind === "stores" && amount === 0)) continue;
-
-    purchases.push({
-      transactionId: transaction.id,
-      date: date.format(DAY_FORMAT),
-      store,
-      description: transaction.description?.trim() || null,
-      amount,
-      items,
-    });
-  }
-
-  return purchases.sort((a, b) => a.date.localeCompare(b.date));
-}
-
-/** Same key the year overview gives a product item. */
-function getProductKey(product: { id: string } | null) {
-  return getYearDetailsItemKey({ id: product?.id ?? null, name: UNKNOWN_PRODUCT });
 }
 
 type Tally = Map<string, YearInReviewRankedItem>;
@@ -342,92 +201,6 @@ function buildYearInReview(
   };
 }
 
-type DetailsTally = Map<string, YearDetailsItem>;
-
-function addToDetailsTally(
-  tally: DetailsTally,
-  key: string,
-  item: { id: string | null; name: string },
-  month: number,
-  amount: number,
-  count: number,
-) {
-  const current =
-    tally.get(key) ??
-    { ...item, amount: 0, count: 0, monthly: Array.from({ length: 12 }, () => 0) };
-  current.amount += amount;
-  current.count += count;
-  current.monthly[month] += amount;
-  tally.set(key, current);
-}
-
-function sortedByAmount(tally: DetailsTally): YearDetailsItem[] {
-  return [...tally.values()].sort(
-    (a, b) => b.amount - a.amount || a.name.localeCompare(b.name),
-  );
-}
-
-/**
- * Every product, tag and store with its yearly and monthly spending, counted
- * the same way as the Wrapped highlights (`buildYearInReview`).
- */
-function buildYearDetails(
-  transactions: YearInReviewTransaction[],
-  year: number,
-  now: Date = new Date(),
-): YearDetails {
-  const products: DetailsTally = new Map();
-  const tags: DetailsTally = new Map();
-  const stores: DetailsTally = new Map();
-
-  for (const transaction of transactions) {
-    const date = dayjs(transaction.date);
-    if (date.year() !== year) continue;
-    const month = date.month();
-
-    let transactionExpenses = 0;
-    for (const entry of transaction.entries) {
-      if (entry.type === "income") continue;
-      const amount = Math.abs(Number(entry.price)) * entry.quantity;
-      transactionExpenses += amount;
-
-      const product = entry.products;
-      addToDetailsTally(
-        products,
-        product ? `id:${product.id}` : "unknown",
-        { id: product?.id ?? null, name: product?.name ?? UNKNOWN_PRODUCT },
-        month,
-        amount,
-        entry.quantity,
-      );
-
-      const entryTags = entry.tags.length ? entry.tags : (product?.tags ?? []);
-      for (const tag of entryTags) {
-        addToDetailsTally(tags, tag.id, tag, month, amount, 1);
-      }
-    }
-
-    const store = transaction.store?.trim();
-    if (store && transactionExpenses > 0) {
-      addToDetailsTally(
-        stores,
-        store,
-        { id: null, name: store },
-        month,
-        transactionExpenses,
-        1,
-      );
-    }
-  }
-
-  return {
-    review: buildYearInReview(transactions, year, now),
-    products: sortedByAmount(products),
-    tags: sortedByAmount(tags),
-    stores: sortedByAmount(stores),
-  };
-}
-
 function getLongestNoSpendStreak(
   spendByDay: Map<string, number>,
   year: number,
@@ -502,8 +275,4 @@ function getPersonality(stats: {
 export const yearInReviewService = {
   getYearInReview,
   buildYearInReview,
-  getYearDetails,
-  buildYearDetails,
-  getYearItemPurchases,
-  buildYearItemPurchases,
 };

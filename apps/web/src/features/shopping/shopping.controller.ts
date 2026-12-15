@@ -12,7 +12,7 @@ import {
   removeShoppingItemSchema,
   toggleShoppingItemSchema,
 } from "./shopping.dtos";
-import { MONTHLY_REPORT_QUERY_KEY } from "@/features/monthly-report/monthly-report.queries";
+import { REPORT_QUERY_KEY } from "@/features/report/report.queries";
 
 const getShoppingList = createServerFn({ method: "GET" })
   .middleware([authenticated])
@@ -64,7 +64,7 @@ const clearShoppingList = createServerFn({ method: "POST" })
   });
 
 const completeShopping = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, MONTHLY_REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [TRANSACTION_QUERY_KEY, REPORT_QUERY_KEY, PRODUCT_QUERY_KEY, YEAR_IN_REVIEW_QUERY_KEY])])
   .validator(completeShoppingSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;

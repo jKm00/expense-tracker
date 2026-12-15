@@ -133,8 +133,8 @@ export function YearInReviewStory({ review }: { review: YearInReview }) {
         {isLast ? (
           <div className="relative z-20 flex flex-col items-center gap-3 px-7 pb-8">
             <Link
-              to="/dashboard/year-overview"
-              search={{ year: review.year }}
+              to="/dashboard/analytics"
+              search={{ period: "year", year: review.year }}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black hover:bg-white/90"
             >
               See all the details <ArrowRight className="size-4" />
