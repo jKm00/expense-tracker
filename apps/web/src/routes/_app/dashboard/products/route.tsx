@@ -1,3 +1,4 @@
+import { SplitView } from "@/components/custom/split-view";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -26,12 +27,7 @@ import {
 import { productQueries } from "@/features/products/products.queries";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
-import {
-  createFileRoute,
-  Link,
-  Outlet,
-  useMatch,
-} from "@tanstack/react-router";
+import { createFileRoute, Link, useMatch } from "@tanstack/react-router";
 import {
   Archive,
   LoaderCircle,
@@ -40,14 +36,7 @@ import {
   Plus,
   Tag,
 } from "lucide-react";
-import {
-  createContext,
-  Suspense,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { ProductKpis } from "@/features/products/products.models";
 import z from "zod";
@@ -85,117 +74,24 @@ function RouteComponent() {
     from: "/_app/dashboard/products/new",
     shouldThrow: false,
   });
-  const container = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState("");
-  const [wide, setWide] = useState(false);
-  const navigate = Route.useNavigate();
-
-  useEffect(() => {
-    const node = container.current!;
-    const observer = new ResizeObserver(([entry]) =>
-      setWide(entry.contentRect.width >= 1100),
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!wide || !detail) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (
-        event.key !== "Escape" ||
-        event.defaultPrevented ||
-        document.querySelector('[role="dialog"], [role="alertdialog"]') ||
-        (event.target instanceof HTMLElement &&
-          event.target.closest("input, textarea, [contenteditable]"))
-      )
-        return;
-      void navigate({
-        to: "/dashboard/products",
-        search: true,
-        resetScroll: false,
-      });
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [wide, detail, navigate]);
-
-  const showCatalog = !creating && (wide || !detail);
   return (
-    <div ref={container} className="mx-auto max-w-[1840px]">
-      <div
-        className={
-          wide && !creating
-            ? "flex min-h-[calc(100dvh-4rem)] flex-col gap-6"
-            : "mx-auto max-w-4xl space-y-6"
-        }
-      >
-        {showCatalog && <CatalogHeader />}
-        <div
-          className={
-            wide && !creating
-              ? "grid flex-1 grid-cols-[minmax(420px,36%)_minmax(0,1fr)] gap-8"
-              : undefined
-          }
-        >
-          {showCatalog && (
-            <div
-              className={
-                wide ? "sticky top-4 h-0 min-w-0 self-start" : undefined
-              }
-            >
-              <Suspense fallback={<ProductsContentSkeleton wide={wide} />}>
-                <ProductsContent
-                  wide={wide}
-                  search={search}
-                  setSearch={setSearch}
-                />
-              </Suspense>
-            </div>
-          )}
-          <div
-            className={
-              wide && !creating ? "flex min-w-0 flex-col gap-8 px-1" : undefined
-            }
-          >
-            {wide && !creating && (
-              <section
-                aria-label="Catalog overview"
-                className="@container shrink-0 space-y-4 border-b pb-8"
-              >
-                <Suspense
-                  fallback={
-                    <div className="grid grid-cols-3 gap-3">
-                      <SkeletonCard />
-                      <SkeletonCard />
-                      <SkeletonCard />
-                    </div>
-                  }
-                >
-                  <OverviewStats setSearch={setSearch} />
-                </Suspense>
-              </section>
-            )}
-            <div
-              key={detail?.params.id ?? "overview"}
-              className={
-                wide && !creating
-                  ? "flex min-h-64 flex-auto flex-col"
-                  : undefined
-              }
-            >
-              <CatalogWide.Provider value={wide}>
-                <Outlet />
-              </CatalogWide.Provider>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <SplitView
+      to="/dashboard/products"
+      selectedId={detail?.params.id}
+      creating={!!creating}
+      header={<CatalogHeader />}
+      overviewLabel="Catalog overview"
+      overview={<OverviewStats setSearch={setSearch} />}
+    >
+      {(wide) => (
+        <Suspense fallback={<ProductsContentSkeleton wide={wide} />}>
+          <ProductsContent wide={wide} search={search} setSearch={setSearch} />
+        </Suspense>
+      )}
+    </SplitView>
   );
 }
-
-export const CatalogWide = createContext(false);
 
 function CatalogHeader() {
   return (
@@ -295,28 +191,6 @@ function ProductsContent({
     });
   const debouncedSearch = useDebouncedValue(search, 300);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
-  const sidebar = useRef<HTMLDivElement>(null);
-
-  // Fill the space below the header until the list sticks to the viewport.
-  useEffect(() => {
-    const node = sidebar.current;
-    if (!wide || !node) return;
-    function fitSidebar() {
-      if (!node) return;
-      node.style.setProperty(
-        "--sidebar-top",
-        `${node.getBoundingClientRect().top}px`,
-      );
-    }
-    fitSidebar();
-    window.addEventListener("scroll", fitSidebar, { passive: true });
-    window.addEventListener("resize", fitSidebar);
-    return () => {
-      window.removeEventListener("scroll", fitSidebar);
-      window.removeEventListener("resize", fitSidebar);
-    };
-  }, [wide]);
-
   const {
     data: [expectedError, kpis],
     error: unexpectedError,
@@ -393,12 +267,7 @@ function ProductsContent({
 
   return (
     <div
-      ref={sidebar}
-      className={
-        wide
-          ? "flex h-[calc(100dvh-var(--sidebar-top,8rem)-2rem)] flex-col gap-4"
-          : "space-y-6 @container"
-      }
+      className={wide ? "flex h-full flex-col gap-4" : "space-y-6 @container"}
     >
       {!wide && <CatalogStats kpis={kpis} />}
       <Input
