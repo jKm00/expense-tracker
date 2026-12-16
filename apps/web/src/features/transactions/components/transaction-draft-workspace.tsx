@@ -1607,6 +1607,7 @@ export function TransactionDraftWorkspace(props: Props) {
             <Input
               id="transaction-date"
               type="date"
+              className="box-border max-md:appearance-none"
               value={toDateInputValue(date)}
               onChange={(event) =>
                 setDate(fromDateInputValue(event.target.value))

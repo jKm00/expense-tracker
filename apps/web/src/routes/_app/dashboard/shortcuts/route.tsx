@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_app/dashboard/shortcuts")({
 
 function RouteComponent() {
   const detail = useMatch({
-    from: "/_app/dashboard/shortcuts/$id/edit",
+    from: "/_app/dashboard/shortcuts/$id",
     shouldThrow: false,
   });
   const creating = useMatch({

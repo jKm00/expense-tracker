@@ -47,8 +47,8 @@ function RecurringList({
                   <p className="text-sm font-medium text-foreground truncate">
                     {item.products?.name ?? "Unknown product"}
                   </p>
-                  <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                    <span>
+                  <div className="mt-1 flex items-center gap-x-2 gap-y-1 text-xs text-muted-foreground stacked:flex-wrap">
+                    <span className="stacked:wrap-anywhere">
                       {formatAmount(item.price)}/{item.interval}
                     </span>
                     {item.store ? (

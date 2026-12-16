@@ -21,7 +21,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Suspense, useState } from "react";
 
-export const Route = createFileRoute("/_app/dashboard/shortcuts/$id/edit")({
+export const Route = createFileRoute("/_app/dashboard/shortcuts/$id")({
   loader: ({ context, params }) => {
     void Promise.all([
       context.queryClient.prefetchQuery(
@@ -35,22 +35,22 @@ export const Route = createFileRoute("/_app/dashboard/shortcuts/$id/edit")({
 
 function RouteComponent() {
   return (
-    <div className="@container space-y-6">
+    <div className="@container flex flex-auto flex-col gap-6">
       <div className="split:hidden">
         <PageHeader>
           <PageHeaderBackButton />
-          <PageHeaderTitle>Edit Shortcut</PageHeaderTitle>
-          <PageHeaderDescription>Modify shortcut details</PageHeaderDescription>
+          <PageHeaderTitle>Shortcut Details</PageHeaderTitle>
+          <PageHeaderDescription>View and edit shortcut details</PageHeaderDescription>
         </PageHeader>
       </div>
       <Suspense fallback={<SkeletonForm fields={5} />}>
-        <EditShortcutContent />
+        <ShortcutDetailsContent />
       </Suspense>
     </div>
   );
 }
 
-function EditShortcutContent() {
+function ShortcutDetailsContent() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
