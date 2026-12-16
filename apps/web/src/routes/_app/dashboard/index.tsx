@@ -127,20 +127,23 @@ function FinancialOverviewSection() {
   );
 }
 
-// CSS reserves the chart's space. Only load the chart and comparison query when visible.
+// Only the first visit needs to wait for visibility. Transaction data stays in TanStack Query.
+let spendingPanelSeen = false;
+
 function SpendingPanel(props: React.ComponentProps<typeof MonthlySpending>) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(spendingPanelSeen);
   useEffect(() => {
+    if (visible) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
+        spendingPanelSeen = true;
         setVisible(true);
-        observer.disconnect();
       }
     });
     observer.observe(ref.current!);
     return () => observer.disconnect();
-  }, []);
+  }, [visible]);
   const loading = <Skeleton className="h-64 rounded-lg" />;
   return (
     <div ref={ref} className="hidden @min-[1100px]/home:block">
