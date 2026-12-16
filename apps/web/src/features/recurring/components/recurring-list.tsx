@@ -47,8 +47,8 @@ function RecurringList({
                   <p className="text-sm font-medium text-foreground truncate">
                     {item.products?.name ?? "Unknown product"}
                   </p>
-                  <div className="mt-1 flex items-center gap-x-2 gap-y-1 text-xs text-muted-foreground stacked:flex-wrap">
-                    <span className="stacked:wrap-anywhere">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    <span className="whitespace-nowrap">
                       {formatAmount(item.price)}/{item.interval}
                     </span>
                     {item.store ? (
@@ -64,12 +64,6 @@ function RecurringList({
                     </Badge>
                   </div>
                 </div>
-                <Badge
-                  variant={item.isActive ? "default" : "secondary"}
-                  className="text-[10px]"
-                >
-                  {item.isActive ? "Active" : "Paused"}
-                </Badge>
                 <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/40" />
               </div>
             </Link>
