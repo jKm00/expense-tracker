@@ -10,6 +10,8 @@ export const getTransactionsSchema = z.object({
   month: z.number().optional(),
 });
 
+export const getByReceiptSchema = z.object({ scanId: z.string().uuid() });
+
 export const getTransactionSchema = z.object({
   transactionId: z.string(),
 });

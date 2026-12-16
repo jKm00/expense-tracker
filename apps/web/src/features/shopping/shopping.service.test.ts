@@ -145,6 +145,7 @@ describe("shoppingService", () => {
         description: "Groceries",
         date: new Date("2024-01-15"),
         transactionId: "tx-linked",
+        receiptScanId: "scan-1",
         keepUncheckedItems: true,
         shoppingItemIds: ["item-1"],
         entries: [
@@ -169,6 +170,7 @@ describe("shoppingService", () => {
         expect.objectContaining({
           transaction: expect.objectContaining({
             store: "Shop",
+            receiptScanId: "scan-1",
             description: "Groceries",
             source: "shopping",
           }),

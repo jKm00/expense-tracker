@@ -7,6 +7,7 @@ import { authenticated } from "../auth/auth.utils";
 import { transactionService } from "./transactions.service";
 import {
   deleteTransactionSchema,
+  getByReceiptSchema,
   getTransactionSchema,
   getTransactionsSchema,
   restoreTransactionSchema,
@@ -14,6 +15,11 @@ import {
   updateTransactionSchema,
 } from "./transactions.dtos";
 import { REPORT_QUERY_KEY } from "@/features/report/report.queries";
+
+const getByReceipt = createServerFn({ method: "GET" })
+  .middleware([authenticated])
+  .validator(getByReceiptSchema)
+  .handler(({ context, data }) => transactionService.getByReceipt(context.user.id, data.scanId));
 
 const getTransactions = createServerFn({ method: "GET" })
   .middleware([authenticated])
@@ -106,6 +112,7 @@ const restoreTransaction = createServerFn({ method: "POST" })
 
 export const transactionController = {
   restoreTransaction,
+  getByReceipt,
   getTransactions,
   getTransactionsNeedingReview,
   getTransactionKpis,

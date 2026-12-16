@@ -712,35 +712,41 @@ function ReceiptPreviewDialog({ scanId }: { scanId: string | null }) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [loading, setLoading] = useState(false);
+
   async function openPreview() {
     if (!scanId) return;
     setError(null);
-    const [previewError, data] = await receiptScanningController.getScanFile({
-      data: { scanId },
-    });
-    if (previewError) {
-      setError("Could not load the original receipt.");
-      return;
+    setLoading(true);
+    try {
+      const [previewError, data] = await receiptScanningController.getScanFile({
+        data: { scanId },
+      });
+      if (previewError) throw previewError;
+      if (data.contentType === "application/pdf") {
+        window.open(data.url, "_blank", "noopener,noreferrer");
+        return;
+      }
+      setImageUrl(data.url);
+      setOpen(true);
+    } catch {
+      setError("Could not load the original receipt. Try again.");
+    } finally {
+      setLoading(false);
     }
-    if (data.contentType === "application/pdf") {
-      window.open(data.url, "_blank", "noopener,noreferrer");
-      return;
-    }
-    setImageUrl(data.url);
-    setOpen(true);
   }
 
   return (
     <>
-      <Button
+      <LoaderButton
         type="button"
         variant="outline"
-        size="sm"
-        disabled={!scanId}
+        isLoading={loading}
+        disabled={!scanId || loading}
         onClick={openPreview}
       >
         <ReceiptText className="size-3.5" /> View receipt
-      </Button>
+      </LoaderButton>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <Dialog
         open={open}
@@ -757,6 +763,10 @@ function ReceiptPreviewDialog({ scanId }: { scanId: string | null }) {
             <img
               src={imageUrl}
               alt="Original receipt"
+              onError={() => {
+                setOpen(false);
+                setError("Could not load the original receipt. Try again.");
+              }}
               className="max-h-[75vh] w-full rounded-lg object-contain"
             />
           ) : null}
@@ -831,9 +841,10 @@ export function TransactionDraftWorkspace(props: Props) {
     () => (editedTransaction ? transactionSnapshot(editedTransaction) : null),
     [editedTransaction],
   );
+  const savedScanId = editedTransaction?.receiptScanId ?? null;
   const draftKey =
     props.kind === "edit"
-      ? `edit:${props.transaction.id}:${savedSnapshot}`
+      ? `edit:${props.transaction.id}:${savedScanId}:${savedSnapshot}`
       : props.kind === "checkout"
         ? `checkout:${props.shoppingList.id}`
         : `new:${props.initialScanId ?? ""}`;
@@ -1226,9 +1237,10 @@ export function TransactionDraftWorkspace(props: Props) {
     };
 
     if (props.kind === "new") {
-      if (hasCompletedScanDraft) {
+      if (hasCompletedScanDraft && activeScanId) {
         scanTransactionMutation.mutate(
           {
+            scanId: activeScanId,
             store,
             description,
             date,
@@ -1278,9 +1290,10 @@ export function TransactionDraftWorkspace(props: Props) {
     }
 
     if (props.kind === "edit") {
-      if (hasCompletedScanDraft) {
+      if (hasCompletedScanDraft && activeScanId) {
         scanReplacementMutation.mutate(
           {
+            scanId: activeScanId,
             transactionId: props.transaction.id,
             store: props.transaction.store ? undefined : store || undefined,
             entries: entries.map(toReceiptSubmitEntry),
@@ -1340,9 +1353,10 @@ export function TransactionDraftWorkspace(props: Props) {
         ),
       ),
     );
-    if (hasCompletedScanDraft) {
+    if (hasCompletedScanDraft && activeScanId) {
       scanCheckoutMutation.mutate(
         {
+          scanId: activeScanId,
           store,
           description,
           date,
@@ -1455,11 +1469,12 @@ export function TransactionDraftWorkspace(props: Props) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <FileImage className="size-4" /> Optional receipt scan
+              <FileImage className="size-4" /> {savedScanId ? "Receipt" : "Optional receipt scan"}
             </CardTitle>
             <CardDescription>
-              Upload a receipt to replace the current draft with scanned lines,
-              or keep entering items manually.
+              {savedScanId
+                ? "Review the new scan before saving. Saving replaces the receipt and transaction items."
+                : "Upload a receipt to replace the current draft with scanned lines, or keep entering items manually."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -1474,7 +1489,7 @@ export function TransactionDraftWorkspace(props: Props) {
                 event.currentTarget.value = "";
               }}
             />
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               <LoaderButton
                 type="button"
                 isLoading={
@@ -1501,7 +1516,9 @@ export function TransactionDraftWorkspace(props: Props) {
                   ? "Limit reached"
                   : scanResult
                     ? "Scan another receipt"
-                    : "Upload receipt"}
+                    : savedScanId
+                      ? "Replace receipt"
+                      : "Upload receipt"}
               </LoaderButton>
               {scanResult ? (
                 <Button
@@ -1512,7 +1529,10 @@ export function TransactionDraftWorkspace(props: Props) {
                   <RotateCcw className="size-3.5" /> Discard scan draft
                 </Button>
               ) : null}
-              <ReceiptPreviewDialog scanId={activeScanId} />
+              <ReceiptPreviewDialog
+                key={activeScanId ?? savedScanId}
+                scanId={activeScanId ?? savedScanId}
+              />
             </div>
             <DailyUsageIndicator usage={usage} loading={usageQuery.isLoading} />
             {!online ? (
@@ -1527,7 +1547,7 @@ export function TransactionDraftWorkspace(props: Props) {
                 be reviewed.
               </p>
             ) : null}
-            {!scanResult && !dailyLimitReached ? (
+            {!savedScanId && !scanResult && !dailyLimitReached ? (
               <p className="text-sm text-muted-foreground">
                 Upload a receipt, then review matched and unmatched entries
                 before saving.

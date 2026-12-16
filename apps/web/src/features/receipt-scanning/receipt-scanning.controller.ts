@@ -2,6 +2,7 @@ import { singleFlight } from "@/lib/tanstack-query/single-flight";
 import { RECEIPT_SCANNING_QUERY_KEY } from "./receipt-scanning.queries";
 import { PRODUCT_QUERY_KEY } from "@/features/products/products.queries";
 import { SHOPPING_QUERY_KEY } from "@/features/shopping/shopping.queries";
+import { transactionService } from "../transactions/transactions.service";
 import { TRANSACTION_QUERY_KEY } from "@/features/transactions/transactions.queries";
 import { YEAR_IN_REVIEW_QUERY_KEY } from "@/features/year-in-review/year-in-review.queries";
 import { createServerFn } from "@tanstack/react-start";
@@ -76,12 +77,12 @@ const getScanFile = createServerFn({ method: "GET" })
   });
 
 const deleteScan = createServerFn({ method: "POST" })
-  .middleware([authenticated, singleFlight(() => [RECEIPT_SCANNING_QUERY_KEY])])
+  .middleware([authenticated, singleFlight(() => [RECEIPT_SCANNING_QUERY_KEY, TRANSACTION_QUERY_KEY])])
   .validator(getScanSchema)
   .handler(async ({ context, data }) => {
     try {
       await awsScanApi.request<void>(context.user.id, `/scans/${data.scanId}`, { method: "DELETE" });
-      return ok(null);
+      return await transactionService.unlinkReceipt(context.user.id, data.scanId);
     } catch (error) {
       return err({ reason: "SCAN_DELETE_FAILED" as const, message: error instanceof Error ? error.message : "Could not delete scan." });
     }

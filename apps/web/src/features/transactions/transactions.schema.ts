@@ -38,6 +38,7 @@ export const transactions = pgTable("transactions", {
   // No foreign key: recurring.schema already imports this file, and recurring
   // items are only soft-deleted.
   recurringId: uuid("recurring_id"),
+  receiptScanId: uuid("receipt_scan_id"),
   needsReview: boolean("needs_review").notNull().default(false),
   totalPrice: numeric("total_price", { precision: 10, scale: 2 }).notNull(),
   date: timestamp("date").notNull().notNull(),

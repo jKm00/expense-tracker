@@ -45,7 +45,15 @@ function getTransactionOptions(transactionId: string) {
   });
 }
 
+function getByReceiptOptions(scanId: string) {
+  return queryOptions({
+    queryKey: [TRANSACTION_QUERY_KEY, "receipt", scanId],
+    queryFn: () => transactionController.getByReceipt({ data: { scanId } }),
+  });
+}
+
 export const transactionQueries = {
+  getByReceiptOptions,
   getTransactionsOptions,
   getTransactionKpisOptions,
   getTransactionsNeedingReviewOptions,
@@ -57,6 +65,7 @@ const optionalNumber = (value: unknown) =>
 
 export const transactionQueryResolver: Record<string, QueryResolver> = {
   [TRANSACTION_QUERY_KEY]: ([, a, b, c]) => {
+    if (a === "receipt") return typeof b === "string" ? getByReceiptOptions(b) : undefined;
     if (a === "kpis") {
       return getTransactionKpisOptions(optionalNumber(b), optionalNumber(c));
     }

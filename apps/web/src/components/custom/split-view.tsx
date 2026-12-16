@@ -21,6 +21,7 @@ export function SplitView({
   selectedId?: string;
   creating?: boolean;
   to:
+    | "/dashboard/scans"
     | "/dashboard/products"
     | "/dashboard/transactions"
     | "/dashboard/recurring"

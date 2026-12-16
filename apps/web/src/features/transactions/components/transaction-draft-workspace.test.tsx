@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   checkout: vi.fn(),
   scan: vi.fn(),
+  getScanFile: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -27,7 +28,7 @@ vi.mock("@tanstack/react-query", () => ({
   }),
 }));
 vi.mock("@/features/receipt-scanning/receipt-scanning.controller", () => ({
-  receiptScanningController: {},
+  receiptScanningController: { getScanFile: mocks.getScanFile },
 }));
 vi.mock("@/features/receipt-scanning/receipt-scanning.queries", () => ({
   receiptScanningQueries: {
@@ -85,7 +86,7 @@ const products = [milk, bread, water];
 function transaction(savedProduct: ProductWithTag): FullTransaction {
   return {
     id: "transaction-1", userId: "user-1", store: "Store", description: null,
-    source: "manual", recurringId: null, needsReview: false, totalPrice: "-5", date,
+    source: "manual", recurringId: null, receiptScanId: null, needsReview: false, totalPrice: "-5", date,
     createdAt: date, updatedAt: date,
     entries: [{
       id: "entry-1", transactionId: "transaction-1", productId: savedProduct.id,
@@ -356,6 +357,7 @@ describe("TransactionDraftWorkspace product tags", () => {
       fireEvent.click(screen.getByRole("button", { name: "Create transaction" }));
 
       expect(mocks.scan).toHaveBeenCalledTimes(1);
+      expect(mocks.scan.mock.calls[0][0].scanId).toBe("scan-1");
       expect(mocks.scan.mock.calls[0][0].entries).toEqual([{
         receiptItemName: "Transaction item", product: scanProduct,
         quantity: "1", price: "5", type: "expense", tagIds: [],
@@ -429,5 +431,26 @@ describe("TransactionDraftWorkspace product tags", () => {
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
     expect(save).toHaveProperty("disabled", true);
     expect(store).toHaveProperty("value", "Store");
+  });
+});
+
+
+describe("Transaction receipts", () => {
+  it("keeps the optional upload for transactions without a receipt", () => {
+    render(<TransactionDraftWorkspace kind="edit" transaction={transaction(milk)} products={products} tags={tags} />);
+    expect(screen.getByText("Optional receipt scan")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Upload receipt" })).toBeTruthy();
+  });
+
+  it("previews the saved receipt without starting a replacement draft", async () => {
+    const saved = { ...transaction(milk), receiptScanId: "saved" };
+    mocks.getScanFile.mockResolvedValueOnce([null, { contentType: "image/png", url: "/receipt.png" }]);
+    render(<TransactionDraftWorkspace kind="edit" transaction={saved} products={products} tags={tags} />);
+    expect(screen.getByRole("button", { name: "Replace receipt" })).toBeTruthy();
+    expect(screen.queryByText("Discard scan draft")).toBeNull();
+    expect(mocks.getScanFile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "View receipt" }));
+    expect(mocks.getScanFile).toHaveBeenCalledWith({ data: { scanId: "saved" } });
+    expect((await screen.findByAltText("Original receipt")).getAttribute("src")).toBe("/receipt.png");
   });
 });

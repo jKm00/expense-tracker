@@ -206,7 +206,23 @@ async function countProductUses(productId: string) {
   return Number(row?.uses ?? 0);
 }
 
+async function getByReceipt(userId: string, scanId: string) {
+  return await db.query.transactions.findMany({
+    columns: { id: true, store: true, description: true, date: true, totalPrice: true },
+    where: { userId, receiptScanId: scanId },
+    orderBy: (transaction, { desc }) => [desc(transaction.date), desc(transaction.id)],
+  });
+}
+
+async function unlinkReceipt(userId: string, scanId: string) {
+  await db.update(transactions).set({ receiptScanId: null }).where(
+    and(eq(transactions.userId, userId), eq(transactions.receiptScanId, scanId)),
+  );
+}
+
 export const transactionRepo = {
+  getByReceipt,
+  unlinkReceipt,
   countProductUses,
   reassignProduct,
   getStores,
