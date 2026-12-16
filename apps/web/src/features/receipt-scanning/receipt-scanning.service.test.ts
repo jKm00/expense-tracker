@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeProduct } from "../__test-fixtures__";
+import { transactionService } from "../transactions/transactions.service";
+import { makeTransaction, makeProduct } from "../__test-fixtures__";
 
 vi.mock("../products/products.service", () => ({
   productService: {
@@ -162,5 +163,31 @@ describe("receiptScanningService.matchExtractedReceipt", () => {
       reason: "SCAN_PRODUCTS_LOAD_FAILED",
       message: "Could not load products for receipt matching.",
     });
+  });
+});
+
+
+describe("saved receipt links", () => {
+  it("passes the reviewed scan to new, replacement and checkout transactions", async () => {
+    const product = makeProduct();
+    const transaction = makeTransaction();
+    const input = {
+      scanId: "scan-1", date: new Date(), keepUncheckedItems: true,
+      entries: [{ receiptItemName: "Milk", product, quantity: "1", price: "10", type: "expense" as const, tagIds: [] }],
+    };
+    mockProductService.getProduct.mockResolvedValue([null, product] as any);
+    vi.mocked(transactionService.getTransaction).mockResolvedValue([null, { ...transaction, entries: [] }]);
+    vi.mocked(transactionService.saveTransaction).mockResolvedValue([null, transaction] as any);
+    vi.mocked(transactionService.updateTransaction).mockResolvedValue([null, transaction] as any);
+    mockShoppingService.completeShopping.mockResolvedValue([null, transaction] as any);
+
+    await receiptScanningService.completeTransactionScan("user-1", input);
+    await receiptScanningService.completeTransactionReplacementScan("user-1", { ...input, transactionId: transaction.id });
+    await receiptScanningService.completeCheckoutScan("user-1", input);
+
+    const link = expect.objectContaining({ receiptScanId: input.scanId });
+    expect(transactionService.saveTransaction).toHaveBeenCalledWith(expect.objectContaining({ transaction: link }));
+    expect(transactionService.updateTransaction).toHaveBeenCalledWith("user-1", transaction.id, expect.objectContaining({ transaction: link }));
+    expect(mockShoppingService.completeShopping).toHaveBeenCalledWith("user-1", link);
   });
 });

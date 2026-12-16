@@ -9,6 +9,8 @@ import {
 vi.mock("./transactions.repo", () => ({
   transactionRepo: {
     getAll: vi.fn(),
+    getByReceipt: vi.fn(),
+    unlinkReceipt: vi.fn(),
     getNeedingReview: vi.fn(),
     getKpis: vi.fn(),
     getOne: vi.fn(),
@@ -674,5 +676,36 @@ describe("transactionService", () => {
 
       expect(error?.reason).toBe("REMOVE_ENTRY_ERROR");
     });
+  });
+});
+
+
+describe("getByReceipt", () => {
+  it("returns every matching transaction for the current user", async () => {
+    const rows = [makeTransaction({ id: "one" }), makeTransaction({ id: "two" })];
+    mockTransactionRepo.getByReceipt.mockResolvedValueOnce(rows);
+    expect(await transactionService.getByReceipt("user-1", "scan-1")).toEqual([null, rows]);
+    expect(mockTransactionRepo.getByReceipt).toHaveBeenCalledWith("user-1", "scan-1");
+  });
+
+  it("distinguishes an empty list from a failed lookup", async () => {
+    mockTransactionRepo.getByReceipt.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error());
+    expect(await transactionService.getByReceipt("user-1", "scan-1")).toEqual([null, []]);
+    const [error] = await transactionService.getByReceipt("user-1", "scan-1");
+    expect(error?.reason).toBe("RECEIPT_TRANSACTIONS_LOAD_FAILED");
+  });
+});
+
+describe("unlinkReceipt", () => {
+  it("only unlinks the deleted scan for the current user", async () => {
+    const [error] = await transactionService.unlinkReceipt("user-1", "scan-1");
+    expect(error).toBeNull();
+    expect(mockTransactionRepo.unlinkReceipt).toHaveBeenCalledWith("user-1", "scan-1");
+  });
+
+  it("reports failed cleanup", async () => {
+    mockTransactionRepo.unlinkReceipt.mockRejectedValueOnce(new Error("DB unavailable"));
+    const [error] = await transactionService.unlinkReceipt("user-1", "scan-1");
+    expect(error?.reason).toBe("UNLINK_RECEIPT_FAILED");
   });
 });

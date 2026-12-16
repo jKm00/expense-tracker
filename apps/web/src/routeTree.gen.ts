@@ -20,6 +20,7 @@ import { Route as AppDashboardMoreRouteImport } from './routes/_app/dashboard/mo
 import { Route as AppDashboardProductsRouteRouteImport } from './routes/_app/dashboard/products/route'
 import { Route as AppDashboardProfileRouteImport } from './routes/_app/dashboard/profile'
 import { Route as AppDashboardRecurringRouteRouteImport } from './routes/_app/dashboard/recurring/route'
+import { Route as AppDashboardScansRouteRouteImport } from './routes/_app/dashboard/scans/route'
 import { Route as AppDashboardShortcutsRouteRouteImport } from './routes/_app/dashboard/shortcuts/route'
 import { Route as AppDashboardStoresRouteImport } from './routes/_app/dashboard/stores'
 import { Route as AppDashboardTagsRouteRouteImport } from './routes/_app/dashboard/tags/route'
@@ -104,6 +105,11 @@ const AppDashboardRecurringRouteRoute =
     path: '/dashboard/recurring',
     getParentRoute: () => AppRoute,
   } as any)
+const AppDashboardScansRouteRoute = AppDashboardScansRouteRouteImport.update({
+  id: '/dashboard/scans',
+  path: '/dashboard/scans',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDashboardShortcutsRouteRoute =
   AppDashboardShortcutsRouteRouteImport.update({
     id: '/dashboard/shortcuts',
@@ -167,14 +173,14 @@ const AppDashboardRecurringNewRoute =
     getParentRoute: () => AppDashboardRecurringRouteRoute,
   } as any)
 const AppDashboardScansIndexRoute = AppDashboardScansIndexRouteImport.update({
-  id: '/dashboard/scans/',
-  path: '/dashboard/scans/',
-  getParentRoute: () => AppRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppDashboardScansRouteRoute,
 } as any)
 const AppDashboardScansScanIdRoute = AppDashboardScansScanIdRouteImport.update({
-  id: '/dashboard/scans/$scanId',
-  path: '/dashboard/scans/$scanId',
-  getParentRoute: () => AppRoute,
+  id: '/$scanId',
+  path: '/$scanId',
+  getParentRoute: () => AppDashboardScansRouteRoute,
 } as any)
 const AppDashboardShoppingIndexRoute =
   AppDashboardShoppingIndexRouteImport.update({
@@ -261,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof AuthLoginRoute
   '/dashboard/products': typeof AppDashboardProductsRouteRouteWithChildren
   '/dashboard/recurring': typeof AppDashboardRecurringRouteRouteWithChildren
+  '/dashboard/scans': typeof AppDashboardScansRouteRouteWithChildren
   '/dashboard/shortcuts': typeof AppDashboardShortcutsRouteRouteWithChildren
   '/dashboard/tags': typeof AppDashboardTagsRouteRouteWithChildren
   '/dashboard/transactions': typeof AppDashboardTransactionsRouteRouteWithChildren
@@ -334,6 +341,7 @@ export interface FileRoutesById {
   '/_auth/login': typeof AuthLoginRoute
   '/_app/dashboard/products': typeof AppDashboardProductsRouteRouteWithChildren
   '/_app/dashboard/recurring': typeof AppDashboardRecurringRouteRouteWithChildren
+  '/_app/dashboard/scans': typeof AppDashboardScansRouteRouteWithChildren
   '/_app/dashboard/shortcuts': typeof AppDashboardShortcutsRouteRouteWithChildren
   '/_app/dashboard/tags': typeof AppDashboardTagsRouteRouteWithChildren
   '/_app/dashboard/transactions': typeof AppDashboardTransactionsRouteRouteWithChildren
@@ -374,6 +382,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/dashboard/products'
     | '/dashboard/recurring'
+    | '/dashboard/scans'
     | '/dashboard/shortcuts'
     | '/dashboard/tags'
     | '/dashboard/transactions'
@@ -446,6 +455,7 @@ export interface FileRouteTypes {
     | '/_auth/login'
     | '/_app/dashboard/products'
     | '/_app/dashboard/recurring'
+    | '/_app/dashboard/scans'
     | '/_app/dashboard/shortcuts'
     | '/_app/dashboard/tags'
     | '/_app/dashboard/transactions'
@@ -568,6 +578,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRecurringRouteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/dashboard/scans': {
+      id: '/_app/dashboard/scans'
+      path: '/dashboard/scans'
+      fullPath: '/dashboard/scans'
+      preLoaderRoute: typeof AppDashboardScansRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dashboard/shortcuts': {
       id: '/_app/dashboard/shortcuts'
       path: '/dashboard/shortcuts'
@@ -647,17 +664,17 @@ declare module '@tanstack/react-router' {
     }
     '/_app/dashboard/scans/': {
       id: '/_app/dashboard/scans/'
-      path: '/dashboard/scans'
+      path: '/'
       fullPath: '/dashboard/scans/'
       preLoaderRoute: typeof AppDashboardScansIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppDashboardScansRouteRoute
     }
     '/_app/dashboard/scans/$scanId': {
       id: '/_app/dashboard/scans/$scanId'
-      path: '/dashboard/scans/$scanId'
+      path: '/$scanId'
       fullPath: '/dashboard/scans/$scanId'
       preLoaderRoute: typeof AppDashboardScansScanIdRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppDashboardScansRouteRoute
     }
     '/_app/dashboard/shopping/': {
       id: '/_app/dashboard/shopping/'
@@ -796,6 +813,22 @@ const AppDashboardRecurringRouteRouteWithChildren =
     AppDashboardRecurringRouteRouteChildren,
   )
 
+interface AppDashboardScansRouteRouteChildren {
+  AppDashboardScansScanIdRoute: typeof AppDashboardScansScanIdRoute
+  AppDashboardScansIndexRoute: typeof AppDashboardScansIndexRoute
+}
+
+const AppDashboardScansRouteRouteChildren: AppDashboardScansRouteRouteChildren =
+  {
+    AppDashboardScansScanIdRoute: AppDashboardScansScanIdRoute,
+    AppDashboardScansIndexRoute: AppDashboardScansIndexRoute,
+  }
+
+const AppDashboardScansRouteRouteWithChildren =
+  AppDashboardScansRouteRoute._addFileChildren(
+    AppDashboardScansRouteRouteChildren,
+  )
+
 interface AppDashboardShortcutsRouteRouteChildren {
   AppDashboardShortcutsIdRoute: typeof AppDashboardShortcutsIdRoute
   AppDashboardShortcutsNewRoute: typeof AppDashboardShortcutsNewRoute
@@ -861,6 +894,7 @@ const AppDashboardStoresRouteWithChildren =
 interface AppRouteChildren {
   AppDashboardProductsRouteRoute: typeof AppDashboardProductsRouteRouteWithChildren
   AppDashboardRecurringRouteRoute: typeof AppDashboardRecurringRouteRouteWithChildren
+  AppDashboardScansRouteRoute: typeof AppDashboardScansRouteRouteWithChildren
   AppDashboardShortcutsRouteRoute: typeof AppDashboardShortcutsRouteRouteWithChildren
   AppDashboardTagsRouteRoute: typeof AppDashboardTagsRouteRouteWithChildren
   AppDashboardTransactionsRouteRoute: typeof AppDashboardTransactionsRouteRouteWithChildren
@@ -871,8 +905,6 @@ interface AppRouteChildren {
   AppDashboardStoresRoute: typeof AppDashboardStoresRouteWithChildren
   AppDashboardYearInReviewRoute: typeof AppDashboardYearInReviewRoute
   AppDashboardIndexRoute: typeof AppDashboardIndexRoute
-  AppDashboardScansScanIdRoute: typeof AppDashboardScansScanIdRoute
-  AppDashboardScansIndexRoute: typeof AppDashboardScansIndexRoute
   AppDashboardShoppingIndexRoute: typeof AppDashboardShoppingIndexRoute
   AppDashboardShoppingCheckoutIndexRoute: typeof AppDashboardShoppingCheckoutIndexRoute
 }
@@ -880,6 +912,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppDashboardProductsRouteRoute: AppDashboardProductsRouteRouteWithChildren,
   AppDashboardRecurringRouteRoute: AppDashboardRecurringRouteRouteWithChildren,
+  AppDashboardScansRouteRoute: AppDashboardScansRouteRouteWithChildren,
   AppDashboardShortcutsRouteRoute: AppDashboardShortcutsRouteRouteWithChildren,
   AppDashboardTagsRouteRoute: AppDashboardTagsRouteRouteWithChildren,
   AppDashboardTransactionsRouteRoute:
@@ -891,8 +924,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardStoresRoute: AppDashboardStoresRouteWithChildren,
   AppDashboardYearInReviewRoute: AppDashboardYearInReviewRoute,
   AppDashboardIndexRoute: AppDashboardIndexRoute,
-  AppDashboardScansScanIdRoute: AppDashboardScansScanIdRoute,
-  AppDashboardScansIndexRoute: AppDashboardScansIndexRoute,
   AppDashboardShoppingIndexRoute: AppDashboardShoppingIndexRoute,
   AppDashboardShoppingCheckoutIndexRoute:
     AppDashboardShoppingCheckoutIndexRoute,

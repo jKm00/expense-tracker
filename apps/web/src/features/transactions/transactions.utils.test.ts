@@ -11,6 +11,7 @@ describe("toRestoreTransactionDTO", () => {
       description: null,
       source: "integration",
       recurringId: null,
+      receiptScanId: null,
       needsReview: true,
       totalPrice: "-89.90",
       date,

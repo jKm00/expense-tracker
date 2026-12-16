@@ -613,7 +613,29 @@ async function countProductUses(productId: string) {
   return await transactionRepo.countProductUses(productId);
 }
 
+async function getByReceipt(userId: string, scanId: string) {
+  try {
+    return ok(await transactionRepo.getByReceipt(userId, scanId));
+  } catch {
+    return err({
+      reason: "RECEIPT_TRANSACTIONS_LOAD_FAILED" as const,
+      message: "Could not load linked transactions.",
+    });
+  }
+}
+
+async function unlinkReceipt(userId: string, scanId: string) {
+  try {
+    await transactionRepo.unlinkReceipt(userId, scanId);
+    return ok(null);
+  } catch {
+    return err({ reason: "UNLINK_RECEIPT_FAILED" as const, message: "Scan deleted, but the transaction link could not be removed." });
+  }
+}
+
 export const transactionService = {
+  getByReceipt,
+  unlinkReceipt,
   countProductUses,
   getStores,
   renameStores,

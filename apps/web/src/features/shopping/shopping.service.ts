@@ -288,7 +288,10 @@ async function clearShoppingList(userId: string) {
   }
 }
 
-async function completeShopping(userId: string, data: CompleteShoppingDTO) {
+async function completeShopping(
+  userId: string,
+  data: CompleteShoppingDTO & { receiptScanId?: string },
+) {
   const logger = getLogger();
   logger.addAttrs({
     shoppingAction: "completeShopping",
@@ -310,6 +313,7 @@ async function completeShopping(userId: string, data: CompleteShoppingDTO) {
   const linkedTransactionMetadata = {
     ...(data.store?.trim() ? { store: data.store } : {}),
     ...(data.description?.trim() ? { description: data.description } : {}),
+    receiptScanId: data.receiptScanId,
     source: "shopping" as const,
   };
 
@@ -324,6 +328,7 @@ async function completeShopping(userId: string, data: CompleteShoppingDTO) {
           store: data.store,
           description: data.description,
           date: data.date,
+          receiptScanId: data.receiptScanId,
           source: "shopping",
         },
         entries: checkoutEntries,

@@ -29,6 +29,7 @@ describe("resolveRefreshableQuery", () => {
     ["month transactions", transactionQueries.getTransactionsOptions(2026, 11).queryKey],
     ["current month KPIs", transactionQueries.getTransactionKpisOptions().queryKey],
     ["month KPIs", transactionQueries.getTransactionKpisOptions(2026, 0).queryKey],
+    ["receipt transactions", transactionQueries.getByReceiptOptions("scan-1").queryKey],
     ["transaction", transactionQueries.getTransactionOptions("tx-1").queryKey],
     ["products", productQueries.getProductsOptions().queryKey],
     ["product KPIs", productQueries.getProductKpisOptions().queryKey],
@@ -71,6 +72,7 @@ describe("resolveRefreshableQuery", () => {
     ],
     ["scans", receiptScanningQueries.listScansOptions().queryKey],
     ["scans page", receiptScanningQueries.listScansOptions("cursor-1").queryKey],
+    ["scan file", receiptScanningQueries.fileOptions("scan-1").queryKey],
     ["scan", receiptScanningQueries.getScanOptions("scan-1").queryKey],
   ];
 

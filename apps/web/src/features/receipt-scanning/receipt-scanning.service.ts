@@ -152,6 +152,7 @@ async function completeTransactionScan(
         description: data.description,
         date: data.date,
         source: "scan",
+        receiptScanId: data.scanId,
         needsReview: false,
       },
       entries,
@@ -198,6 +199,7 @@ async function completeTransactionReplacementScan(
       {
         transaction: {
           store: existingTransaction.store ?? data.store ?? null,
+          receiptScanId: data.scanId,
           needsReview: false,
         },
         entries,
@@ -233,6 +235,7 @@ async function completeCheckoutScan(
       store: data.store,
       description: data.description,
       date: data.date,
+      receiptScanId: data.scanId,
       transactionId: data.transactionId,
       keepUncheckedItems: data.keepUncheckedItems,
       shoppingItemIds,
