@@ -125,12 +125,12 @@ export function ShortcutForm({
   const name = watch("name").trim();
   const missing = !name || !selectedIds.length;
   return (
-    <FormCard onSubmit={onSubmit} fill={!shortcut}>
+    <FormCard onSubmit={onSubmit} fill>
       <div
         ref={editor}
         className={
           shortcut
-            ? "flex flex-col gap-y-4 split:grid split:@min-[900px]:grid-cols-2 split:@min-[900px]:[&>section+section]:border-t-0 split:@min-[900px]:[&>section+section]:border-l split:@min-[900px]:[&>section+section]:pt-0"
+            ? "flex grow flex-col gap-y-4 split:grid split:grid-rows-[auto_1fr] split:@min-[900px]:grid-rows-[auto] split:@min-[900px]:grid-cols-2 split:@min-[900px]:[&>section+section]:border-t-0 split:@min-[900px]:[&>section+section]:border-l split:@min-[900px]:[&>section+section]:pt-0"
             : "flex grow flex-col gap-4"
         }
       >
@@ -214,7 +214,7 @@ export function ShortcutForm({
             onChange={(e) => setProductSearch(e.target.value)}
           />
           <div
-            className={`relative overflow-y-auto rounded-lg border border-border ${shortcut ? "max-h-[max(14rem,calc(100dvh-22rem))]" : "h-0 min-h-56 grow"}`}
+            className="relative h-0 min-h-56 grow overflow-y-auto rounded-lg border border-border [scrollbar-width:thin]"
           >
             {products.length === 0 ? (
               <p className="p-3 text-sm text-muted-foreground">

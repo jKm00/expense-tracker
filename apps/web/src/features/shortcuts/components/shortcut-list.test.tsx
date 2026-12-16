@@ -44,7 +44,9 @@ afterEach(() => {
 
 it("only runs a shortcut from the dedicated desktop Run button", () => {
   render(<ShortcutList items={[shortcut]} />);
-  fireEvent.click(screen.getByRole("link", { name: /Coffee/ }));
+  const details = screen.getByRole("link", { name: /Coffee/ });
+  expect(details.getAttribute("href")).toBe("/dashboard/shortcuts/$id");
+  fireEvent.click(details);
   expect(run).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Run Coffee" }));
   expect(run).toHaveBeenCalledWith(shortcut, {

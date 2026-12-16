@@ -156,7 +156,7 @@ function RecurringContent() {
   }
 
   return (
-    <div className="stacked:order-2 stacked:space-y-6 split:flex split:h-full split:flex-col split:gap-4">
+    <div className="min-w-0 stacked:order-2 stacked:space-y-6 split:flex split:h-full split:flex-col split:gap-4">
       <Input
         aria-label="Search recurring entries"
         placeholder="Search..."

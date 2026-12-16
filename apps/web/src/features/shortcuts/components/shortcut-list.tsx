@@ -26,13 +26,13 @@ function ShortcutCard({ shortcut }: { shortcut: ShortcutWithProducts }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
-    <div className="flex items-center stacked:rounded-xl stacked:border stacked:bg-card stacked:pr-1 has-[a[aria-current=page]]:bg-primary/10 has-[a[aria-current=page]]:shadow-[inset_3px_0_var(--primary)]">
+    <div className="flex items-center stacked:rounded-xl stacked:border stacked:bg-card stacked:pr-1 split:hover:bg-muted/50 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a[aria-current=page]]:bg-primary/10 has-[a[aria-current=page]]:shadow-[inset_3px_0_var(--primary)]">
       <Link
         data-split-row
-        to="/dashboard/shortcuts/$id/edit"
+        to="/dashboard/shortcuts/$id"
         params={{ id: shortcut.id }}
         resetScroll={false}
-        className="stacked:hidden flex min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-muted/50"
+        className="stacked:hidden flex min-w-0 flex-1 items-center gap-3 px-4 py-3 focus:outline-none"
       >
         {shortcut.type === "expense" ? (
           <Minus className="size-8 shrink-0 rounded-lg bg-expense/10 p-2 text-expense" />
@@ -64,7 +64,7 @@ function ShortcutCard({ shortcut }: { shortcut: ShortcutWithProducts }) {
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild>
             <Link
-              to="/dashboard/shortcuts/$id/edit"
+              to="/dashboard/shortcuts/$id"
               params={{ id: shortcut.id }}
             >
               <Pencil className="size-4" />
