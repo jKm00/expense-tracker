@@ -48,6 +48,7 @@ import {
   Link,
   useMatch,
   useNavigate,
+  useRouter,
 } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -118,6 +119,7 @@ function RouteComponent() {
   const inputRef = useRef<HTMLInputElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const router = useRouter();
   const createUpload = receiptScanningMutations.createScanUpload();
   const deleteScan = receiptScanningMutations.deleteScan();
   const [fileError, setFileError] = useState<string | null>(null);
@@ -126,19 +128,11 @@ function RouteComponent() {
     shouldThrow: false,
   });
   const selectedId = selected?.params.scanId;
-  const scansQuery = useInfiniteQuery({
-    ...receiptScanningQueries.historyOptions(),
-    refetchInterval: (query) =>
-      query.state.data?.pages.some((page) =>
-        page.items.some(
-          (scan) =>
-            scan.status === "processing" ||
-            (scan.scanId === selectedId && scan.status === "upload_pending"),
-        ),
-      )
-        ? 5000
-        : false,
-  });
+  const scansQuery = useInfiniteQuery(receiptScanningQueries.historyOptions());
+  const [deleteError, setDeleteError] = useState<{
+    scanId: string;
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -148,9 +142,9 @@ function RouteComponent() {
         entries[0]?.isIntersecting &&
         scansQuery.hasNextPage &&
         !scansQuery.isFetchNextPageError &&
-        !scansQuery.isFetchingNextPage
+        !scansQuery.isFetching
       ) {
-        void scansQuery.fetchNextPage();
+        void scansQuery.fetchNextPage({ cancelRefetch: false });
       }
     });
     observer.observe(sentinel);
@@ -214,12 +208,24 @@ function RouteComponent() {
     deleteScan.mutate(scanId, {
       onSuccess: ([error]) => {
         if (error) {
-          setFileError(error.message);
+          setDeleteError({ scanId, message: error.message });
           return;
         }
-        if (selectedId === scanId) void navigate({ to: "/dashboard/scans" });
+        setDeleteError(null);
+        if (
+          router.matchRoute(
+            { to: "/dashboard/scans/$scanId", params: { scanId } },
+            { pending: router.state.status === "pending" },
+          )
+        ) {
+          void navigate({ to: "/dashboard/scans" });
+        }
       },
-      onError: () => setFileError("Could not delete scan. Please try again."),
+      onError: () =>
+        setDeleteError({
+          scanId,
+          message: "Could not delete scan. Please try again.",
+        }),
     });
   }
 
@@ -322,6 +328,23 @@ function RouteComponent() {
             Refresh
           </Button>
         </CardHeader>
+        {deleteError && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 px-6 text-sm text-destructive"
+          >
+            {deleteError.message}
+            <LoaderButton
+              variant="outline"
+              size="sm"
+              isLoading={deleteScan.isPending}
+              disabled={deleteScan.isPending}
+              onClick={() => handleDelete(deleteError.scanId)}
+            >
+              Retry
+            </LoaderButton>
+          </div>
+        )}
         <CardContent className="space-y-3 split:min-h-0 split:overflow-y-auto split:overscroll-contain">
           {scansQuery.isError && !scansQuery.isFetchNextPageError ? (
             <p role="alert" className="text-sm text-destructive">
@@ -399,7 +422,7 @@ function RouteComponent() {
                             ? `Deleting scan ${scan.fileName}`
                             : `Delete scan ${scan.fileName}`
                         }
-                        disabled={deleteScan.isPending}
+                        disabled={deleteScan.isPending || Boolean(deleteError)}
                       >
                         {deleteScan.isPending &&
                         deleteScan.variables === scan.scanId ? (
@@ -437,7 +460,9 @@ function RouteComponent() {
               {scansQuery.isFetchNextPageError && (
                 <Button
                   variant="outline"
-                  onClick={() => void scansQuery.fetchNextPage()}
+                  onClick={() =>
+                    void scansQuery.fetchNextPage({ cancelRefetch: false })
+                  }
                 >
                   Retry loading more scans
                 </Button>

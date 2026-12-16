@@ -2,7 +2,7 @@ import { ok } from "@/utils/result";
 import { err } from "../logger/logger.result";
 import { getLogger } from "../logger/logger.context";
 import { transactionRepo } from "./transactions.repo";
-import type { DbClient } from "@/lib/db";
+import { withTransaction, type DbClient } from "@/lib/db";
 import dayjs from "dayjs";
 import { GetTransactionsDTO, NewEntryDTO, UpdateEntryDTO } from "./transactions.dtos";
 import { NewTransaction, Transaction, TransactionKpis } from "./transactions.models";
@@ -129,11 +129,11 @@ async function getTransactionKpis(
   }
 }
 
-async function getTransaction(userId: string, transactionId: string) {
+async function getTransaction(userId: string, transactionId: string, client?: DbClient) {
   getLogger().addAttrs({ transactionAction: "getTransaction", transactionId });
 
   try {
-    const transaction = await transactionRepo.getOne(transactionId);
+    const transaction = await transactionRepo.getOne(transactionId, client);
     if (!transaction) {
       return err({
         reason: "TRANSACTION_NOT_FOUND",
@@ -211,11 +211,9 @@ async function saveTransaction({
     transactionTotalPrice: totalPrice,
   });
   for (const entry of entries) {
-    const [saveEntryError] = await saveEntry(
-      transaction.userId,
-      savedTransaction.id,
-      entry,
-    );
+    const [prepareError, prepared] = await prepareEntry(transaction.userId, { ...entry, id: undefined });
+    if (prepareError) return err(prepareError);
+    const [saveEntryError] = await writeEntry(savedTransaction.id, prepared);
     if (saveEntryError) {
       return err(saveEntryError);
     }
@@ -224,11 +222,7 @@ async function saveTransaction({
   return ok(savedTransaction);
 }
 
-async function saveEntry(
-  userId: string,
-  transactionId: string,
-  entry: NewEntryDTO,
-) {
+async function prepareEntry(userId: string, entry: UpdateEntryDTO) {
   const [productError, product] = await resolveProduct(userId, entry.product);
   if (productError) {
     return err(productError);
@@ -240,27 +234,33 @@ async function saveEntry(
     return err(tagValidationError);
   }
 
-  const savedEntries = await transactionRepo.saveEntry({
-    transactionId,
-    productId: product.id,
-    price: entry.price,
-    quantity: Number(entry.quantity),
-    type: entry.type,
+  return ok({
+    id: entry.id,
+    tagIds,
+    values: {
+      productId: product.id,
+      price: entry.price,
+      quantity: Number(entry.quantity),
+      type: entry.type,
+    },
   });
+}
 
-  if (savedEntries.length === 0) {
+type PreparedEntry = NonNullable<Awaited<ReturnType<typeof prepareEntry>>[1]>;
+
+async function writeEntry(transactionId: string, entry: PreparedEntry, client?: DbClient) {
+  const [savedEntry] = entry.id
+    ? await transactionRepo.updateEntry(entry.id, entry.values, client)
+    : await transactionRepo.saveEntry({ transactionId, ...entry.values }, client);
+  if (!savedEntry) {
     return err({
-      reason: "SAVE_ENTRY_NO_RETURNING",
-      message: "Nothing was returned after saving transaction",
+      reason: entry.id ? "UPDATE_ENTRY_NO_RETURNING" : "SAVE_ENTRY_NO_RETURNING",
+      message: "Nothing was returned after saving the entry",
     });
   }
 
-  const savedEntry = savedEntries[0];
-  const [syncError] = await replaceEntryTags(savedEntry.id, tagIds);
-  if (syncError) {
-    return err(syncError);
-  }
-
+  const [syncError] = await replaceEntryTags(savedEntry.id, entry.tagIds, client);
+  if (syncError) return err(syncError);
   return ok(savedEntry);
 }
 
@@ -347,111 +347,76 @@ async function updateTransaction(
       ? undefined
       : await storeService.resolveStoreName(userId, transaction.store);
 
-  // Update transaction
-  try {
-    const updated = await transactionRepo.update(transactionId, {
-      ...transaction,
-      ...(store === undefined ? {} : { store }),
-      needsReview: nextNeedsReview,
-      totalPrice: String(totalPrice),
-    });
+  // Resolve products and validate tags before taking a connection for the write.
+  const prepared: PreparedEntry[] = [];
+  for (const entry of entries) {
+    const [prepareError, resolved] = await prepareEntry(userId, entry);
+    if (prepareError) return err(prepareError);
+    prepared.push(resolved);
+  }
 
-    if (updated.length === 0) {
-      return err({
-        reason: "UPDATE_TRANSACTION_NO_RETURNING",
-        message: "Nothing was returned after updating transaction",
+  try {
+    return await withTransaction(async (client) => {
+      // Update transaction
+      const updated = await transactionRepo.update(transactionId, {
+        ...transaction,
+        ...(store === undefined ? {} : { store }),
+        needsReview: nextNeedsReview,
+        totalPrice: String(totalPrice),
+      }, client);
+
+      if (updated.length === 0) {
+        throw new UpdateFailure({
+          reason: "UPDATE_TRANSACTION_NO_RETURNING",
+          message: "Nothing was returned after updating transaction",
+        });
+      }
+
+      // Determine which entries to delete
+      const updatedEntryIds = new Set(entries.map((entry) => entry.id));
+      const entriesToDelete = [...existingEntryIds].filter((id) => !updatedEntryIds.has(id));
+      logger.addAttrs({
+        transactionEntriesToDeleteCount: entriesToDelete.length,
+        transactionHasEntryChanges: entryChanges,
       });
-    }
+
+      // Delete removed entries
+      for (const entryId of entriesToDelete) {
+        try {
+          await transactionRepo.removeEntry(entryId, client);
+        } catch {
+          throw new UpdateFailure({
+            reason: "REMOVE_ENTRY_ERROR",
+            message: `Failed to remove entry ${entryId} from transaction ${transactionId}`,
+          });
+        }
+      }
+
+      // Update or create entries
+      for (const entry of prepared) {
+        const [writeError] = await writeEntry(transactionId, entry, client);
+        if (writeError) throw new UpdateFailure(writeError);
+      }
+
+      // Re-fetch to return the fully updated transaction
+      const [refetchError, result] = await getTransaction(userId, transactionId, client);
+      if (refetchError) throw new UpdateFailure(refetchError);
+      return ok(result);
+    });
   } catch (error) {
+    if (error instanceof UpdateFailure) return err(error.detail);
     return err({
       reason: "UPDATE_TRANSACTION_ERROR",
       message: "Failed to update transaction in DB",
     });
   }
-
-  // Determine which entries to delete
-  const updatedEntryIds = new Set(
-    entries.filter((e) => e.id).map((e) => e.id),
-  );
-  const entriesToDelete = [...existingEntryIds].filter(
-    (id) => !updatedEntryIds.has(id),
-  );
-  logger.addAttrs({
-    transactionEntriesToDeleteCount: entriesToDelete.length,
-    transactionHasEntryChanges: entryChanges,
-  });
-
-  // Delete removed entries
-  for (const entryId of entriesToDelete) {
-    try {
-      await transactionRepo.removeEntry(entryId);
-    } catch (error) {
-      return err({
-        reason: "REMOVE_ENTRY_ERROR",
-        message: `Failed to remove entry ${entryId} from transaction ${transactionId}`,
-      });
-    }
-  }
-
-  // Update or create entries
-  for (const entry of entries) {
-    const [saveOrUpdateError] = entry.id
-      ? await updateEntry(userId, entry.id, entry)
-      : await saveEntry(userId, transactionId, entry);
-
-    if (saveOrUpdateError) {
-      return err(saveOrUpdateError);
-    }
-  }
-
-  // Re-fetch to return the fully updated transaction
-  const [refetchError, updatedTransaction] = await getTransaction(
-    userId,
-    transactionId,
-  );
-  if (refetchError) {
-    return err(refetchError);
-  }
-
-  return ok(updatedTransaction);
 }
 
-async function updateEntry(
-  userId: string,
-  entryId: string,
-  entry: NewEntryDTO,
-) {
-  const [productError, product] = await resolveProduct(userId, entry.product);
-  if (productError) {
-    return err(productError);
+// Drizzle only rolls back if the transaction callback throws.
+class UpdateFailure extends Error {
+  constructor(readonly detail: { reason: string; message: string }) {
+    super(detail.message);
   }
-
-  const tagIds = normalizeTagIds(entry.tagIds);
-  const [tagValidationError] = await assertTagOwnership(userId, tagIds);
-  if (tagValidationError) {
-    return err(tagValidationError);
-  }
-
-  const updatedEntries = await transactionRepo.updateEntry(entryId, {
-    productId: product.id,
-    price: entry.price,
-    quantity: Number(entry.quantity),
-    type: entry.type,
-  });
-
-  if (updatedEntries.length === 0) {
-    return err({
-      reason: "UPDATE_ENTRY_NO_RETURNING",
-      message: "Nothing was returned after updating entry",
-    });
-  }
-
-  const [syncError] = await replaceEntryTags(entryId, tagIds);
-  if (syncError) {
-    return err(syncError);
-  }
-
-  return ok(updatedEntries[0]);
 }
 
 // --- Shared helpers ---
@@ -467,12 +432,12 @@ async function assertTagOwnership(userId: string, tagIds: string[]) {
   return ok(true);
 }
 
-async function replaceEntryTags(entryId: string, tagIds: string[]) {
+async function replaceEntryTags(entryId: string, tagIds: string[], client?: DbClient) {
   try {
-    await transactionRepo.removeAllEntryTagLinks(entryId);
+    await transactionRepo.removeAllEntryTagLinks(entryId, client);
 
     for (const tagId of tagIds) {
-      await transactionRepo.saveEntryTagLink(entryId, tagId);
+      await transactionRepo.saveEntryTagLink(entryId, tagId, client);
     }
   } catch (error) {
     return err({

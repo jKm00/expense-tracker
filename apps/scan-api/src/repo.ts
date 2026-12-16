@@ -60,6 +60,8 @@ export async function getScan(userId: string, scanId: string) {
   const result = await dynamodb.send(new GetCommand({
     TableName: config.tableName(),
     Key: { pk: userPk(userId), sk: scanSk(scanId) },
+    // A save immediately after deletion must not see the deleted receipt.
+    ConsistentRead: true,
   }));
   return (result.Item as ScanRecord | undefined) ?? null;
 }

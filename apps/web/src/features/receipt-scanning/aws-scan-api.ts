@@ -1,6 +1,8 @@
 import { env } from "@/config/env";
 import { RECEIPT_SCAN_SERVICE_UNAVAILABLE_MESSAGE } from "./receipt-scanning.utils";
 
+export class ScanNotFoundError extends Error {}
+
 type AwsError = { error?: { code?: string; message?: string } };
 
 function assertConfigured() {
@@ -31,6 +33,9 @@ async function request<T>(userId: string, path: string, init?: RequestInit): Pro
     try {
       body = await response.json();
     } catch {}
+    if (response.status === 404 && body.error?.code === "not_found") {
+      throw new ScanNotFoundError("Scan not found.");
+    }
     throw new Error(body.error?.message ?? "Receipt scanning request failed. The scan service returned an unexpected response. Please try again.");
   }
 

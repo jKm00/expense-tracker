@@ -1,3 +1,6 @@
+import { awsScanApi, ScanNotFoundError } from "./aws-scan-api";
+import type { AwsScan } from "./receipt-scanning.models";
+import { getLogger } from "../logger/logger.context";
 import { ok } from "@/utils/result";
 import { err } from "../logger/logger.result";
 import { productService } from "../products/products.service";
@@ -8,7 +11,6 @@ import {
   CompleteReceiptTransactionReplacementScanDTO,
   CompleteReceiptTransactionScanDTO,
   extractedReceiptSchema,
-  ReceiptScanSubmitEntryDTO,
 } from "./receipt-scanning.dtos";
 import { matchReceiptToProducts } from "./receipt-matching";
 import { normalizeReceiptName } from "./receipt-normalization";
@@ -108,7 +110,7 @@ async function resolveProduct(
 
 async function resolveEntries(
   userId: string,
-  scanEntries: Array<ReceiptScanSubmitEntryDTO>,
+  scanEntries: CompleteReceiptTransactionScanDTO["entries"],
 ) {
   const resolved = [];
 
@@ -131,12 +133,59 @@ async function saveMappings(
   entries: Awaited<ReturnType<typeof resolveEntries>>,
 ) {
   for (const entry of entries) {
-    await receiptMappingsService.upsertMapping({
-      userId,
-      productId: entry.product.id,
-      itemName: entry.receiptItemName,
-    });
+    try {
+      await receiptMappingsService.upsertMapping({
+        userId,
+        productId: entry.product.id,
+        itemName: entry.receiptItemName,
+      });
+    } catch {
+      // The transaction already committed. A failed suggestion must not prompt a second save.
+      getLogger().addAttrs({ receiptMappingFailed: true });
+    }
   }
+}
+
+async function deleteScan(userId: string, scanId: string) {
+  try {
+    return await receiptScanningRepo.withScanLock(scanId, async () => {
+      try {
+        await awsScanApi.request<void>(userId, `/scans/${scanId}`, {
+          method: "DELETE",
+          signal: AbortSignal.timeout(15000),
+        });
+      } catch (error) {
+        // An earlier attempt may have deleted the file but failed to unlink it.
+        if (!(error instanceof ScanNotFoundError)) throw error;
+      }
+      return transactionService.unlinkReceipt(userId, scanId);
+    });
+  } catch {
+    return err({ reason: "SCAN_DELETE_FAILED" as const, message: "Could not delete scan. Please try again." });
+  }
+}
+
+function withCompletedScan<Input extends { scanId: string }, Output>(
+  save: (userId: string, data: Input) => Promise<Output>,
+) {
+  return async (userId: string, data: Input) => {
+    try {
+      return await receiptScanningRepo.withScanLock(data.scanId, async () => {
+        const scan = await awsScanApi.request<AwsScan>(userId, `/scans/${data.scanId}`, {
+          signal: AbortSignal.timeout(15000),
+        });
+        if (scan.userId !== userId || scan.scanId !== data.scanId || scan.status !== "completed") {
+          return err({ reason: "SCAN_NOT_READY" as const, message: "This receipt is unavailable. Choose a completed scan." });
+        }
+        return save(userId, data);
+      });
+    } catch (error) {
+      if (error instanceof ScanNotFoundError) {
+        return err({ reason: "SCAN_NOT_FOUND" as const, message: "This receipt was deleted. Upload it again before saving." });
+      }
+      return err({ reason: "SCAN_VERIFY_FAILED" as const, message: "Could not verify this receipt. Please try again." });
+    }
+  };
 }
 
 async function completeTransactionScan(
@@ -258,8 +307,9 @@ async function completeCheckoutScan(
 }
 
 export const receiptScanningService = {
+  deleteScan,
   matchExtractedReceipt,
-  completeTransactionScan,
-  completeTransactionReplacementScan,
-  completeCheckoutScan,
+  completeTransactionScan: withCompletedScan(completeTransactionScan),
+  completeTransactionReplacementScan: withCompletedScan(completeTransactionReplacementScan),
+  completeCheckoutScan: withCompletedScan(completeCheckoutScan),
 };

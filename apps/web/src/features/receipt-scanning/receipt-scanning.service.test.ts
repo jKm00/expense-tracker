@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { awsScanApi, ScanNotFoundError } from "./aws-scan-api";
 import { transactionService } from "../transactions/transactions.service";
 import { makeTransaction, makeProduct } from "../__test-fixtures__";
 
@@ -19,6 +20,7 @@ vi.mock("../shopping/shopping.service", () => ({
 
 vi.mock("../transactions/transactions.service", () => ({
   transactionService: {
+    unlinkReceipt: vi.fn(),
     getTransaction: vi.fn(),
     saveTransaction: vi.fn(),
     updateTransaction: vi.fn(),
@@ -27,8 +29,14 @@ vi.mock("../transactions/transactions.service", () => ({
 
 vi.mock("./receipt-scanning.repo", () => ({
   receiptScanningRepo: {
+    withScanLock: vi.fn((_id, run) => run()),
     getMappingsByNames: vi.fn(),
   },
+}));
+
+vi.mock("./aws-scan-api", () => ({
+  awsScanApi: { request: vi.fn() },
+  ScanNotFoundError: class extends Error {},
 }));
 
 vi.mock("./receipt-mappings.service", () => ({
@@ -39,6 +47,7 @@ vi.mock("./receipt-mappings.service", () => ({
 
 import { productService } from "../products/products.service";
 import { shoppingService } from "../shopping/shopping.service";
+import { receiptMappingsService } from "./receipt-mappings.service";
 import { receiptScanningRepo } from "./receipt-scanning.repo";
 import { receiptScanningService } from "./receipt-scanning.service";
 
@@ -168,7 +177,56 @@ describe("receiptScanningService.matchExtractedReceipt", () => {
 
 
 describe("saved receipt links", () => {
+  const completed = { userId: "user-1", scanId: "scan-1", status: "completed" };
+  const draft = { scanId: "scan-1", date: new Date(), entries: [], transactionId: "tx-1", keepUncheckedItems: true };
+
+  it.each([
+    { ...completed, userId: "someone-else" },
+    { ...completed, scanId: "another-scan" },
+    { ...completed, status: "processing" },
+    { ...completed, status: "failed" },
+  ])("rejects unavailable scans before changing the transaction: %j", async (scan) => {
+    vi.mocked(awsScanApi.request).mockResolvedValueOnce(scan);
+    const [error] = await receiptScanningService.completeTransactionScan("user-1", draft);
+    expect(error?.reason).toBe("SCAN_NOT_READY");
+    expect(transactionService.saveTransaction).not.toHaveBeenCalled();
+  });
+
+  it("rechecks deleted scans for every save path under the same lock as deletion", async () => {
+    for (const save of [receiptScanningService.completeTransactionScan,
+      receiptScanningService.completeTransactionReplacementScan, receiptScanningService.completeCheckoutScan]) {
+      vi.mocked(awsScanApi.request).mockRejectedValueOnce(new ScanNotFoundError());
+      const [error] = await save("user-1", draft);
+      expect(error?.reason).toBe("SCAN_NOT_FOUND");
+    }
+    expect(mockReceiptScanningRepo.withScanLock).toHaveBeenCalledTimes(3);
+    expect(awsScanApi.request).toHaveBeenCalledWith("user-1", "/scans/scan-1", expect.any(Object));
+    expect(transactionService.saveTransaction).not.toHaveBeenCalled();
+    expect(transactionService.updateTransaction).not.toHaveBeenCalled();
+    expect(shoppingService.completeShopping).not.toHaveBeenCalled();
+  });
+
+  it("retries unlinking after the file is already gone", async () => {
+    vi.mocked(awsScanApi.request).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new ScanNotFoundError());
+    vi.mocked(transactionService.unlinkReceipt)
+      .mockResolvedValueOnce([{ reason: "UNLINK_RECEIPT_FAILED", message: "Retry" }, null])
+      .mockResolvedValueOnce([null, null]);
+    const [error] = await receiptScanningService.deleteScan("user-1", "scan-1");
+    expect(error?.reason).toBe("UNLINK_RECEIPT_FAILED");
+    expect(await receiptScanningService.deleteScan("user-1", "scan-1")).toEqual([null, null]);
+    expect(transactionService.unlinkReceipt).toHaveBeenCalledTimes(2);
+    expect(mockReceiptScanningRepo.withScanLock).toHaveBeenCalledWith("scan-1", expect.any(Function));
+  });
+
+  it("keeps links when the scan service fails", async () => {
+    vi.mocked(awsScanApi.request).mockRejectedValueOnce(new Error("Offline"));
+    const [error] = await receiptScanningService.deleteScan("user-1", "scan-1");
+    expect(error?.reason).toBe("SCAN_DELETE_FAILED");
+    expect(transactionService.unlinkReceipt).not.toHaveBeenCalled();
+  });
+
   it("passes the reviewed scan to new, replacement and checkout transactions", async () => {
+    vi.mocked(awsScanApi.request).mockResolvedValue(completed);
     const product = makeProduct();
     const transaction = makeTransaction();
     const input = {
@@ -181,7 +239,9 @@ describe("saved receipt links", () => {
     vi.mocked(transactionService.updateTransaction).mockResolvedValue([null, transaction] as any);
     mockShoppingService.completeShopping.mockResolvedValue([null, transaction] as any);
 
-    await receiptScanningService.completeTransactionScan("user-1", input);
+    vi.mocked(receiptMappingsService.upsertMapping).mockRejectedValueOnce(new Error("Mapping failed"));
+    const [saveError] = await receiptScanningService.completeTransactionScan("user-1", input);
+    expect(saveError).toBeNull();
     await receiptScanningService.completeTransactionReplacementScan("user-1", { ...input, transactionId: transaction.id });
     await receiptScanningService.completeCheckoutScan("user-1", input);
 
