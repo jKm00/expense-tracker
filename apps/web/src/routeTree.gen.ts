@@ -44,6 +44,7 @@ import { Route as AppDashboardTagsTagIdRouteImport } from './routes/_app/dashboa
 import { Route as AppDashboardTransactionsIndexRouteImport } from './routes/_app/dashboard/transactions/index'
 import { Route as AppDashboardTransactionsNewRouteImport } from './routes/_app/dashboard/transactions/new'
 import { Route as ApiInternalRecurringRunRouteImport } from './routes/api/internal/recurring/run'
+import { Route as ApiScansScanIdFileRouteImport } from './routes/api/scans/$scanId/file'
 import { Route as AppDashboardProductsIdIndexRouteImport } from './routes/_app/dashboard/products/$id/index'
 import { Route as AppDashboardRecurringIdIndexRouteImport } from './routes/_app/dashboard/recurring/$id/index'
 import { Route as AppDashboardShoppingCheckoutIndexRouteImport } from './routes/_app/dashboard/shopping/checkout/index'
@@ -237,6 +238,11 @@ const ApiInternalRecurringRunRoute = ApiInternalRecurringRunRouteImport.update({
   path: '/api/internal/recurring/run',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiScansScanIdFileRoute = ApiScansScanIdFileRouteImport.update({
+  id: '/api/scans/$scanId/file',
+  path: '/api/scans/$scanId/file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppDashboardProductsIdIndexRoute =
   AppDashboardProductsIdIndexRouteImport.update({
     id: '/$id/',
@@ -288,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/tags/$tagId': typeof AppDashboardTagsTagIdRoute
   '/dashboard/transactions/new': typeof AppDashboardTransactionsNewRoute
   '/api/internal/recurring/run': typeof ApiInternalRecurringRunRoute
+  '/api/scans/$scanId/file': typeof ApiScansScanIdFileRoute
   '/dashboard/products/': typeof AppDashboardProductsIndexRoute
   '/dashboard/recurring/': typeof AppDashboardRecurringIndexRoute
   '/dashboard/scans/': typeof AppDashboardScansIndexRoute
@@ -320,6 +327,7 @@ export interface FileRoutesByTo {
   '/dashboard/tags/$tagId': typeof AppDashboardTagsTagIdRoute
   '/dashboard/transactions/new': typeof AppDashboardTransactionsNewRoute
   '/api/internal/recurring/run': typeof ApiInternalRecurringRunRoute
+  '/api/scans/$scanId/file': typeof ApiScansScanIdFileRoute
   '/dashboard/products': typeof AppDashboardProductsIndexRoute
   '/dashboard/recurring': typeof AppDashboardRecurringIndexRoute
   '/dashboard/scans': typeof AppDashboardScansIndexRoute
@@ -362,6 +370,7 @@ export interface FileRoutesById {
   '/_app/dashboard/tags/$tagId': typeof AppDashboardTagsTagIdRoute
   '/_app/dashboard/transactions/new': typeof AppDashboardTransactionsNewRoute
   '/api/internal/recurring/run': typeof ApiInternalRecurringRunRoute
+  '/api/scans/$scanId/file': typeof ApiScansScanIdFileRoute
   '/_app/dashboard/products/': typeof AppDashboardProductsIndexRoute
   '/_app/dashboard/recurring/': typeof AppDashboardRecurringIndexRoute
   '/_app/dashboard/scans/': typeof AppDashboardScansIndexRoute
@@ -403,6 +412,7 @@ export interface FileRouteTypes {
     | '/dashboard/tags/$tagId'
     | '/dashboard/transactions/new'
     | '/api/internal/recurring/run'
+    | '/api/scans/$scanId/file'
     | '/dashboard/products/'
     | '/dashboard/recurring/'
     | '/dashboard/scans/'
@@ -435,6 +445,7 @@ export interface FileRouteTypes {
     | '/dashboard/tags/$tagId'
     | '/dashboard/transactions/new'
     | '/api/internal/recurring/run'
+    | '/api/scans/$scanId/file'
     | '/dashboard/products'
     | '/dashboard/recurring'
     | '/dashboard/scans'
@@ -476,6 +487,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard/tags/$tagId'
     | '/_app/dashboard/transactions/new'
     | '/api/internal/recurring/run'
+    | '/api/scans/$scanId/file'
     | '/_app/dashboard/products/'
     | '/_app/dashboard/recurring/'
     | '/_app/dashboard/scans/'
@@ -497,6 +509,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiIntegrationsTransactionsRoute: typeof ApiIntegrationsTransactionsRoute
   ApiInternalRecurringRunRoute: typeof ApiInternalRecurringRunRoute
+  ApiScansScanIdFileRoute: typeof ApiScansScanIdFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -746,6 +759,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInternalRecurringRunRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/scans/$scanId/file': {
+      id: '/api/scans/$scanId/file'
+      path: '/api/scans/$scanId/file'
+      fullPath: '/api/scans/$scanId/file'
+      preLoaderRoute: typeof ApiScansScanIdFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/dashboard/products/$id/': {
       id: '/_app/dashboard/products/$id/'
       path: '/$id'
@@ -948,6 +968,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiIntegrationsTransactionsRoute: ApiIntegrationsTransactionsRoute,
   ApiInternalRecurringRunRoute: ApiInternalRecurringRunRoute,
+  ApiScansScanIdFileRoute: ApiScansScanIdFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

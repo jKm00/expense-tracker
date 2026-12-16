@@ -16,7 +16,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScanErrorState } from "@/features/receipt-scanning/components/scan-states";
 import { transactionQueries } from "@/features/transactions/transactions.queries";
-import { receiptScanningQueries } from "@/features/receipt-scanning/receipt-scanning.queries";
+import {
+  receiptScanningQueries,
+  shouldPollScan,
+} from "@/features/receipt-scanning/receipt-scanning.queries";
 import { formatAmount } from "@/utils/format";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -45,9 +48,7 @@ function RouteComponent() {
     ...receiptScanningQueries.getScanOptions(scanId),
     refetchInterval: (query) => {
       const data = query.state.data?.[1];
-      return data?.status === "upload_pending" || data?.status === "processing"
-        ? 2000
-        : false;
+      return data && shouldPollScan(data) ? 2000 : false;
     },
   });
   const scan = scanQuery.data?.[1];

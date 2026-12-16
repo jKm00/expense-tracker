@@ -32,7 +32,7 @@ export const createScanUploadSchema = z.object({
 
 export type CreateScanUploadDTO = z.infer<typeof createScanUploadSchema>;
 
-export const getScanSchema = z.object({ scanId: z.string().min(1) });
+export const getScanSchema = z.object({ scanId: z.string().uuid() });
 export const listScansSchema = z.object({ cursor: z.string().optional(), limit: z.number().int().min(1).max(50).default(20) });
 
 export const matchAwsScanSchema = z.object({ scanId: z.string().min(1) });

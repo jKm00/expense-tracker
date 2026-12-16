@@ -17,11 +17,14 @@ const mocks = vi.hoisted(() => ({
   getScanFile: vi.fn(),
 }));
 
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...await original<typeof import("@tanstack/react-router")>(),
   useNavigate: () => vi.fn(),
   Link: () => null,
 }));
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (original) => ({
+  ...await original<typeof import("@tanstack/react-query")>(),
+  useSuspenseQuery: mocks.getScanFile,
   useQuery: ({ queryKey, enabled }: { queryKey: string[]; enabled?: boolean }) => ({
     data: enabled === false ? undefined : mocks.queryData.get(queryKey[0]),
     isLoading: false,
@@ -32,6 +35,7 @@ vi.mock("@/features/receipt-scanning/receipt-scanning.controller", () => ({
 }));
 vi.mock("@/features/receipt-scanning/receipt-scanning.queries", () => ({
   receiptScanningQueries: {
+    fileOptions: (scanId: string) => ({ scanId }),
     listScansOptions: () => ({ queryKey: ["usage"] }),
     getScanOptions: () => ({ queryKey: ["scan"] }),
     matchScanOptions: () => ({ queryKey: ["match"] }),
@@ -442,15 +446,25 @@ describe("Transaction receipts", () => {
     expect(screen.getByRole("button", { name: "Upload receipt" })).toBeTruthy();
   });
 
-  it("previews the saved receipt without starting a replacement draft", async () => {
+  it("preserves unsaved edits when a receipt is unlinked elsewhere", () => {
+    const saved = transaction(milk);
+    const { rerender } = render(<TransactionDraftWorkspace kind="edit" transaction={{ ...saved, receiptScanId: "saved" }} products={products} tags={tags} />);
+    fireEvent.change(screen.getByPlaceholderText("Store"), { target: { value: "Unsaved" } });
+    rerender(<TransactionDraftWorkspace kind="edit" transaction={saved} products={products} tags={tags} />);
+    expect(screen.getByPlaceholderText("Store")).toHaveProperty("value", "Unsaved");
+    expect(screen.getByRole("button", { name: "View receipt" })).toHaveProperty("disabled", true);
+  });
+
+  it.each(["image/png", "application/pdf"])("previews a saved %s inline without starting a replacement draft", async (contentType) => {
     const saved = { ...transaction(milk), receiptScanId: "saved" };
-    mocks.getScanFile.mockResolvedValueOnce([null, { contentType: "image/png", url: "/receipt.png" }]);
+    mocks.getScanFile.mockReturnValue({ data: [null, { contentType, url: "/receipt" }] });
     render(<TransactionDraftWorkspace kind="edit" transaction={saved} products={products} tags={tags} />);
     expect(screen.getByRole("button", { name: "Replace receipt" })).toBeTruthy();
     expect(screen.queryByText("Discard scan draft")).toBeNull();
     expect(mocks.getScanFile).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "View receipt" }));
-    expect(mocks.getScanFile).toHaveBeenCalledWith({ data: { scanId: "saved" } });
-    expect((await screen.findByAltText("Original receipt")).getAttribute("src")).toBe("/receipt.png");
+    expect(mocks.getScanFile).toHaveBeenCalledWith({ scanId: "saved" });
+    const preview = contentType === "image/png" ? await screen.findByAltText("Original receipt") : await screen.findByTitle("Receipt PDF");
+    expect(preview.getAttribute("src")).toBe("/receipt");
   });
 });

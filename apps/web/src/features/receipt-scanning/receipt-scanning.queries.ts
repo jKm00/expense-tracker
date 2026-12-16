@@ -25,6 +25,11 @@ function matchScanOptions(scanId: string) {
   });
 }
 
+export function shouldPollScan(scan: { status: string; updatedAt: string }) {
+  return (scan.status === "processing" || scan.status === "upload_pending") &&
+    Date.now() - Date.parse(scan.updatedAt) < 15 * 60_000;
+}
+
 function historyOptions() {
   return infiniteQueryOptions({
     queryKey: [RECEIPT_SCANNING_QUERY_KEY, "history"],
@@ -36,6 +41,8 @@ function historyOptions() {
       if (error) throw new Error(error.message);
       return data;
     },
+    refetchInterval: (query) =>
+      query.state.data?.pages.some((page) => page.items.some(shouldPollScan)) ? 5000 : false,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
 }

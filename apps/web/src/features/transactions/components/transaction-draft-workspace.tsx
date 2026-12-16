@@ -25,6 +25,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
@@ -36,7 +37,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ProductWithTag } from "@/features/products/products.models";
-import { receiptScanningController } from "@/features/receipt-scanning/receipt-scanning.controller";
+import { ReceiptPreview } from "@/features/receipt-scanning/components/scan-details";
 import { receiptScanningMutations } from "@/features/receipt-scanning/receipt-scanning.mutations";
 import {
   ReceiptScanLine,
@@ -708,71 +709,18 @@ function EntryRows({
 }
 
 function ReceiptPreviewDialog({ scanId }: { scanId: string | null }) {
-  const [open, setOpen] = useState(false);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const [loading, setLoading] = useState(false);
-
-  async function openPreview() {
-    if (!scanId) return;
-    setError(null);
-    setLoading(true);
-    try {
-      const [previewError, data] = await receiptScanningController.getScanFile({
-        data: { scanId },
-      });
-      if (previewError) throw previewError;
-      if (data.contentType === "application/pdf") {
-        window.open(data.url, "_blank", "noopener,noreferrer");
-        return;
-      }
-      setImageUrl(data.url);
-      setOpen(true);
-    } catch {
-      setError("Could not load the original receipt. Try again.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   return (
-    <>
-      <LoaderButton
-        type="button"
-        variant="outline"
-        isLoading={loading}
-        disabled={!scanId || loading}
-        onClick={openPreview}
-      >
-        <ReceiptText className="size-3.5" /> View receipt
-      </LoaderButton>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <Dialog
-        open={open}
-        onOpenChange={(nextOpen) => {
-          setOpen(nextOpen);
-          if (!nextOpen) setImageUrl(null);
-        }}
-      >
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Original receipt</DialogTitle>
-          </DialogHeader>
-          {imageUrl ? (
-            <img
-              src={imageUrl}
-              alt="Original receipt"
-              onError={() => {
-                setOpen(false);
-                setError("Could not load the original receipt. Try again.");
-              }}
-              className="max-h-[75vh] w-full rounded-lg object-contain"
-            />
-          ) : null}
-        </DialogContent>
-      </Dialog>
-    </>
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button type="button" variant="outline" disabled={!scanId}>
+          <ReceiptText className="size-3.5" /> View receipt
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
+        <DialogTitle className="sr-only">Original receipt</DialogTitle>
+        {scanId && <ReceiptPreview scanId={scanId} />}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -844,7 +792,7 @@ export function TransactionDraftWorkspace(props: Props) {
   const savedScanId = editedTransaction?.receiptScanId ?? null;
   const draftKey =
     props.kind === "edit"
-      ? `edit:${props.transaction.id}:${savedScanId}:${savedSnapshot}`
+      ? `edit:${props.transaction.id}:${savedSnapshot}`
       : props.kind === "checkout"
         ? `checkout:${props.shoppingList.id}`
         : `new:${props.initialScanId ?? ""}`;
@@ -1305,6 +1253,7 @@ export function TransactionDraftWorkspace(props: Props) {
                 return;
               }
 
+              if (currentDraftKey.current === draftKey) resetScanDraft();
               navigate({
                 to: "/dashboard/transactions/$id",
                 search: true,

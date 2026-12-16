@@ -6,6 +6,25 @@ import {
   makeTag,
 } from "../__test-fixtures__";
 
+const { client, rollback, commit } = vi.hoisted(() => ({
+  client: {},
+  rollback: vi.fn(),
+  commit: vi.fn(),
+}));
+
+vi.mock("@/lib/db", () => ({
+  withTransaction: async (callback: (tx: unknown) => Promise<unknown>) => {
+    try {
+      const result = await callback(client);
+      commit();
+      return result;
+    } catch (error) {
+      rollback();
+      throw error;
+    }
+  },
+}));
+
 vi.mock("./transactions.repo", () => ({
   transactionRepo: {
     getAll: vi.fn(),
@@ -426,6 +445,10 @@ describe("transactionService", () => {
   });
 
   describe("updateTransaction", () => {
+    beforeEach(() => {
+      mockProductService.getProduct.mockResolvedValue([null, makeProduct()] as any);
+    });
+
     const baseUpdateEntry = {
       id: "entry-1",
       product: { id: "product-1", name: "Milk" },
@@ -451,6 +474,42 @@ describe("transactionService", () => {
       return { tx, product };
     }
 
+    it("rejects a replacement with a deleted tag before changing the receipt", async () => {
+      setupSuccessfulUpdate();
+      mockTagsService.getTag.mockResolvedValueOnce([{ reason: "TAG_NOT_FOUND", message: "Missing tag" }, null]);
+
+      const [error] = await transactionService.updateTransaction("user-1", "tx-1", {
+        transaction: { receiptScanId: "replacement" },
+        entries: [{ ...baseUpdateEntry, id: undefined, tagIds: ["deleted"] }],
+      });
+
+      expect(error?.reason).toBe("TAG_NOT_FOUND");
+      expect(mockTransactionRepo.update).not.toHaveBeenCalled();
+      expect(mockTransactionRepo.removeEntry).not.toHaveBeenCalled();
+    });
+
+    it("rolls back the receipt and entries when a tag write fails", async () => {
+      setupSuccessfulUpdate();
+      mockTransactionRepo.saveEntry.mockResolvedValue([makeEntry({ id: "new" })]);
+      mockTransactionRepo.saveEntryTagLink.mockRejectedValueOnce(new Error("Tag was deleted"));
+
+      const [error] = await transactionService.updateTransaction("user-1", "tx-1", {
+        transaction: { receiptScanId: "replacement" },
+        entries: [{ ...baseUpdateEntry, id: undefined, tagIds: ["tag"] }],
+      });
+
+      expect(error?.reason).toBe("SAVE_ENTRY_TAG_ERROR");
+      expect(mockTransactionRepo.update).toHaveBeenCalledWith(
+        "tx-1", expect.objectContaining({ receiptScanId: "replacement" }), client,
+      );
+      expect(mockTransactionRepo.removeEntry).toHaveBeenCalledWith("entry-1", client);
+      expect(mockTransactionRepo.saveEntry).toHaveBeenCalledWith(expect.anything(), client);
+      expect(mockTransactionRepo.removeAllEntryTagLinks).toHaveBeenCalledWith("new", client);
+      expect(mockTransactionRepo.saveEntryTagLink).toHaveBeenCalledWith("new", "tag", client);
+      expect(rollback).toHaveBeenCalledOnce();
+      expect(commit).not.toHaveBeenCalled();
+    });
+
     it("keeps an explicit needsReview instead of clearing it on item changes", async () => {
       setupSuccessfulUpdate();
       mockTransactionRepo.saveEntry.mockResolvedValue([makeEntry()] as any);
@@ -464,6 +523,7 @@ describe("transactionService", () => {
       expect(mockTransactionRepo.update).toHaveBeenCalledWith(
         "tx-1",
         expect.objectContaining({ needsReview: true }),
+        client,
       );
     });
 
@@ -484,6 +544,7 @@ describe("transactionService", () => {
       expect(mockTransactionRepo.update).toHaveBeenCalledWith(
         "tx-1",
         expect.objectContaining({ needsReview: false }),
+        client,
       );
     });
 
@@ -499,6 +560,7 @@ describe("transactionService", () => {
       expect(mockTransactionRepo.update).toHaveBeenCalledWith(
         "tx-1",
         expect.objectContaining({ store: "Kiwi" }),
+        client,
       );
     });
 
@@ -566,7 +628,7 @@ describe("transactionService", () => {
         entries: [{ ...baseUpdateEntry, id: "entry-1" }],
       });
 
-      expect(mockTransactionRepo.removeEntry).toHaveBeenCalledWith("entry-2");
+      expect(mockTransactionRepo.removeEntry).toHaveBeenCalledWith("entry-2", client);
     });
 
     it("does not call removeEntry for entries still in update payload", async () => {
@@ -615,7 +677,9 @@ describe("transactionService", () => {
         entries: [baseUpdateEntry], // has id: "entry-1"
       });
 
-      expect(mockTransactionRepo.updateEntry).toHaveBeenCalled();
+      expect(mockTransactionRepo.updateEntry).toHaveBeenCalledWith("entry-1", expect.anything(), client);
+      expect(mockTransactionRepo.getOne).toHaveBeenLastCalledWith("tx-1", client);
+      expect(commit).toHaveBeenCalledOnce();
     });
 
     it("returns err with UPDATE_TRANSACTION_NO_RETURNING when repo update returns empty array", async () => {

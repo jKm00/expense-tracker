@@ -1,13 +1,21 @@
 import { db, type DbClient } from "@/lib/db";
-import { and, eq, inArray } from "drizzle-orm";
+import { env } from "@/config/env";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   receiptItemMappings,
 } from "./receipt-scanning.schema";
 import { NewReceiptItemMapping } from "./receipt-scanning.models";
 
 
-async function withTransaction<T>(callback: (client: DbClient) => Promise<T>) {
-  return await db.transaction(async (tx) => callback(tx as DbClient));
+// The callback uses the normal pool. Lock holders must never exhaust that pool.
+const locks = drizzle({ connection: { connectionString: env.DATABASE_URL, max: 2 } });
+
+async function withScanLock<T>(scanId: string, run: () => Promise<T>) {
+  return locks.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${scanId}, 0))`);
+    return run();
+  });
 }
 
 async function getMappingsByNames(
@@ -90,7 +98,7 @@ async function reassignProduct(
 
 export const receiptScanningRepo = {
   reassignProduct,
-  withTransaction,
+  withScanLock,
   getMappingsByNames,
   getMappingByNormalizedName,
   saveMapping,

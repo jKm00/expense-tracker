@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LinkedTransactions, ReceiptPreview } from "./scan-details";
 
 const query = vi.hoisted(() => vi.fn());
-vi.mock("@tanstack/react-query", () => ({ useQuery: query }));
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-query", async (original) => ({ ...await original<typeof import("@tanstack/react-query")>(), useSuspenseQuery: query }));
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...await original<typeof import("@tanstack/react-router")>(),
   Link: ({ params, children }: { params: { id: string }; children: React.ReactNode }) => (
     <a href={`/dashboard/transactions/${params.id}`}>{children}</a>
   ),
@@ -39,4 +40,15 @@ it.each(["image/png", "application/pdf"])("previews %s inline", (contentType) =>
   render(<ReceiptPreview scanId="scan" />);
   const preview = contentType === "image/png" ? screen.getByRole("img") : screen.getByTitle("Receipt PDF");
   expect(preview.getAttribute("src")).toBe("/original");
+  expect(screen.getByRole("link", { name: "Open original" }).getAttribute("href")).toBe("/api/scans/scan/file");
+});
+
+
+it("lets the user retry after an image fails to load", () => {
+  const refetch = vi.fn();
+  query.mockReturnValue({ data: [null, { url: "/expired", contentType: "image/png" }], refetch });
+  render(<ReceiptPreview scanId="scan" />);
+  fireEvent.error(screen.getByRole("img"));
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(refetch).toHaveBeenCalledOnce();
 });

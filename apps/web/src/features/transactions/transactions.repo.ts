@@ -87,8 +87,8 @@ async function getKpis(userId: string, start: Date, end: Date) {
   };
 }
 
-async function getOne(id: string) {
-  return await db.query.transactions.findFirst({
+async function getOne(id: string, client: DbClient = db) {
+  return await client.query.transactions.findFirst({
     with: {
       entries: {
         with: {
@@ -111,8 +111,8 @@ async function save(transaction: NewTransaction) {
   return await db.insert(transactions).values(transaction).returning();
 }
 
-async function saveEntry(entry: NewEntry) {
-  return await db.insert(entries).values(entry).returning();
+async function saveEntry(entry: NewEntry, client: DbClient = db) {
+  return await client.insert(entries).values(entry).returning();
 }
 
 async function remove(transactionId: string) {
@@ -122,32 +122,32 @@ async function remove(transactionId: string) {
     .returning();
 }
 
-async function update(id: string, transaction: Partial<NewTransaction>) {
-  return await db
+async function update(id: string, transaction: Partial<NewTransaction>, client: DbClient = db) {
+  return await client
     .update(transactions)
     .set({ ...transaction, updatedAt: new Date() })
     .where(eq(transactions.id, id))
     .returning();
 }
 
-async function updateEntry(id: string, entry: Partial<NewEntry>) {
-  return await db
+async function updateEntry(id: string, entry: Partial<NewEntry>, client: DbClient = db) {
+  return await client
     .update(entries)
     .set(entry)
     .where(eq(entries.id, id))
     .returning();
 }
 
-async function removeEntry(entryId: string) {
-  return await db.delete(entries).where(eq(entries.id, entryId)).returning();
+async function removeEntry(entryId: string, client: DbClient = db) {
+  return await client.delete(entries).where(eq(entries.id, entryId)).returning();
 }
 
-async function saveEntryTagLink(entryId: string, tagId: string) {
-  return await db.insert(entryTags).values({ entryId, tagId }).returning();
+async function saveEntryTagLink(entryId: string, tagId: string, client: DbClient = db) {
+  return await client.insert(entryTags).values({ entryId, tagId }).returning();
 }
 
-async function removeAllEntryTagLinks(entryId: string) {
-  return await db.delete(entryTags).where(eq(entryTags.entryId, entryId)).returning();
+async function removeAllEntryTagLinks(entryId: string, client: DbClient = db) {
+  return await client.delete(entryTags).where(eq(entryTags.entryId, entryId)).returning();
 }
 
 async function reassignProduct(
