@@ -16,8 +16,7 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/lib/db/seed.ts",
     "db:reset": "tsx src/lib/db/reset.ts",
-    "db:list-users": "tsx src/lib/db/list-users.ts",
-    "db:convert-dates": "tsx src/lib/db/convert-transaction-dates.ts"
+    "db:list-users": "tsx src/lib/db/list-users.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
