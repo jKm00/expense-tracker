@@ -28,6 +28,8 @@ vi.mock("./report.repo", () => ({
 }));
 
 import { reportService } from "./report.service";
+import type { GetReportItemDTO } from "./report.dtos";
+import { getReportItemKey } from "./report.utils";
 import { reportRepo } from "./report.repo";
 import { transactionService } from "../transactions/transactions.service";
 import { recurringService } from "../recurring/recurring.service";
@@ -702,9 +704,15 @@ describe("reportService", () => {
     });
   });
 
-  describe("getReportExplorer", () => {
-    const november = { period: "month" as const, year: 2025, month: 10 };
-    const load = async (filter: { withTags?: string[]; withoutTags?: string[] }) => {
+  describe("getReportItem", () => {
+    const november = {
+      period: "month" as const,
+      year: 2025,
+      month: 10,
+      kind: "tags" as const,
+      itemKey: "Groceries",
+    };
+    const load = async (input: Partial<GetReportItemDTO>) => {
       mockTransactionService.getTransactionsBetween.mockResolvedValue([
         null,
         [
@@ -717,37 +725,40 @@ describe("reportService", () => {
           ]),
         ],
       ] as any);
-      const [error, data] = await reportService.getReportExplorer(
+      const [error, item] = await reportService.getReportItem(
         "user-1",
-        { ...november, ...filter },
+        { ...november, ...input },
         DEC_2025,
       );
       expect(error).toBeNull();
-      return data!;
+      return item;
     };
-    const names = (items: { name: string }[]) => items.map((item) => item.name);
 
     it("leaves out entries with an excluded tag", async () => {
-      const data = await load({ withTags: ["Groceries"], withoutTags: ["Essentials"] });
+      const item = await load({ withoutTags: ["Essentials"] });
 
-      expect(names(data.products)).toEqual(["Chicken"]);
-      expect(names(data.tags)).toEqual(["Groceries", "Protein"]);
-      expect(data.stores[0].amount).toBe(100);
-      expect(data.expenses).toBe(100);
+      expect(item?.amount).toBe(100);
+      expect(item?.series[4]).toBe(100);
+      expect(item?.related.map((product) => product.name)).toEqual(["Chicken"]);
       // October had purchases, only none that match: usually nothing, not unknown.
-      expect(data.products[0].baselineAmount).toBe(0);
+      expect(item?.baselineAmount).toBe(0);
     });
 
     it("needs every included tag", async () => {
-      const data = await load({ withTags: ["Groceries", "Protein"] });
+      const item = await load({ withTags: ["Protein"] });
 
-      expect(names(data.products)).toEqual(["Chicken"]);
+      expect(item?.amount).toBe(100);
     });
 
-    it("can leave out untagged spending", async () => {
-      const data = await load({ withoutTags: ["untagged"] });
+    it("narrows down a store", async () => {
+      const store = { kind: "stores" as const, itemKey: getReportItemKey({ id: null, name: "Store" }) };
 
-      expect(names(data.products)).toEqual(["Chicken", "Flour", "Shake"]);
+      expect((await load(store))?.amount).toBe(680);
+      expect((await load({ ...store, withoutTags: ["untagged"] }))?.amount).toBe(180);
+    });
+
+    it("is null when the filter leaves nothing", async () => {
+      expect(await load({ withoutTags: ["Essentials", "Protein"] })).toBeNull();
     });
 
     it("loads only the period and its baseline", async () => {
@@ -759,19 +770,19 @@ describe("reportService", () => {
     });
 
     it("rejects a future period and reports a DB error", async () => {
-      const [futureError] = await reportService.getReportExplorer(
+      const [futureError] = await reportService.getReportItem(
         "user-1",
         { ...november, year: 2026 },
         DEC_2025,
       );
-      expect(futureError?.reason).toBe("REPORT_EXPLORER_FUTURE_PERIOD");
+      expect(futureError?.reason).toBe("REPORT_ITEM_FUTURE_PERIOD");
 
       mockTransactionService.getTransactionsBetween.mockResolvedValue([
         { reason: "TRANSACTION_DB_ERROR", message: "boom" },
         null,
       ] as any);
-      const [dbError] = await reportService.getReportExplorer("user-1", november, DEC_2025);
-      expect(dbError?.reason).toBe("REPORT_EXPLORER_DB_ERROR");
+      const [dbError] = await reportService.getReportItem("user-1", november, DEC_2025);
+      expect(dbError?.reason).toBe("REPORT_ITEM_DB_ERROR");
     });
   });
 

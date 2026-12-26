@@ -165,15 +165,6 @@ export type Report = {
   stores: ReportItem[];
 };
 
-/** The explorer's lists, counting only the entries that pass its tag filter. */
-export type ReportExplorerData = Pick<
-  Report,
-  "products" | "tags" | "stores" | "baseline"
-> & {
-  /** Spending that passes the filter. */
-  expenses: number;
-};
-
 /** One counted entry of a transaction. */
 export type ReportPurchaseLine = {
   name: string;
