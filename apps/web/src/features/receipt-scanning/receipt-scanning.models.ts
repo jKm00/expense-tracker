@@ -1,3 +1,4 @@
+import type { LocalDateTime } from "@/utils/local-date-time";
 import { InferInsertModel, InferSelectModel } from "drizzle-orm";
 import {
   receiptItemMappings,
@@ -49,7 +50,8 @@ export type ReceiptScanLine = {
 export type ReceiptScanMatchResult = {
   receipt: ExtractedReceipt;
   lines: ReceiptScanLine[];
-  parsedDate?: Date;
+  /** Left out when the receipt has no readable date. */
+  parsedDate?: LocalDateTime;
 };
 
 export type AwsScanStatus = "upload_pending" | "processing" | "completed" | "failed";

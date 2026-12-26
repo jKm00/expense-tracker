@@ -361,7 +361,7 @@ describe("dataPortabilityService", () => {
           source: "manual",
           needsReview: false,
           totalPrice: "-10.00",
-          date: new Date(now),
+          date: "2026-01-01T01:00:00",
           createdAt: new Date(now),
           updatedAt: new Date(now),
           entries: [

@@ -104,7 +104,7 @@ describe("shoppingService", () => {
       const [error, data] = await shoppingService.completeShopping("user-1", {
         store: "Shop",
         description: "Groceries",
-        date: new Date("2024-01-15"),
+        date: "2024-01-15T00:00:00",
         keepUncheckedItems: true,
         shoppingItemIds: ["checked-1"],
         entries: [
@@ -143,7 +143,7 @@ describe("shoppingService", () => {
       const [error, data] = await shoppingService.completeShopping("user-1", {
         store: "Shop",
         description: "Groceries",
-        date: new Date("2024-01-15"),
+        date: "2024-01-15T00:00:00",
         transactionId: "tx-linked",
         receiptScanId: "scan-1",
         keepUncheckedItems: true,
@@ -202,7 +202,7 @@ describe("shoppingService", () => {
       const [error] = await shoppingService.completeShopping("user-1", {
         store: "",
         description: "",
-        date: new Date("2024-01-15"),
+        date: "2024-01-15T00:00:00",
         transactionId: "tx-linked",
         keepUncheckedItems: true,
         shoppingItemIds: ["item-1"],
@@ -244,7 +244,7 @@ describe("shoppingService", () => {
       const [error] = await shoppingService.completeShopping("user-1", {
         store: "New Store",
         description: "New checkout description",
-        date: new Date("2024-01-15"),
+        date: "2024-01-15T00:00:00",
         transactionId: "tx-linked",
         keepUncheckedItems: true,
         shoppingItemIds: ["item-1"],
@@ -287,7 +287,7 @@ describe("shoppingService", () => {
       const [error] = await shoppingService.completeShopping("user-1", {
         store: undefined,
         description: undefined,
-        date: new Date("2024-01-15"),
+        date: "2024-01-15T00:00:00",
         keepUncheckedItems: false,
         shoppingItemIds: ["item-1"],
         entries: [

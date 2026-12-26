@@ -108,14 +108,16 @@ describe("receiptScanningService.matchExtractedReceipt", () => {
     expect(error).toBeNull();
     expect(mockReceiptScanningRepo.getMappingsByNames).toHaveBeenCalledWith("user-1", ["pepsi max 4x15l"]);
     expect(result?.lines[0].product).toEqual({ id: "product-1", name: "Pepsi" });
-    expect(result?.parsedDate).toEqual(new Date("2026-08-03"));
+    expect(result?.parsedDate).toBe("2026-08-03T00:00:00");
   });
 
   it.each([
-    ["05.12.26", new Date(2026, 11, 5)],
-    ["13.12.2026", new Date(2026, 11, 13)],
-    ["11/12/2026 14:33", new Date(2026, 11, 11, 14, 33)],
-  ])("parses day-first receipt date %s", async (date, expected) => {
+    ["05.12.26", "2026-12-05T00:00:00"],
+    ["13.12.2026", "2026-12-13T00:00:00"],
+    ["11/12/2026 14:33", "2026-12-11T14:33:00"],
+    ["31.02.2026", undefined],
+    ["no date here", undefined],
+  ])("parses receipt date %s", async (date, expected) => {
     const [, result] = await receiptScanningService.matchExtractedReceipt("user-1", {
       receipt: makeReceipt({ date }),
       mode: "transaction",
@@ -178,7 +180,7 @@ describe("receiptScanningService.matchExtractedReceipt", () => {
 
 describe("saved receipt links", () => {
   const completed = { userId: "user-1", scanId: "scan-1", status: "completed" };
-  const draft = { scanId: "scan-1", date: new Date(), entries: [], transactionId: "tx-1", keepUncheckedItems: true };
+  const draft = { scanId: "scan-1", date: "2026-12-01T10:00:00", entries: [], transactionId: "tx-1", keepUncheckedItems: true };
 
   it.each([
     { ...completed, userId: "someone-else" },
@@ -230,7 +232,7 @@ describe("saved receipt links", () => {
     const product = makeProduct();
     const transaction = makeTransaction();
     const input = {
-      scanId: "scan-1", date: new Date(), keepUncheckedItems: true,
+      scanId: "scan-1", date: "2026-12-01T10:00:00", keepUncheckedItems: true,
       entries: [{ receiptItemName: "Milk", product, quantity: "1", price: "10", type: "expense" as const, tagIds: [] }],
     };
     mockProductService.getProduct.mockResolvedValue([null, product] as any);

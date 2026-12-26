@@ -258,6 +258,8 @@ async function processRecurringJob(jobToken: string) {
 
   try {
     const todayStart = toNoonUTC(new Date());
+    // Dated noon on the scheduled day, the same day for every user
+    const transactionDate = todayStart.toISOString().slice(0, 19);
     const activeRecurring = await recurringRepo.getActiveRecurringForDate(todayStart);
     logger.addAttrs({ recurringActiveCount: activeRecurring.length });
 
@@ -276,7 +278,7 @@ async function processRecurringJob(jobToken: string) {
         userId: row.userId,
         recurringId: rec.id,
         productId: rec.productId,
-        date: todayStart,
+        date: transactionDate,
       });
 
       if (hasTransaction) {
@@ -291,7 +293,7 @@ async function processRecurringJob(jobToken: string) {
           recurringId: rec.id,
           store: rec.store || row.productName,
           description: rec.interval,
-          date: todayStart,
+          date: transactionDate,
         },
         entries: [
           {

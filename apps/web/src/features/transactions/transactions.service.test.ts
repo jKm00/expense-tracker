@@ -129,14 +129,19 @@ describe("transactionService", () => {
     it("uses current month date range when year/month not provided", async () => {
       mockTransactionRepo.getAll.mockResolvedValue([]);
 
-      await transactionService.getTransactions("user-1");
+      await transactionService.getTransactions(
+        "user-1",
+        undefined,
+        undefined,
+        new Date("2026-12-31T23:59:00"),
+      );
 
       expect(mockTransactionRepo.getAll).toHaveBeenCalledOnce();
       const [, start, end] = mockTransactionRepo.getAll.mock.calls[0];
       // Start should be the first of the current month
-      expect(start.getDate()).toBe(1);
-      // End should be approximately 1 month later
-      expect(end > start).toBe(true);
+      expect(start).toBe("2026-12-01T00:00:00");
+      // The end isn't included
+      expect(end).toBe("2027-01-01T00:00:00");
     });
 
     it("uses specified year and month when both provided", async () => {
@@ -144,10 +149,9 @@ describe("transactionService", () => {
 
       await transactionService.getTransactions("user-1", 2024, 0); // Jan 2024
 
-      const [, start] = mockTransactionRepo.getAll.mock.calls[0];
-      expect(start.getFullYear()).toBe(2024);
-      expect(start.getMonth()).toBe(0);
-      expect(start.getDate()).toBe(1);
+      const [, start, end] = mockTransactionRepo.getAll.mock.calls[0];
+      expect(start).toBe("2024-01-01T00:00:00");
+      expect(end).toBe("2024-02-01T00:00:00");
     });
 
     it("returns ok with empty array when no transactions exist", async () => {
@@ -263,7 +267,7 @@ describe("transactionService", () => {
           userId: "user-1",
           store: "Shop",
           source: "manual",
-          date: new Date(),
+          date: "2026-12-01T10:00:00",
         },
         entries: [baseEntry],
       });
@@ -279,7 +283,7 @@ describe("transactionService", () => {
       mockStoreService.resolveStoreName.mockResolvedValue("Kiwi");
 
       await transactionService.saveTransaction({
-        transaction: { userId: "user-1", store: "KIWI 501", source: "integration", date: new Date() },
+        transaction: { userId: "user-1", store: "KIWI 501", source: "integration", date: "2026-12-01T10:00:00" },
         entries: [baseEntry],
       });
 
@@ -297,7 +301,7 @@ describe("transactionService", () => {
       mockTransactionRepo.saveEntry.mockResolvedValue([makeEntry()] as any);
 
         await transactionService.saveTransaction({
-          transaction: { userId: "user-1", store: "Shop", source: "manual", date: new Date() },
+          transaction: { userId: "user-1", store: "Shop", source: "manual", date: "2026-12-01T10:00:00" },
           entries: [{ product: { id: "p1", name: "Milk" }, quantity: "2", price: "5", type: "expense" }],
         });
 
@@ -315,7 +319,7 @@ describe("transactionService", () => {
       mockTransactionRepo.saveEntry.mockResolvedValue([makeEntry()] as any);
 
         await transactionService.saveTransaction({
-          transaction: { userId: "user-1", store: "Shop", source: "manual", date: new Date() },
+          transaction: { userId: "user-1", store: "Shop", source: "manual", date: "2026-12-01T10:00:00" },
           entries: [{ product: { id: "p1", name: "Salary" }, quantity: "1", price: "1000", type: "income" }],
         });
 
@@ -333,7 +337,7 @@ describe("transactionService", () => {
       mockTransactionRepo.saveEntry.mockResolvedValue([makeEntry()] as any);
 
         await transactionService.saveTransaction({
-          transaction: { userId: "user-1", store: "Shop", source: "manual", date: new Date() },
+          transaction: { userId: "user-1", store: "Shop", source: "manual", date: "2026-12-01T10:00:00" },
           entries: [
           { product: { id: "p1", name: "Income" }, quantity: "1", price: "100", type: "income" },
           { product: { id: "p2", name: "Expense" }, quantity: "2", price: "20", type: "expense" },
@@ -354,7 +358,7 @@ describe("transactionService", () => {
       mockTransactionRepo.saveEntry.mockResolvedValue([makeEntry()] as any);
 
         await transactionService.saveTransaction({
-          transaction: { userId: "user-1", store: "Shop", source: "manual", date: new Date() },
+          transaction: { userId: "user-1", store: "Shop", source: "manual", date: "2026-12-01T10:00:00" },
           entries: [{ product: { id: null, name: "New Product" }, quantity: "1", price: "10", type: "expense" }],
         });
 
@@ -372,7 +376,7 @@ describe("transactionService", () => {
       mockTransactionRepo.saveEntry.mockResolvedValue([makeEntry()] as any);
 
         await transactionService.saveTransaction({
-          transaction: { userId: "user-1", store: "Shop", source: "manual", date: new Date() },
+          transaction: { userId: "user-1", store: "Shop", source: "manual", date: "2026-12-01T10:00:00" },
           entries: [{ product: { id: "product-1", name: "Milk" }, quantity: "1", price: "10", type: "expense" }],
         });
 
@@ -383,7 +387,7 @@ describe("transactionService", () => {
       mockTransactionRepo.save.mockRejectedValue(new Error("DB error"));
 
       const [error] = await transactionService.saveTransaction({
-        transaction: { userId: "user-1", store: "Shop", source: "manual", date: new Date() },
+        transaction: { userId: "user-1", store: "Shop", source: "manual", date: "2026-12-01T10:00:00" },
         entries: [baseEntry],
       });
 
@@ -394,7 +398,7 @@ describe("transactionService", () => {
       mockTransactionRepo.save.mockResolvedValue([]);
 
       const [error] = await transactionService.saveTransaction({
-        transaction: { userId: "user-1", store: "Shop", source: "manual", date: new Date() },
+        transaction: { userId: "user-1", store: "Shop", source: "manual", date: "2026-12-01T10:00:00" },
         entries: [baseEntry],
       });
 

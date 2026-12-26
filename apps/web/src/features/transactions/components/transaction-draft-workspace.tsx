@@ -1,3 +1,4 @@
+import { toLocalDateTime } from "@/utils/local-date-time";
 import { EntryTypeButtons } from "./entry-type";
 import { FormSectionTitle, FormActions } from "@/components/custom/form";
 import {
@@ -198,7 +199,7 @@ function getCheckoutMatchScore(
   checkoutDate: Date,
 ) {
   const hoursApart =
-    Math.abs(transaction.date.getTime() - checkoutDate.getTime()) / 36e5;
+    Math.abs(new Date(transaction.date).getTime() - checkoutDate.getTime()) / 36e5;
   const reviewBoost = transaction.needsReview ? 80 : 0;
   const proximityScore = Math.max(0, 40 - Math.round(hoursApart));
   return reviewBoost + proximityScore;
@@ -984,7 +985,7 @@ export function TransactionDraftWorkspace(props: Props) {
         .sort(
           (a, b) =>
             b.score - a.score ||
-            b.transaction.date.getTime() - a.transaction.date.getTime(),
+            b.transaction.date.localeCompare(a.transaction.date),
         ),
     [checkoutSelectableTransactions, checkoutSuggestionDate],
   );
@@ -1191,7 +1192,7 @@ export function TransactionDraftWorkspace(props: Props) {
             scanId: activeScanId,
             store,
             description,
-            date,
+            date: toLocalDateTime(date),
             entries: entries.map(toReceiptSubmitEntry),
           },
           {
@@ -1216,7 +1217,7 @@ export function TransactionDraftWorkspace(props: Props) {
           store,
           description,
           source: "manual",
-          date,
+          date: toLocalDateTime(date),
           entries: entries.map(toSubmitEntry),
         },
         {
@@ -1272,7 +1273,7 @@ export function TransactionDraftWorkspace(props: Props) {
           store,
           description,
           source,
-          date,
+          date: toLocalDateTime(date),
           entries: entries.map(toSubmitEntry),
         },
         {
@@ -1308,7 +1309,7 @@ export function TransactionDraftWorkspace(props: Props) {
           scanId: activeScanId,
           store,
           description,
-          date,
+          date: toLocalDateTime(date),
           transactionId:
             effectiveCheckoutDestination === "existing"
               ? selectedTransactionId || undefined
@@ -1338,7 +1339,7 @@ export function TransactionDraftWorkspace(props: Props) {
       {
         store,
         description,
-        date,
+        date: toLocalDateTime(date),
         transactionId:
           effectiveCheckoutDestination === "existing"
             ? selectedTransactionId || undefined

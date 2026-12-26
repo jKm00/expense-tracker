@@ -1,3 +1,4 @@
+import { toLocalDateTime } from "@/utils/local-date-time";
 import { toast } from "sonner";
 import { transactionMutations } from "@/features/transactions/transactions.mutations";
 import { ShortcutWithProducts } from "../shortcuts.models";
@@ -34,7 +35,7 @@ export function useRunShortcut() {
       {
         source: "manual",
         store: shortcut.store ?? undefined,
-        date: new Date(),
+        date: toLocalDateTime(new Date()),
         entries: [
           {
             product: { id: product.id, name: product.name },

@@ -3,7 +3,7 @@ import { monthlySpending } from "./home.utils";
 
 function expense(month: number, day: number, price: string) {
   return {
-    date: new Date(2026, month, day),
+    date: `2026-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}T12:00:00`,
     source: "manual" as const,
     entries: [{ price, quantity: 2, type: "expense" as const }],
   };

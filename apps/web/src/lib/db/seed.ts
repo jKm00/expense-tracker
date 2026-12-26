@@ -1,3 +1,4 @@
+import { toLocalDateTime } from "../../utils/local-date-time";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
@@ -498,7 +499,7 @@ const main = async () => {
         description,
         source,
         totalPrice: totalPrice.toFixed(2),
-        date: transactionDate,
+        date: toLocalDateTime(transactionDate),
         createdAt: transactionDate,
         updatedAt: transactionDate,
       })

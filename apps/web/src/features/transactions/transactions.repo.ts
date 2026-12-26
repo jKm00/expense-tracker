@@ -1,9 +1,11 @@
+import type { LocalDateTime } from "@/utils/local-date-time";
 import { db, type DbClient } from "@/lib/db";
 import { entries, entryTags, transactions } from "@/lib/db/schema";
 import { NewEntry, NewTransaction } from "./transactions.models";
 import { and, count, desc, eq, gte, inArray, isNotNull, lt, max, sql } from "drizzle-orm";
 
-async function getAll(userId: string, start: Date, end: Date) {
+/** Dated from `start` up to, but not including, `end`. */
+async function getAll(userId: string, start: LocalDateTime, end: LocalDateTime) {
   return await db.query.transactions.findMany({
     with: {
       entries: {
@@ -19,7 +21,7 @@ async function getAll(userId: string, start: Date, end: Date) {
     },
     where: {
       userId,
-      date: { gte: start, lte: end },
+      date: { gte: start, lt: end },
     },
     orderBy: (transaction, { desc }) => [
       desc(transaction.date),
@@ -53,7 +55,7 @@ async function getNeedingReview(userId: string) {
   });
 }
 
-async function getKpis(userId: string, start: Date, end: Date) {
+async function getKpis(userId: string, start: LocalDateTime, end: LocalDateTime) {
   const [{ transactionCount }] = await db
     .select({
       transactionCount: count(transactions.id),

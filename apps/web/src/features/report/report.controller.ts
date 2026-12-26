@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getUserNow } from "@/lib/user-clock";
 import { authenticated } from "../auth/auth.utils";
 import { reportService } from "./report.service";
 import { singleFlight } from "@/lib/tanstack-query/single-flight";
@@ -15,21 +16,21 @@ const getReport = createServerFn({ method: "GET" })
   .middleware([authenticated])
   .validator(getReportSchema)
   .handler(async ({ context, data }) => {
-    return await reportService.getReport(context.user.id, data);
+    return await reportService.getReport(context.user.id, data, getUserNow());
   });
 
 const getReportPurchases = createServerFn({ method: "GET" })
   .middleware([authenticated])
   .validator(getReportPurchasesSchema)
   .handler(async ({ context, data }) => {
-    return await reportService.getReportPurchases(context.user.id, data);
+    return await reportService.getReportPurchases(context.user.id, data, getUserNow());
   });
 
 const getReportExplorer = createServerFn({ method: "GET" })
   .middleware([authenticated])
   .validator(getReportExplorerSchema)
   .handler(async ({ context, data }) => {
-    return await reportService.getReportExplorer(context.user.id, data);
+    return await reportService.getReportExplorer(context.user.id, data, getUserNow());
   });
 
 const dismissInsight = createServerFn({ method: "POST" })

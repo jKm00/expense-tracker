@@ -148,7 +148,7 @@ describe("shoppingMutations", () => {
     await result.current.mutateAsync({
       store: "Updated Shop",
       description: "Updated groceries",
-      date: new Date("2024-01-15"),
+      date: "2024-01-15T00:00:00",
       transactionId: "tx-linked",
       keepUncheckedItems: true,
       shoppingItemIds: ["item-1"],

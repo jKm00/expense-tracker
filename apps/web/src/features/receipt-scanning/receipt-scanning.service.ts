@@ -1,3 +1,8 @@
+import {
+  readLocalDateTime,
+  toLocalDateTime,
+  type LocalDateTime,
+} from "@/utils/local-date-time";
 import { awsScanApi, ScanNotFoundError } from "./aws-scan-api";
 import type { AwsScan } from "./receipt-scanning.models";
 import { getLogger } from "../logger/logger.context";
@@ -17,10 +22,9 @@ import { normalizeReceiptName } from "./receipt-normalization";
 import { receiptScanningRepo } from "./receipt-scanning.repo";
 import { receiptMappingsService } from "./receipt-mappings.service";
 
-function parseExtractedDate(value?: string) {
-  if (!value) {
-    return new Date();
-  }
+/** The date printed on the receipt, or undefined when there's no readable one. */
+function parseExtractedDate(value?: string): LocalDateTime | undefined {
+  if (!value) return undefined;
 
   // Receipts print day-first (13.12.2026, 05/12/26). `new Date` would read
   // those month-first, so 05.12.26 became 12 May and the transaction landed
@@ -30,20 +34,20 @@ function parseExtractedDate(value?: string) {
     .match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?:[ T,]+(\d{1,2})[:.](\d{2}))?/);
   if (dayFirst) {
     const [, day, month, year, hours = "0", minutes = "0"] = dayFirst;
-    const fullYear = year.length === 2 ? 2000 + Number(year) : Number(year);
-    const parsed = new Date(fullYear, Number(month) - 1, Number(day), Number(hours), Number(minutes));
-    if (parsed.getMonth() === Number(month) - 1 && parsed.getDate() === Number(day)) {
-      return parsed;
-    }
-    return new Date();
+    const fullYear = year.length === 2 ? `20${year}` : year;
+    const pad = (part: string) => part.padStart(2, "0");
+    return (
+      readLocalDateTime(
+        `${fullYear}-${pad(month)}-${pad(day)}T${pad(hours)}:${pad(minutes)}`,
+      ) ?? undefined
+    );
   }
+
+  const isoDate = readLocalDateTime(value);
+  if (isoDate) return isoDate;
 
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    return new Date();
-  }
-
-  return parsed;
+  return Number.isNaN(parsed.getTime()) ? undefined : toLocalDateTime(parsed);
 }
 
 async function getShoppingListOrThrow(userId: string) {

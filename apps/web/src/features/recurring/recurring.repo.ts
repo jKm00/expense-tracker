@@ -1,3 +1,4 @@
+import type { LocalDateTime } from "@/utils/local-date-time";
 import { db, type DbClient } from "@/lib/db";
 import { entries, recurring, transactions } from "@/lib/db/schema";
 import { products } from "@/features/products/products.schema";
@@ -81,7 +82,7 @@ async function hasTransactionForDate({
   userId: string;
   recurringId: string;
   productId: string;
-  date: Date;
+  date: LocalDateTime;
 }) {
   const existing = await db
     .select({ id: transactions.id })

@@ -43,12 +43,12 @@ export function TransactionList({
             const BalanceIcon = balance < 0 ? ArrowDown : ArrowUp;
 
             return (
-              <div key={group[0].date.toISOString()}>
+              <div key={group[0].date}>
                 <div
                   className={`flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground split:border-y split:bg-muted/50 split:px-4 split:py-2 stacked:mb-2`}
                 >
                   <h3 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                    {group[0].date.toLocaleString("en-UK", {
+                    {new Date(group[0].date).toLocaleString("en-UK", {
                       weekday: "long",
                       month: "long",
                       day: "numeric",

@@ -59,7 +59,7 @@ function tx(
   const id = `tx-${txCounter}`;
   return makeTransaction({
     id,
-    date: new Date(`${date}T12:00:00`),
+    date: `${date}T12:00:00`,
     store: options.store === undefined ? "Store" : options.store,
     description: options.description ?? null,
     source: options.source ?? "manual",
@@ -183,9 +183,8 @@ describe("reportService", () => {
 
       expect(error).toBeNull();
       const [, start, end] = mockTransactionService.getTransactionsBetween.mock.calls[0];
-      expect(start).toEqual(new Date(2024, 11, 1));
-      expect(end.getMonth()).toBe(10);
-      expect(end.getDate()).toBe(30);
+      expect(start).toBe("2024-12-01T00:00:00");
+      expect(end).toBe("2025-12-01T00:00:00");
       expect(report?.totals.expenses).toBe(300);
     });
 
@@ -200,10 +199,8 @@ describe("reportService", () => {
       );
 
       const [, start, end] = mockTransactionService.getTransactionsBetween.mock.calls[0];
-      expect(start).toEqual(new Date(2024, 0, 1));
-      expect(end.getFullYear()).toBe(2025);
-      expect(end.getMonth()).toBe(11);
-      expect(end.getDate()).toBe(31);
+      expect(start).toBe("2024-01-01T00:00:00");
+      expect(end).toBe("2026-01-01T00:00:00");
     });
   });
 
@@ -363,7 +360,7 @@ describe("reportService", () => {
         tx("2025-11-05", [{ name: "Thing", price: 100 }]),
         makeTransaction({
           id: "tagged-product",
-          date: new Date("2025-11-06T12:00:00"),
+          date: "2025-11-06T12:00:00",
           entries: [
             makeEntry({
               price: "50",
@@ -757,8 +754,8 @@ describe("reportService", () => {
       await load({});
 
       const [, start, end] = mockTransactionService.getTransactionsBetween.mock.calls[0];
-      expect(start).toEqual(new Date(2025, 7, 1));
-      expect(end.getMonth()).toBe(10);
+      expect(start).toBe("2025-08-01T00:00:00");
+      expect(end).toBe("2025-12-01T00:00:00");
     });
 
     it("rejects a future period and reports a DB error", async () => {
@@ -800,9 +797,8 @@ describe("reportService", () => {
       );
 
       const [, start, end] = mockTransactionService.getTransactionsBetween.mock.calls[0];
-      expect(start).toEqual(new Date(2025, 10, 4));
-      expect(end.getDate()).toBe(4);
-      expect(end.getHours()).toBe(23);
+      expect(start).toBe("2025-11-04T00:00:00");
+      expect(end).toBe("2025-11-05T00:00:00");
     });
 
     it("loads a whole month without a day", async () => {
@@ -811,8 +807,8 @@ describe("reportService", () => {
       await reportService.getReportPurchases("user-1", { year: 2025, month: 10 }, DEC_2025);
 
       const [, start, end] = mockTransactionService.getTransactionsBetween.mock.calls[0];
-      expect(start).toEqual(new Date(2025, 10, 1));
-      expect(end.getDate()).toBe(30);
+      expect(start).toBe("2025-11-01T00:00:00");
+      expect(end).toBe("2025-12-01T00:00:00");
     });
 
     it("returns a DB error when transactions fail to load", async () => {

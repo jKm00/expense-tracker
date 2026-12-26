@@ -9,6 +9,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { localDateTime } from "@/lib/db/local-date-time.column";
 import { user } from "@/features/auth/auth.schema";
 import { products } from "@/features/products/products.schema";
 import { tags } from "@/features/tags/tags.schema";
@@ -41,7 +42,8 @@ export const transactions = pgTable("transactions", {
   receiptScanId: uuid("receipt_scan_id"),
   needsReview: boolean("needs_review").notNull().default(false),
   totalPrice: numeric("total_price", { precision: 10, scale: 2 }).notNull(),
-  date: timestamp("date").notNull().notNull(),
+  // As the user's clock showed it, see utils/local-date-time.ts
+  date: localDateTime("date").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

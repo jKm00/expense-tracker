@@ -1,3 +1,4 @@
+import { readLocalDateTime } from "@/utils/local-date-time";
 import { productService } from "@/features/products/products.service";
 import { transactionService } from "@/features/transactions/transactions.service";
 import { getLogger } from "@/features/logger/logger.context";
@@ -441,7 +442,10 @@ async function importIntegrationTransaction(
   const normalizedDescription =
     payload.description ?? getDefaultDescription(payload.provider);
 
-  if (Number.isNaN(normalizedDate.getTime())) {
+  // The day and time on the sender's clock. The event keeps the exact moment.
+  const localDate = readLocalDateTime(payload.date);
+
+  if (Number.isNaN(normalizedDate.getTime()) || !localDate) {
     return err({
       reason: "INTEGRATION_IMPORT_VALIDATION_ERROR" as const,
       message: "Invalid date payload",
@@ -503,7 +507,7 @@ async function importIntegrationTransaction(
         needsReview: true,
         store: normalizedStore,
         description: normalizedDescription,
-        date: normalizedDate,
+        date: localDate,
       },
       entries: [
         {

@@ -1,5 +1,6 @@
 import { createCsrfMiddleware, createStart } from "@tanstack/react-start";
 import { loggingMiddleware } from "./features/logger/logger.middleware";
+import { userClockMiddleware } from "./lib/user-clock";
 
 const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
@@ -7,4 +8,5 @@ const csrfMiddleware = createCsrfMiddleware({
 
 export const startInstance = createStart(() => ({
   requestMiddleware: [csrfMiddleware, loggingMiddleware],
+  functionMiddleware: [userClockMiddleware],
 }));
