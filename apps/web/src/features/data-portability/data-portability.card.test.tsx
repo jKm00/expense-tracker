@@ -57,6 +57,7 @@ function makePayload(): DataPortabilityExport {
     data: {
       tags: [],
       products: [],
+      tagAliases: [],
       productAliases: [],
       productTags: [],
       transactions: [],

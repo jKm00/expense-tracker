@@ -26,7 +26,7 @@ import {
 } from "@/features/shopping/shopping.schema";
 import { recurring } from "@/features/recurring/recurring.schema";
 import { storeAliases } from "@/features/stores/stores.schema";
-import { tags } from "@/features/tags/tags.schema";
+import { tagAliases, tags } from "@/features/tags/tags.schema";
 import {
   entries,
   entryTags,
@@ -47,6 +47,7 @@ export const relations = defineRelations(
     shoppingListItems,
     recurring,
     tags,
+    tagAliases,
     productAliases,
     productTags,
     // Integrations
@@ -160,10 +161,20 @@ export const relations = defineRelations(
         to: r.products.id,
       }),
     },
+    tagAliases: {
+      tag: r.one.tags({
+        from: r.tagAliases.tagId,
+        to: r.tags.id,
+      }),
+    },
     tags: {
       user: r.one.user({
         from: r.tags.userId,
         to: r.user.id,
+      }),
+      aliases: r.many.tagAliases({
+        from: r.tags.id,
+        to: r.tagAliases.tagId,
       }),
       products: r.many.products({
         from: r.tags.id.through(r.productTags.tagId),

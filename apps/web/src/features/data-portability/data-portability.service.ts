@@ -11,6 +11,7 @@ import {
   receiptItemMappings,
   recurring,
   storeAliases,
+  tagAliases,
   tags,
   transactions,
 } from "@/lib/db/schema";
@@ -37,6 +38,7 @@ type ImportPlan = {
   tagIdMap: Map<string, string>;
   productIdMap: Map<string, string>;
   tagsToCreate: DataPortabilityData["tags"];
+  tagAliasesToCreate: DataPortabilityData["tagAliases"];
   productsToCreate: DataPortabilityData["products"];
   productTagsToCreate: DataPortabilityData["productTags"];
   aliasesToCreate: DataPortabilityData["productAliases"];
@@ -160,6 +162,7 @@ function validateUniqueIds(
 function validatePayloadReferences(payload: DataPortabilityExport, summary: ImportSummary) {
   const data = payload.data;
   validateUniqueIds(summary, "tag", data.tags);
+  validateUniqueIds(summary, "tagAlias", data.tagAliases);
   validateUniqueIds(summary, "product", data.products);
   validateUniqueIds(summary, "productAlias", data.productAliases);
   validateUniqueIds(summary, "transaction", data.transactions);
@@ -172,6 +175,17 @@ function validatePayloadReferences(payload: DataPortabilityExport, summary: Impo
   const tagIds = new Set(data.tags.map((tag) => tag.id));
   const transactionIds = new Set(data.transactions.map((transaction) => transaction.id));
   const entryIds = new Set(data.entries.map((entry) => entry.id));
+
+  for (const alias of data.tagAliases) {
+    if (!tagIds.has(alias.tagId)) {
+      addReportItem(summary.errors, {
+        type: "tagAlias",
+        id: alias.id,
+        name: alias.name,
+        reason: "Tag alias references a missing tag",
+      });
+    }
+  }
 
   for (const link of data.productTags) {
     if (!productIds.has(link.productId) || !tagIds.has(link.tagId)) {
@@ -332,6 +346,14 @@ async function exportData(userId: string, period: ExportPeriod) {
               .where(and(eq(tags.userId, userId), inArray(tags.id, initialTagIds)));
     const tagIds = new Set(tagRows.map((tag) => tag.id));
 
+    const tagAliasRows =
+      tagRows.length === 0
+        ? []
+        : await db
+            .select()
+            .from(tagAliases)
+            .where(inArray(tagAliases.tagId, [...tagIds]));
+
     const aliasRows =
       productIds.length === 0
         ? []
@@ -383,6 +405,14 @@ async function exportData(userId: string, period: ExportPeriod) {
         createdAt: product.createdAt.toISOString(),
         updatedAt: product.updatedAt.toISOString(),
         deletedAt: toIso(product.deletedAt),
+      })),
+      tagAliases: tagAliasRows.map((alias) => ({
+        id: alias.id,
+        tagId: alias.tagId,
+        name: alias.name,
+        normalizedName: alias.normalizedName,
+        createdAt: alias.createdAt.toISOString(),
+        updatedAt: alias.updatedAt.toISOString(),
       })),
       productAliases: aliasRows.map((alias) => ({
         id: alias.id,
@@ -483,6 +513,7 @@ async function exportData(userId: string, period: ExportPeriod) {
       period,
       counts: {
         tags: data.tags.length,
+        tagAliases: data.tagAliases.length,
         products: data.products.length,
         productAliases: data.productAliases.length,
         productTags: data.productTags.length,
@@ -598,6 +629,7 @@ async function buildImportPlan(
   const tagIdMap = new Map<string, string>();
   const productIdMap = new Map<string, string>();
   const tagsToCreate: DataPortabilityData["tags"] = [];
+  const tagAliasesToCreate: DataPortabilityData["tagAliases"] = [];
   const productsToCreate: DataPortabilityData["products"] = [];
   const productTagsToCreate: DataPortabilityData["productTags"] = [];
   const aliasesToCreate: DataPortabilityData["productAliases"] = [];
@@ -649,6 +681,29 @@ async function buildImportPlan(
     tagIdMap.set(tag.id, tag.id);
     tagsToCreate.push(tag);
     inc(summary.creates, "tags");
+  }
+
+  const mappedTagIds = unique([...tagIdMap.values()]);
+  const existingTagAliases = new Set(
+    (mappedTagIds.length === 0
+      ? []
+      : await client
+          .select()
+          .from(tagAliases)
+          .where(inArray(tagAliases.tagId, mappedTagIds))
+    ).map((alias) => `${alias.tagId}:${alias.normalizedName}`),
+  );
+  for (const alias of data.tagAliases) {
+    const tagId = tagIdMap.get(alias.tagId);
+    const key = `${tagId}:${alias.normalizedName}`;
+    if (!tagId || existingTagAliases.has(key)) {
+      inc(summary.skips, "tagAliases");
+      continue;
+    }
+
+    existingTagAliases.add(key);
+    tagAliasesToCreate.push({ ...alias, tagId });
+    inc(summary.creates, "tagAliases");
   }
 
   const importedProductIds = data.products.map((product) => product.id);
@@ -823,6 +878,7 @@ async function buildImportPlan(
     tagIdMap,
     productIdMap,
     tagsToCreate,
+    tagAliasesToCreate,
     productsToCreate,
     productTagsToCreate,
     aliasesToCreate,
@@ -1098,6 +1154,19 @@ async function applyImportPlan(
         color: tag.color,
         createdAt: new Date(tag.createdAt),
         updatedAt: new Date(tag.updatedAt),
+      })),
+    ).onConflictDoNothing();
+  }
+
+  if (plan.tagAliasesToCreate.length > 0) {
+    await client.insert(tagAliases).values(
+      plan.tagAliasesToCreate.map((alias) => ({
+        id: alias.id,
+        tagId: alias.tagId,
+        name: alias.name,
+        normalizedName: alias.normalizedName,
+        createdAt: new Date(alias.createdAt),
+        updatedAt: new Date(alias.updatedAt),
       })),
     ).onConflictDoNothing();
   }

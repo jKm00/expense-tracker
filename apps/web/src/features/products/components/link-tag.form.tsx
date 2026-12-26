@@ -1,4 +1,5 @@
-import { Tag } from "@/features/tags/tags.models";
+import { Tag, TagWithAliases } from "@/features/tags/tags.models";
+import { tagUtils } from "@/features/tags/tags.utils";
 import { ProductWithTag } from "../products.models";
 import { Plus, Tag as TagIcon, X } from "lucide-react";
 import {
@@ -24,7 +25,7 @@ export function LinkTagForm({
   tags,
 }: {
   product: ProductWithTag;
-  tags: Tag[];
+  tags: TagWithAliases[];
 }) {
   const [search, setSearch] = useState("");
 
@@ -37,9 +38,7 @@ export function LinkTagForm({
   }, [product, tags]);
 
   const filteredTags = useMemo(() => {
-    return availableTags.filter((t) =>
-      t.name.toLowerCase().includes(search.toLowerCase()),
-    );
+    return availableTags.filter((t) => tagUtils.matchesSearch(t, search));
   }, [availableTags, search]);
 
   // Optimistic: the tag moves immediately, errors roll back with a toast.

@@ -1,3 +1,4 @@
+import { normalizeName } from "@/utils/normalize-name";
 import { ok } from "@/utils/result";
 import { err } from "../logger/logger.result";
 import { getLogger } from "../logger/logger.context";
@@ -195,6 +196,18 @@ async function updateTag(userId: string, tagId: string, data: UpdateTag) {
         message: `No tag returned after updating`,
       });
     }
+
+    // The new name may have been an alias, which would now be redundant
+    if (data.name) {
+      const redundantAlias = await tagsRepo.getAliasByNormalizedName(
+        tagId,
+        normalizeName(data.name),
+      );
+      if (redundantAlias) {
+        await tagsRepo.removeAlias(redundantAlias.id);
+      }
+    }
+
     return ok(updated[0]);
   } catch (error) {
     return err({
@@ -229,6 +242,141 @@ async function deleteTag(userId: string, tagId: string) {
   }
 }
 
+/** Checks that the tag can get an alias with this name; `aliasId` is the alias being renamed. */
+async function validateAliasName(
+  tag: { id: string; name: string },
+  name: string,
+  aliasId?: string,
+) {
+  const normalizedName = normalizeName(name);
+  if (!normalizedName) {
+    return err({
+      reason: "TAG_ALIAS_INVALID" as const,
+      message: "Alias must contain at least one letter or number",
+    });
+  }
+
+  if (normalizedName === normalizeName(tag.name)) {
+    return err({
+      reason: "TAG_ALIAS_EQUALS_NAME" as const,
+      message: "Alias cannot be the same as tag name",
+    });
+  }
+
+  const existing = await tagsRepo.getAliasByNormalizedName(tag.id, normalizedName);
+  if (existing && existing.id !== aliasId) {
+    return err({
+      reason: "TAG_ALIAS_ALREADY_EXISTS" as const,
+      message: "This alias already exists for this tag",
+    });
+  }
+
+  return ok({ name: name.trim(), normalizedName });
+}
+
+/** The alias and its tag, if the tag belongs to the user. */
+async function getOwnedAlias(userId: string, aliasId: string) {
+  const alias = await tagsRepo.getAlias(aliasId);
+  if (!alias) {
+    return err({
+      reason: "TAG_ALIAS_NOT_FOUND" as const,
+      message: "Alias no longer exists",
+    });
+  }
+
+  const [tagError, tag] = await getTag(userId, alias.tagId);
+  if (tagError) {
+    return err(tagError);
+  }
+
+  return ok({ alias, tag });
+}
+
+async function addTagAlias(userId: string, tagId: string, name: string) {
+  getLogger().addAttrs({ tagAction: "addTagAlias", tagId });
+
+  const [tagError, tag] = await getTag(userId, tagId);
+  if (tagError) {
+    return err(tagError);
+  }
+
+  try {
+    const [nameError, alias] = await validateAliasName(tag, name);
+    if (nameError) {
+      return err(nameError);
+    }
+
+    const saved = await tagsRepo.saveAlias({ tagId, ...alias });
+    if (saved.length === 0) {
+      return err({
+        reason: "TAG_ALIAS_NOT_RETURNED" as const,
+        message: "No alias returned after saving",
+      });
+    }
+    return ok(saved[0]);
+  } catch (error) {
+    return err({
+      reason: "TAG_DB_ERROR" as const,
+      message: `Failed to create alias for tag ${tagId}`,
+    });
+  }
+}
+
+async function updateTagAlias(userId: string, aliasId: string, name: string) {
+  getLogger().addAttrs({ tagAction: "updateTagAlias", aliasId });
+
+  try {
+    const [ownerError, owned] = await getOwnedAlias(userId, aliasId);
+    if (ownerError) {
+      return err(ownerError);
+    }
+
+    const [nameError, alias] = await validateAliasName(owned.tag, name, aliasId);
+    if (nameError) {
+      return err(nameError);
+    }
+
+    const updated = await tagsRepo.updateAlias(aliasId, alias);
+    if (updated.length === 0) {
+      return err({
+        reason: "TAG_ALIAS_NOT_FOUND" as const,
+        message: "Alias no longer exists",
+      });
+    }
+    return ok(updated[0]);
+  } catch (error) {
+    return err({
+      reason: "TAG_DB_ERROR" as const,
+      message: `Failed to update alias ${aliasId}`,
+    });
+  }
+}
+
+async function deleteTagAlias(userId: string, aliasId: string) {
+  getLogger().addAttrs({ tagAction: "deleteTagAlias", aliasId });
+
+  try {
+    const [ownerError] = await getOwnedAlias(userId, aliasId);
+    if (ownerError) {
+      return err(ownerError);
+    }
+
+    const removed = await tagsRepo.removeAlias(aliasId);
+    if (removed.length === 0) {
+      return err({
+        reason: "TAG_ALIAS_NOT_FOUND" as const,
+        message: "Alias no longer exists",
+      });
+    }
+    return ok(removed[0]);
+  } catch (error) {
+    return err({
+      reason: "TAG_DB_ERROR" as const,
+      message: `Failed to remove alias ${aliasId}`,
+    });
+  }
+}
+
 export const tagsService = {
   getTags,
   listTags,
@@ -237,4 +385,7 @@ export const tagsService = {
   addTag,
   updateTag,
   deleteTag,
+  addTagAlias,
+  updateTagAlias,
+  deleteTagAlias,
 };

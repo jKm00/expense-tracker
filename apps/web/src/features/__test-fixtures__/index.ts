@@ -7,6 +7,7 @@ export function makeTag(overrides: Partial<Record<string, unknown>> = {}) {
     name: "Groceries",
     createdAt: new Date("2024-01-01"),
     updatedAt: new Date("2024-01-01"),
+    aliases: [],
     products: [],
     ...overrides,
   };

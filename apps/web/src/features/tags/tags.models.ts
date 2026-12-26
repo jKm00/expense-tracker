@@ -1,9 +1,12 @@
 import { InferInsertModel, InferSelectModel } from "drizzle-orm";
-import { tags } from "./tags.schema";
+import { tagAliases, tags } from "./tags.schema";
 import { Product } from "../products/products.models";
 
 export type Tag = InferSelectModel<typeof tags>;
-export type TagWithProduct = Tag & { products: Product[] };
+export type TagAlias = InferSelectModel<typeof tagAliases>;
+export type NewTagAlias = InferInsertModel<typeof tagAliases>;
+export type TagWithAliases = Tag & { aliases: TagAlias[] };
+export type TagWithProduct = TagWithAliases & { products: Product[] };
 
 export type NewTag = InferInsertModel<typeof tags>;
 export type UpdateTag = Partial<
