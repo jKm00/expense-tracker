@@ -86,8 +86,24 @@ function formatTargetDate({ year, month, day }: PurchasesTarget) {
 }
 
 /** The query key for a target, without its display fields. */
-export function toPurchasesInput({ year, month, day, kind, itemKey }: PurchasesTarget) {
-  return { year, month, day, kind, itemKey } satisfies GetReportPurchasesDTO;
+export function toPurchasesInput({
+  year,
+  month,
+  day,
+  kind,
+  itemKey,
+  withTags,
+  withoutTags,
+}: PurchasesTarget) {
+  return {
+    year,
+    month,
+    day,
+    kind,
+    itemKey,
+    withTags,
+    withoutTags,
+  } satisfies GetReportPurchasesDTO;
 }
 
 function PurchaseList({

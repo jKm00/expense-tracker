@@ -10,12 +10,24 @@ import {
   calculateFixedVariableMetrics,
 } from "../analytics/analytics.calculations";
 import { calculateMonthScore, MonthScoreInput } from "../analytics/analytics.score";
-import { GetReportDTO, GetReportPurchasesDTO } from "./report.dtos";
+import {
+  DismissInsightDTO,
+  GetReportDTO,
+  GetReportExplorerDTO,
+  GetReportPurchasesDTO,
+  ReportTagFilter,
+  RestoreInsightDTO,
+} from "./report.dtos";
+import { reportRepo } from "./report.repo";
+import { normalizeName } from "@/utils/normalize-name";
 import {
   Report,
   ReportActivityPoint,
   ReportChange,
+  ReportDismissal,
+  ReportExplorerData,
   ReportInsight,
+  ReportInsightKind,
   ReportItem,
   ReportItemKind,
   ReportPeriod,
@@ -68,13 +80,14 @@ async function getReport(
       ? periodStart.subtract(HISTORY_MONTHS - 1, "month")
       : periodStart.subtract(1, "year");
 
-  const [transactionsResult, recurringsResult] = await Promise.all([
+  const [transactionsResult, recurringsResult, dismissalsResult] = await Promise.all([
     transactionService.getTransactionsBetween(
       userId,
       windowStart.toDate(),
       periodStart.endOf(period).toDate(),
     ),
     recurringService.getRecurrings(userId),
+    getDismissals(userId),
   ]);
 
   const [transactionsError, transactions] = transactionsResult;
@@ -93,7 +106,117 @@ async function getReport(
     });
   }
 
-  return ok(buildReport({ transactions, recurrings, period, year, month, now }));
+  const [dismissalsError, dismissals] = dismissalsResult;
+  if (dismissalsError) {
+    return err(dismissalsError);
+  }
+
+  return ok(buildReport({ transactions, recurrings, dismissals, period, year, month, now }));
+}
+
+async function getDismissals(userId: string) {
+  try {
+    return ok(await reportRepo.getDismissals(userId));
+  } catch (error) {
+    return err({
+      reason: "REPORT_DISMISSALS_ERROR",
+      message: `Failed to load dismissed insights for user ${userId}`,
+    });
+  }
+}
+
+async function dismissInsight(userId: string, dismissal: DismissInsightDTO) {
+  getLogger().addAttrs({ reportAction: "dismissInsight", insightKind: dismissal.kind });
+
+  try {
+    await reportRepo.saveDismissal(userId, dismissal);
+    return ok({ success: true as const });
+  } catch (error) {
+    return err({
+      reason: "REPORT_DISMISS_ERROR",
+      message: `Failed to dismiss a ${dismissal.kind} insight for user ${userId}`,
+    });
+  }
+}
+
+async function restoreInsight(userId: string, dismissal: RestoreInsightDTO) {
+  getLogger().addAttrs({ reportAction: "restoreInsight", insightKind: dismissal.kind });
+
+  try {
+    await reportRepo.removeDismissal(userId, dismissal);
+    return ok({ success: true as const });
+  } catch (error) {
+    return err({
+      reason: "REPORT_RESTORE_ERROR",
+      message: `Failed to restore a ${dismissal.kind} insight for user ${userId}`,
+    });
+  }
+}
+
+/** The explorer's lists for a period, narrowed down by tags. */
+async function getReportExplorer(
+  userId: string,
+  { period, year, month, ...filter }: GetReportExplorerDTO,
+  now: Date = new Date(),
+) {
+  getLogger().addAttrs({ reportAction: "getReportExplorer", period, year, month });
+
+  const periodStart = getPeriodStart(period, year, month);
+  if (periodStart.isAfter(dayjs(now), period)) {
+    return err({
+      reason: "REPORT_EXPLORER_FUTURE_PERIOD",
+      message: `The report for ${period} ${year}-${month + 1} is not available yet`,
+    });
+  }
+
+  const [error, transactions] = await transactionService.getTransactionsBetween(
+    userId,
+    periodStart.subtract(period === "month" ? BASELINE_MONTHS : 1, period).toDate(),
+    periodStart.endOf(period).toDate(),
+  );
+  if (error) {
+    return err({
+      reason: "REPORT_EXPLORER_DB_ERROR",
+      message: `Failed to filter the ${period} report for user ${userId} in ${year}-${month + 1}`,
+    });
+  }
+
+  const { products, tags, stores, baseline, totals } = buildReport({
+    transactions: filterEntriesByTags(transactions, filter),
+    period,
+    year,
+    month,
+    now,
+  });
+  return ok<ReportExplorerData>({
+    products,
+    tags,
+    stores,
+    baseline,
+    expenses: totals.expenses,
+  });
+}
+
+/**
+ * Keeps the entries that pass the filter. Transactions left without any stay
+ * in, so a month where nothing matched still counts towards the usual.
+ */
+function filterEntriesByTags(
+  transactions: ReportTransaction[],
+  filter: ReportTagFilter,
+): ReportTransaction[] {
+  return transactions.map((transaction) => ({
+    ...transaction,
+    entries: transaction.entries.filter((entry) => matchesTagFilter(entry, filter)),
+  }));
+}
+
+function matchesTagFilter(
+  entry: ReportTransaction["entries"][number],
+  { withTags = [], withoutTags = [] }: ReportTagFilter,
+) {
+  const keys = new Set(getTagRefs(entry).map((tag) => tag.key));
+  return withTags.every((id) => keys.has(id)) && !withoutTags.some((id) => keys.has(id));
 }
 
 /**
@@ -220,6 +343,7 @@ type PeriodBucket = {
 type BuildReportInput = {
   transactions: ReportTransaction[];
   recurrings?: ReportRecurring[];
+  dismissals?: ReportDismissal[];
   period: ReportPeriod;
   year: number;
   month: number;
@@ -233,6 +357,7 @@ type BuildReportInput = {
 function buildReport({
   transactions,
   recurrings = [],
+  dismissals = [],
   period,
   year,
   month,
@@ -425,12 +550,14 @@ function buildReport({
       productTransactions,
       untagged: tagItems.find((item) => item.key === UNTAGGED_KEY),
       recurrings,
+      dismissals,
       totals: reportTotals,
       daysElapsed,
       hasBaseline: baselinePeriods > 0,
       periodStart,
       periodEnd: isCurrent ? today : periodEnd,
     }),
+    dismissals,
     records: getRecords({
       purchases: purchases.filter((purchase) => purchase.current),
       productItems,
@@ -535,6 +662,7 @@ function getInsights({
   productTransactions,
   untagged,
   recurrings,
+  dismissals,
   totals,
   daysElapsed,
   hasBaseline,
@@ -547,6 +675,7 @@ function getInsights({
   productTransactions: Map<string, Set<string>>;
   untagged: ReportItem | undefined;
   recurrings: ReportRecurring[];
+  dismissals: ReportDismissal[];
   totals: ReportTotals;
   daysElapsed: number;
   hasBaseline: boolean;
@@ -554,6 +683,9 @@ function getInsights({
   periodEnd: Dayjs;
 }): ReportInsight[] {
   const insights: ReportInsight[] = [];
+  const dismissed = new Set(dismissals.map(({ kind, subject }) => `${kind}:${subject}`));
+  const isDismissed = (kind: ReportInsightKind, subject: string) =>
+    dismissed.has(`${kind}:${subject}`);
   // Recurring charges (rent, subscriptions) are expected, never a surprise.
   const oneOffs = purchases.filter((purchase) => !purchase.fixed);
   const currentOneOffs = oneOffs.filter((purchase) => purchase.current);
@@ -562,13 +694,23 @@ function getInsights({
     MIN_INSIGHT_AMOUNT,
     LARGE_PURCHASE_FACTOR * median(oneOffs.map((purchase) => purchase.amount)),
   );
-  const largePurchases = currentOneOffs
-    .filter((purchase) => purchase.amount >= largeThreshold)
+  const isLarge = (purchase: Purchase) => purchase.amount >= largeThreshold;
+  // Dismissed big purchases are expected too, so they can't make a busy day or a new product.
+  const isExpected = (purchase: Purchase) =>
+    isLarge(purchase) && isDismissed("large-purchase", getLargePurchaseSubject(purchase));
+  const surprises = currentOneOffs.filter((purchase) => !isExpected(purchase));
+  const largePurchases = surprises
+    .filter(isLarge)
     .sort((a, b) => b.amount - a.amount)
     .slice(0, INSIGHT_LIMIT);
   for (const purchase of largePurchases) {
     insights.push({
       kind: "large-purchase",
+      dismissal: {
+        kind: "large-purchase",
+        subject: getLargePurchaseSubject(purchase),
+        name: purchase.store,
+      },
       transactionId: purchase.transactionId,
       store: purchase.store,
       date: purchase.date.format(DAY_FORMAT),
@@ -577,13 +719,15 @@ function getInsights({
   }
 
   const spendByDay = new Map<string, number>();
-  for (const purchase of currentOneOffs) {
+  for (const purchase of surprises) {
     const day = purchase.date.format(DAY_FORMAT);
     spendByDay.set(day, (spendByDay.get(day) ?? 0) + purchase.amount);
   }
   const typicalDailyAmount =
-    currentOneOffs.reduce((sum, purchase) => sum + purchase.amount, 0) / daysElapsed;
-  const [spikeDay, spikeAmount] = [...spendByDay].reduce<[string, number]>(
+    surprises.reduce((sum, purchase) => sum + purchase.amount, 0) / daysElapsed;
+  const [spikeDay, spikeAmount] = [...spendByDay]
+    .filter(([day]) => !isDismissed("spending-spike", day))
+    .reduce<[string, number]>(
     (top, day) => (day[1] > top[1] ? day : top),
     ["", 0],
   );
@@ -595,17 +739,28 @@ function getInsights({
     spikeAmount >= SPIKE_FACTOR * typicalDailyAmount &&
     !spikeIsOnePurchase
   ) {
-    insights.push({ kind: "spending-spike", date: spikeDay, amount: spikeAmount, typicalDailyAmount });
+    insights.push({
+      kind: "spending-spike",
+      dismissal: { kind: "spending-spike", subject: spikeDay, name: null },
+      date: spikeDay,
+      amount: spikeAmount,
+      typicalDailyAmount,
+    });
   }
 
   // Without earlier periods everything would look new.
   if (hasBaseline) {
     // A new product bought only in a big purchase is already shown by it.
-    const largeIds = new Set(largePurchases.map((purchase) => purchase.transactionId));
+    const largeIds = new Set(
+      [...largePurchases, ...currentOneOffs.filter(isExpected)].map(
+        (purchase) => purchase.transactionId,
+      ),
+    );
     const newProducts = productItems
       .filter(
         (product) =>
           !productsBoughtBefore.has(product.key) &&
+          !isDismissed("new-product", product.key) &&
           [...(productTransactions.get(product.key) ?? [])].some((id) => !largeIds.has(id)) &&
           product.amount >= MIN_CHANGE_AMOUNT,
       )
@@ -613,6 +768,7 @@ function getInsights({
     for (const product of newProducts) {
       insights.push({
         kind: "new-product",
+        dismissal: { kind: "new-product", subject: product.key, name: product.name },
         key: product.key,
         name: product.name,
         amount: product.amount,
@@ -626,16 +782,19 @@ function getInsights({
       return (
         recurring.isActive &&
         recurring.type === "expense" &&
+        !isDismissed("new-recurring", recurring.id) &&
         !start.isBefore(periodStart) &&
         !start.isAfter(periodEnd)
       );
     })
     .map((recurring) => {
       const monthlyAmount = toMonthlyAmount(recurring);
+      const name = recurring.products?.name ?? UNKNOWN_PRODUCT;
       return {
         kind: "new-recurring" as const,
+        dismissal: { kind: "new-recurring" as const, subject: recurring.id, name },
         recurringId: recurring.id,
-        name: recurring.products?.name ?? UNKNOWN_PRODUCT,
+        name,
         monthlyAmount,
         yearlyAmount: monthlyAmount * 12,
       };
@@ -646,11 +805,28 @@ function getInsights({
 
   const untaggedAmount = untagged?.amount ?? 0;
   const untaggedShare = totals.expenses === 0 ? 0 : (untaggedAmount / totals.expenses) * 100;
-  if (untaggedAmount >= MIN_CHANGE_AMOUNT && untaggedShare >= UNTAGGED_SHARE_THRESHOLD) {
-    insights.push({ kind: "untagged-spending", amount: untaggedAmount, share: untaggedShare });
+  if (
+    untaggedAmount >= MIN_CHANGE_AMOUNT &&
+    untaggedShare >= UNTAGGED_SHARE_THRESHOLD &&
+    !isDismissed("untagged-spending", "")
+  ) {
+    insights.push({
+      kind: "untagged-spending",
+      dismissal: { kind: "untagged-spending", subject: "", name: null },
+      amount: untaggedAmount,
+      share: untaggedShare,
+    });
   }
 
   return insights;
+}
+
+/**
+ * The place, so dismissing the house loan also covers next month's payment.
+ * Without one only this transaction can be recognized.
+ */
+function getLargePurchaseSubject(purchase: Purchase) {
+  return (purchase.store && normalizeName(purchase.store)) || purchase.transactionId;
 }
 
 function toMonthlyAmount(recurring: ReportRecurring) {
@@ -745,7 +921,7 @@ function median(values: number[]) {
  */
 function buildReportPurchases(
   transactions: ReportTransaction[],
-  { year, month, day, kind, itemKey }: GetReportPurchasesDTO,
+  { year, month, day, kind, itemKey, withTags, withoutTags }: GetReportPurchasesDTO,
 ): ReportPurchase[] {
   const purchases: ReportPurchase[] = [];
 
@@ -766,6 +942,7 @@ function buildReportPurchases(
     for (const entry of transaction.entries) {
       if (entry.type === "income") continue;
       if (!matchesItem(entry, kind, itemKey)) continue;
+      if (!matchesTagFilter(entry, { withTags, withoutTags })) continue;
       const unitPrice = Math.abs(Number(entry.price));
       items.push({
         name: entry.products?.name ?? UNKNOWN_PRODUCT,
@@ -810,6 +987,9 @@ function matchesItem(
 
 export const reportService = {
   getReport,
+  getReportExplorer,
+  dismissInsight,
+  restoreInsight,
   buildReport,
   getReportPurchases,
   buildReportPurchases,

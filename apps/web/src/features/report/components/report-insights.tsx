@@ -10,10 +10,16 @@ import {
   Repeat,
   Sparkles,
   Tag,
+  Undo2,
+  X,
 } from "lucide-react";
+import { toast } from "sonner";
+import { LoaderButton } from "@/components/custom/loader.button";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { Report, ReportInsight } from "../report.models";
+import type { Report, ReportDismissal, ReportInsight } from "../report.models";
+import { reportMutations } from "../report.mutations";
 import { UNTAGGED_KEY, formatMoney } from "../report.utils";
 import { ReportPurchasesSheet, type PurchasesTarget } from "./report-purchases-sheet";
 import { useOpenExplorerItem } from "./report-explorer";
@@ -22,16 +28,39 @@ import { useOpenExplorerItem } from "./report-explorer";
 const MOBILE_VISIBLE = 2;
 
 const rowClassName =
-  "group flex w-full items-start gap-3 px-4 py-3 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted/60";
+  "group flex w-full min-w-0 flex-1 items-start gap-3 px-4 py-3 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted/60";
 
-/** Things worth acting on. Hidden when there are none. */
+/** Things worth acting on, each dismissible. Hidden when there are none and none were dismissed. */
 export function ReportInsights({ report }: { report: Report }) {
   const [showAll, setShowAll] = useState(false);
   const [sheetTarget, setSheetTarget] = useState<PurchasesTarget | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const openExplorerItem = useOpenExplorerItem();
+  const dismissMutation = reportMutations.dismissInsight({
+    period: report.period,
+    year: report.year,
+    month: report.month ?? 0,
+  });
+  const undoMutation = reportMutations.restoreInsight();
 
-  if (report.insights.length === 0) return null;
+  if (report.insights.length === 0) {
+    return report.dismissals.length === 0 ? null : (
+      <Card className="gap-0 overflow-hidden py-0">
+        <Dismissals dismissals={report.dismissals} />
+      </Card>
+    );
+  }
+
+  function dismiss(dismissal: ReportDismissal) {
+    dismissMutation.mutate(dismissal, {
+      onSuccess: ([error]) => {
+        if (error) return;
+        toast.success(`Dismissed: ${describeDismissal(dismissal)}`, {
+          action: { label: "Undo", onClick: () => undoMutation.mutate(dismissal) },
+        });
+      },
+    });
+  }
 
   const hidden = report.insights.length - MOBILE_VISIBLE;
 
@@ -63,7 +92,7 @@ export function ReportInsights({ report }: { report: Report }) {
           <li
             key={getKey(insight)}
             className={cn(
-              "@3xl/report:border-b @3xl/report:border-primary/10 @3xl/report:odd:border-r",
+              "flex items-start @3xl/report:border-b @3xl/report:border-primary/10 @3xl/report:odd:border-r",
               !showAll && index >= MOBILE_VISIBLE && "max-md:hidden",
             )}
           >
@@ -72,6 +101,17 @@ export function ReportInsights({ report }: { report: Report }) {
               onOpenDay={openDay}
               onOpenItem={openExplorerItem}
             />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="mt-2 mr-2 size-8 shrink-0 text-muted-foreground"
+              onClick={() => dismiss(insight.dismissal)}
+              aria-label={`Dismiss: ${describeDismissal(insight.dismissal)}`}
+              title="Dismiss"
+            >
+              <X className="size-3.5" />
+            </Button>
           </li>
         ))}
       </ul>
@@ -85,12 +125,82 @@ export function ReportInsights({ report }: { report: Report }) {
           <ChevronDown className="size-3.5" />
         </button>
       )}
+      {report.dismissals.length > 0 && (
+        <div className="border-t border-primary/15">
+          <Dismissals dismissals={report.dismissals} />
+        </div>
+      )}
       <ReportPurchasesSheet
         target={sheetTarget}
         open={isSheetOpen}
         onOpenChange={setIsSheetOpen}
       />
     </Card>
+  );
+}
+
+/** What a dismissal hides, also for later periods. */
+function describeDismissal({ kind, name, subject }: ReportDismissal) {
+  switch (kind) {
+    case "large-purchase":
+      return name ? `Big purchases at ${name}` : "A big purchase";
+    case "spending-spike":
+      return `Busy day ${dayjs(subject).format("D MMMM YYYY")}`;
+    case "new-product":
+      return `New product ${name}`;
+    case "new-recurring":
+      return `New recurring ${name}`;
+    case "untagged-spending":
+      return "Spending without a tag";
+  }
+}
+
+/** The dismissed items, one tap away, so a dismissal is never final. */
+function Dismissals({ dismissals }: { dismissals: ReportDismissal[] }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        className="flex w-full items-center gap-1 px-4 py-2.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted/60"
+      >
+        {dismissals.length} dismissed
+        <ChevronDown className={cn("size-3.5 transition-transform", isOpen && "rotate-180")} />
+      </button>
+      {isOpen && (
+        <ul className="px-4 pb-2">
+          {dismissals.map((dismissal) => (
+            <DismissalRow key={`${dismissal.kind}:${dismissal.subject}`} dismissal={dismissal} />
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function DismissalRow({ dismissal }: { dismissal: ReportDismissal }) {
+  const mutation = reportMutations.restoreInsight();
+  const label = describeDismissal(dismissal);
+
+  return (
+    <li className="flex items-center justify-between gap-3 py-1 text-sm">
+      <span className="min-w-0 truncate">{label}</span>
+      <LoaderButton
+        type="button"
+        variant="ghost"
+        size="sm"
+        isLoading={mutation.isPending}
+        disabled={mutation.isPending}
+        onClick={() => mutation.mutate(dismissal)}
+        aria-label={`Show again: ${label}`}
+      >
+        <Undo2 className="size-3.5" />
+        Show again
+      </LoaderButton>
+    </li>
   );
 }
 

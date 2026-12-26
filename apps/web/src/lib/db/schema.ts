@@ -11,3 +11,4 @@ export * from "@/features/themes/themes.schema";
 export * from "@/features/shortcuts/shortcuts.schema";
 export * from "@/features/home/home.schema";
 export * from "@/features/stores/stores.schema";
+export * from "@/features/report/report.schema";
