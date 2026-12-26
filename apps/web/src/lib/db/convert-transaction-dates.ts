@@ -24,6 +24,12 @@ const MARKER = "Local date and time.";
 const NEEDS_CONVERSION = `not (source = 'recurring' and date::time = '12:00:00')`;
 const CONVERTED = `(date at time zone 'UTC' at time zone '${TIMEZONE}')`;
 
+// A purchase logged on the spot is dated the moment it was added. When that
+// matches the Oslo clock instead of UTC, it's already a local date: saved by
+// the new version of the app, or imported by it from an export file.
+const ALREADY_LOCAL = `source in ('manual', 'integration') and
+  abs(extract(epoch from date - (created_at at time zone 'UTC' at time zone '${TIMEZONE}'))) < 120`;
+
 const USAGE = `Usage: pnpm db:convert-dates --host <host> --user <user> --database <name> [options]
 
   --port <port>      Default 5432
@@ -67,6 +73,7 @@ async function convertTransactionDates(
           and ${CONVERTED}::date <> date::date))::int as other_day,
         (count(*) filter (where ${NEEDS_CONVERSION}
           and date_trunc('month', ${CONVERTED}) <> date_trunc('month', date)))::int as other_month,
+        (count(*) filter (where ${ALREADY_LOCAL}))::int as already_local,
         to_char(max(created_at), 'YYYY-MM-DD HH24:MI') as newest
       from transactions`);
     const summary = counts[0];
@@ -77,6 +84,13 @@ Purchases:                    ${summary.total}
     of which another month:   ${summary.other_month}
   already right (recurring):  ${summary.total - summary.convert}
 Last one was added:           ${summary.newest ?? "-"} UTC`);
+
+    if (summary.already_local > 0) {
+      throw new Refusal(`
+Stopped, nothing changed: ${summary.already_local} purchases already have a local date and time, so
+converting would shift them twice. They were added or imported by the new
+version of the app. Remove them, convert, and then add or import them again.`);
+    }
 
     const { rows: examples } = await client.query(`
       select coalesce(store, '(no store)') as store,
