@@ -7,8 +7,7 @@ const LEGACY_TIMEZONE = "Europe/Oslo";
 
 /**
  * The local date and time of an exported transaction. Files from before
- * purchases stored one hold UTC moments ("...Z") and are converted the same
- * way as the database was (see lib/db/convert-transaction-dates.ts).
+ * purchases stored one hold UTC moments ("...Z") and are converted here.
  */
 export function getExportedTransactionDate({
   date,
