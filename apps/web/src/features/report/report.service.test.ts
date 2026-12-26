@@ -19,15 +19,26 @@ vi.mock("../recurring/recurring.service", () => ({
   },
 }));
 
+vi.mock("./report.repo", () => ({
+  reportRepo: {
+    getDismissals: vi.fn(),
+    saveDismissal: vi.fn(),
+    removeDismissal: vi.fn(),
+  },
+}));
+
 import { reportService } from "./report.service";
+import { reportRepo } from "./report.repo";
 import { transactionService } from "../transactions/transactions.service";
 import { recurringService } from "../recurring/recurring.service";
 
 const mockTransactionService = vi.mocked(transactionService);
 const mockRecurringService = vi.mocked(recurringService);
+const mockReportRepo = vi.mocked(reportRepo);
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mockReportRepo.getDismissals.mockResolvedValue([]);
 });
 
 type EntryInput = {
@@ -464,8 +475,67 @@ describe("reportService", () => {
         ]);
 
         expect(report.insights.filter((i) => i.kind === "new-product")).toEqual([
-          { kind: "new-product", key: "Guitar", name: "Guitar", amount: 1500 },
+          {
+            kind: "new-product",
+            dismissal: { kind: "new-product", subject: "Guitar", name: "Guitar" },
+            key: "Guitar",
+            name: "Guitar",
+            amount: 1500,
+          },
         ]);
+      });
+
+      it("keeps a dismissed place's later payments out, without calling them a busy day or new", () => {
+        const loan = (date: string) =>
+          tx(date, [{ name: "Loan", price: 12000, tags: ["House"] }], { store: "House Loan" });
+        const october = buildMonth(
+          [
+            tx("2025-10-02", [{ name: "Milk", price: 100 }]),
+            tx("2025-10-03", [{ name: "Milk", price: 100 }]),
+            loan("2025-10-15"),
+          ],
+          DEC_2025,
+          { month: 9 },
+        );
+        const { dismissal } = october.insights.find((i) => i.kind === "large-purchase")!;
+
+        const november = buildMonth(
+          [
+            ...usualMonths(),
+            loan("2025-11-15"),
+            tx("2025-11-20", [{ name: "Sofa", price: 9000, tags: ["House"] }], {
+              store: "Furniture",
+            }),
+          ],
+          DEC_2025,
+          { dismissals: [dismissal] },
+        );
+
+        expect(november.insights).toEqual([
+          expect.objectContaining({ kind: "large-purchase", store: "Furniture" }),
+        ]);
+        expect(november.totals.expenses).toBe(21000);
+        expect(november.dismissals).toEqual([dismissal]);
+      });
+
+      it("leaves out every kind of insight once dismissed", () => {
+        const transactions = [
+          ...usualMonths(),
+          ...Array.from({ length: 5 }, () => tx("2025-11-14", [{ name: "Gift", price: 300 }])),
+        ];
+        const extra = {
+          recurrings: [makeRecurring({ id: "rec-1", start: new Date("2025-11-03T12:00:00") })],
+        };
+        const report = buildMonth(transactions, DEC_2025, extra);
+        expect(kinds(report).sort()).toEqual([
+          "new-product",
+          "new-recurring",
+          "spending-spike",
+          "untagged-spending",
+        ]);
+
+        const dismissals = report.insights.map((i) => i.dismissal);
+        expect(buildMonth(transactions, DEC_2025, { ...extra, dismissals }).insights).toEqual([]);
       });
 
       it("doesn't repeat a new product already shown as a big purchase", () => {
@@ -496,6 +566,7 @@ describe("reportService", () => {
         expect(report.insights.filter((i) => i.kind === "new-recurring")).toEqual([
           {
             kind: "new-recurring",
+            dismissal: { kind: "new-recurring", subject: "gym", name: "Gym" },
             recurringId: "gym",
             name: "Gym",
             monthlyAmount: 450,
@@ -512,11 +583,13 @@ describe("reportService", () => {
           ]),
         ]);
 
-        expect(report.insights).toContainEqual({
-          kind: "untagged-spending",
-          amount: 400,
-          share: 40,
-        });
+        expect(report.insights).toContainEqual(
+          expect.objectContaining({
+            kind: "untagged-spending",
+            amount: 400,
+            share: 40,
+          }),
+        );
       });
 
       it("is empty for a quiet, predictable month", () => {
@@ -597,6 +670,111 @@ describe("reportService", () => {
       expect(report.categoryChanges).toEqual([
         { key: "Fun", name: "Fun", amount: 900, baselineAmount: 200, change: 700 },
       ]);
+    });
+  });
+
+  describe("dismissals", () => {
+    const dismissal = { kind: "large-purchase" as const, subject: "house loan", name: "House Loan" };
+
+    it("saves and removes them", async () => {
+      expect(await reportService.dismissInsight("user-1", dismissal)).toEqual([null, { success: true }]);
+      expect(mockReportRepo.saveDismissal).toHaveBeenCalledWith("user-1", dismissal);
+
+      expect(await reportService.restoreInsight("user-1", dismissal)).toEqual([null, { success: true }]);
+      expect(mockReportRepo.removeDismissal).toHaveBeenCalledWith("user-1", dismissal);
+    });
+
+    it("returns an error when the database fails", async () => {
+      mockReportRepo.getDismissals.mockRejectedValue(new Error("DB error"));
+      mockReportRepo.saveDismissal.mockRejectedValue(new Error("DB error"));
+      mockReportRepo.removeDismissal.mockRejectedValue(new Error("DB error"));
+      mockTransactionService.getTransactionsBetween.mockResolvedValue([null, []] as any);
+      mockRecurringService.getRecurrings.mockResolvedValue([null, []] as any);
+
+      const [reportError] = await reportService.getReport(
+        "user-1",
+        { period: "month", year: 2025, month: 10 },
+        DEC_2025,
+      );
+      const [dismissError] = await reportService.dismissInsight("user-1", dismissal);
+      const [restoreError] = await reportService.restoreInsight("user-1", dismissal);
+
+      expect(reportError?.reason).toBe("REPORT_DISMISSALS_ERROR");
+      expect(dismissError?.reason).toBe("REPORT_DISMISS_ERROR");
+      expect(restoreError?.reason).toBe("REPORT_RESTORE_ERROR");
+    });
+  });
+
+  describe("getReportExplorer", () => {
+    const november = { period: "month" as const, year: 2025, month: 10 };
+    const load = async (filter: { withTags?: string[]; withoutTags?: string[] }) => {
+      mockTransactionService.getTransactionsBetween.mockResolvedValue([
+        null,
+        [
+          tx("2025-10-05", [{ name: "Flour", price: 40, tags: ["Groceries", "Essentials"] }]),
+          tx("2025-11-05", [
+            { name: "Flour", price: 50, tags: ["Groceries", "Essentials"] },
+            { name: "Chicken", price: 100, tags: ["Groceries", "Protein"] },
+            { name: "Shake", price: 30, tags: ["Protein"] },
+            { name: "Fuel", price: 500 },
+          ]),
+        ],
+      ] as any);
+      const [error, data] = await reportService.getReportExplorer(
+        "user-1",
+        { ...november, ...filter },
+        DEC_2025,
+      );
+      expect(error).toBeNull();
+      return data!;
+    };
+    const names = (items: { name: string }[]) => items.map((item) => item.name);
+
+    it("leaves out entries with an excluded tag", async () => {
+      const data = await load({ withTags: ["Groceries"], withoutTags: ["Essentials"] });
+
+      expect(names(data.products)).toEqual(["Chicken"]);
+      expect(names(data.tags)).toEqual(["Groceries", "Protein"]);
+      expect(data.stores[0].amount).toBe(100);
+      expect(data.expenses).toBe(100);
+      // October had purchases, only none that match: usually nothing, not unknown.
+      expect(data.products[0].baselineAmount).toBe(0);
+    });
+
+    it("needs every included tag", async () => {
+      const data = await load({ withTags: ["Groceries", "Protein"] });
+
+      expect(names(data.products)).toEqual(["Chicken"]);
+    });
+
+    it("can leave out untagged spending", async () => {
+      const data = await load({ withoutTags: ["untagged"] });
+
+      expect(names(data.products)).toEqual(["Chicken", "Flour", "Shake"]);
+    });
+
+    it("loads only the period and its baseline", async () => {
+      await load({});
+
+      const [, start, end] = mockTransactionService.getTransactionsBetween.mock.calls[0];
+      expect(start).toEqual(new Date(2025, 7, 1));
+      expect(end.getMonth()).toBe(10);
+    });
+
+    it("rejects a future period and reports a DB error", async () => {
+      const [futureError] = await reportService.getReportExplorer(
+        "user-1",
+        { ...november, year: 2026 },
+        DEC_2025,
+      );
+      expect(futureError?.reason).toBe("REPORT_EXPLORER_FUTURE_PERIOD");
+
+      mockTransactionService.getTransactionsBetween.mockResolvedValue([
+        { reason: "TRANSACTION_DB_ERROR", message: "boom" },
+        null,
+      ] as any);
+      const [dbError] = await reportService.getReportExplorer("user-1", november, DEC_2025);
+      expect(dbError?.reason).toBe("REPORT_EXPLORER_DB_ERROR");
     });
   });
 
@@ -701,6 +879,18 @@ describe("reportService", () => {
         ["2025-11-02", 20],
         ["2025-11-05", 40],
       ]);
+    });
+
+    it("keeps only what passes the explorer's tag filter", () => {
+      const purchases = reportService.buildReportPurchases(transactions(), {
+        year: 2025,
+        month: 10,
+        kind: "stores",
+        itemKey: "name:Shop",
+        withoutTags: ["Fun"],
+      });
+
+      expect(purchases.map((p) => p.amount)).toEqual([40]);
     });
 
     it("keeps a tag's entries", () => {

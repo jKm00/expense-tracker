@@ -70,6 +70,15 @@ describe("resolveRefreshableQuery", () => {
         itemKey: "name:Rema",
       }).queryKey,
     ],
+    [
+      "filtered explorer",
+      reportQueries.getReportExplorerOptions({
+        period: "month",
+        year: 2026,
+        month: 3,
+        withTags: ["t-1"],
+      }).queryKey,
+    ],
     ["scans", receiptScanningQueries.listScansOptions().queryKey],
     ["scans page", receiptScanningQueries.listScansOptions("cursor-1").queryKey],
     ["scan file", receiptScanningQueries.fileOptions("scan-1").queryKey],

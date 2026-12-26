@@ -1,6 +1,7 @@
 import type { MonthScoreResult } from "../analytics/analytics.score";
 import type { TransactionSource } from "../transactions/transactions.models";
 import type { RecurringInterval } from "../recurring/recurring.models";
+import type { insightKinds } from "./report.constants";
 
 export type ReportPeriod = "month" | "year";
 
@@ -52,8 +53,22 @@ export type ReportChange = {
   change: number; // amount - baselineAmount
 };
 
+export type ReportInsightKind = (typeof insightKinds)[number];
+
+/** An insight the user has seen enough of. It also hides later ones about the same subject. */
+export type ReportDismissal = {
+  kind: ReportInsightKind;
+  /** What it's about: a store or date, a product or recurring id, or empty when the kind says it all. */
+  subject: string;
+  /** Display name of the subject, when the kind has one. */
+  name: string | null;
+};
+
 /** Something worth acting on; the UI words it. */
-export type ReportInsight =
+export type ReportInsight = {
+  /** What dismissing it saves. */
+  dismissal: ReportDismissal;
+} & (
   | {
       kind: "large-purchase";
       transactionId: string;
@@ -75,7 +90,8 @@ export type ReportInsight =
       name: string;
       monthlyAmount: number;
       yearlyAmount: number;
-    };
+    }
+);
 
 /** Fun facts about the period: not actionable, but nice to know. */
 export type ReportRecords = {
@@ -139,11 +155,22 @@ export type Report = {
   categoryChanges: ReportChange[];
   productChanges: ReportChange[];
   insights: ReportInsight[];
+  /** Everything the user has dismissed, newest first. */
+  dismissals: ReportDismissal[];
   records: ReportRecords;
   activity: ReportActivityPoint[];
   products: ReportItem[];
   tags: ReportItem[];
   stores: ReportItem[];
+};
+
+/** The explorer's lists, counting only the entries that pass its tag filter. */
+export type ReportExplorerData = Pick<
+  Report,
+  "products" | "tags" | "stores" | "baseline"
+> & {
+  /** Spending that passes the filter. */
+  expenses: number;
 };
 
 /** One counted entry of a transaction. */

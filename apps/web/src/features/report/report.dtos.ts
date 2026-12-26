@@ -1,4 +1,5 @@
 import z from "zod";
+import { insightKinds } from "./report.constants";
 
 export const getReportSchema = z.object({
   period: z.enum(["month", "year"]),
@@ -8,6 +9,34 @@ export const getReportSchema = z.object({
 });
 
 export type GetReportDTO = z.infer<typeof getReportSchema>;
+
+/** Entries must have every tag in `withTags` and none in `withoutTags`. */
+const tagFilterShape = {
+  withTags: z.string().array().max(50).optional(),
+  withoutTags: z.string().array().max(50).optional(),
+};
+
+export type ReportTagFilter = {
+  withTags?: string[];
+  withoutTags?: string[];
+};
+
+export const getReportExplorerSchema = getReportSchema.extend(tagFilterShape);
+
+export type GetReportExplorerDTO = z.infer<typeof getReportExplorerSchema>;
+
+export const restoreInsightSchema = z.object({
+  kind: z.enum(insightKinds),
+  subject: z.string().max(500),
+});
+
+export type RestoreInsightDTO = z.infer<typeof restoreInsightSchema>;
+
+export const dismissInsightSchema = restoreInsightSchema.extend({
+  name: z.string().max(500).nullable(),
+});
+
+export type DismissInsightDTO = z.infer<typeof dismissInsightSchema>;
 
 export const getReportPurchasesSchema = z
   .object({
@@ -19,6 +48,7 @@ export const getReportPurchasesSchema = z
     kind: z.enum(["products", "tags", "stores"]).optional(),
     /** The item's key from `getReportItemKey`. */
     itemKey: z.string().min(1).optional(),
+    ...tagFilterShape,
   })
   .refine((data) => (data.kind === undefined) === (data.itemKey === undefined), {
     message: "kind and itemKey go together",

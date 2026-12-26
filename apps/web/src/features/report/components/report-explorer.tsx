@@ -1,11 +1,21 @@
-import { useDeferredValue, useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { ArrowUpRight, ChevronRight, Package, Search, Store, Tag } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronRight,
+  ListFilter,
+  Package,
+  Search,
+  Store,
+  Tag,
+  X,
+} from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis, useActiveTooltipLabel } from "recharts";
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -29,10 +39,18 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import {
+  ExpectedError,
+  ExpectedErrorMessage,
+  ExpectedErrorTitle,
+} from "@/components/custom/errors/expected-error";
+import { UnexpectedError } from "@/components/custom/errors/unexpected-error";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { formatAmountNoDecimals } from "@/utils/format";
-import type { Report, ReportItem, ReportItemKind } from "../report.models";
+import type { ReportTagFilter } from "../report.dtos";
+import type { Report, ReportExplorerData, ReportItem, ReportItemKind } from "../report.models";
 import { reportQueries } from "../report.queries";
 import {
   STEADY_PERCENT,
@@ -48,6 +66,7 @@ import {
   toPurchasesInput,
   type PurchasesTarget,
 } from "./report-purchases-sheet";
+import { ReportExplorerFilter, ReportExplorerFilterSkeleton } from "./report-explorer-filter";
 import { ReportSplitBar } from "./report-split-bar";
 
 const EXPLORER_ID = "report-explorer";
@@ -72,7 +91,14 @@ export function useOpenExplorerItem() {
     void navigate({
       from: "/dashboard/analytics",
       to: "/dashboard/analytics",
-      search: (prev) => ({ ...prev, tab: kind === "products" ? undefined : kind, item: key }),
+      // A tag filter could leave the item out of the explorer.
+      search: (prev) => ({
+        ...prev,
+        tab: kind === "products" ? undefined : kind,
+        item: key,
+        with: undefined,
+        without: undefined,
+      }),
       replace: true,
       resetScroll: false,
     }).then(() => {
@@ -83,6 +109,156 @@ export function useOpenExplorerItem() {
 
 /** Every product, tag and store of the period; one opens its 12-month trend and details. */
 export function ReportExplorer({ report }: { report: Report }) {
+  const search = useSearch({ from: "/_app/dashboard/analytics" });
+  const filter = useMemo<ReportTagFilter>(
+    () => ({ withTags: search.with, withoutTags: search.without }),
+    [search.with, search.without],
+  );
+  // The lists of the previous filter stay up while the next ones load.
+  const shownFilter = useDeferredValue(filter);
+  const [isOpen, setIsOpen] = useState(false);
+  // An active filter always shows, also when it came with the link.
+  const isFilterOpen = isOpen || isFiltered(filter);
+  const navigate = useNavigate();
+
+  function setFilter({ withTags, withoutTags }: ReportTagFilter) {
+    void navigate({
+      from: "/dashboard/analytics",
+      to: "/dashboard/analytics",
+      search: (prev) => ({
+        ...prev,
+        with: withTags?.length ? withTags : undefined,
+        without: withoutTags?.length ? withoutTags : undefined,
+      }),
+      replace: true,
+      resetScroll: false,
+    });
+  }
+
+  return (
+    <Card id={EXPLORER_ID} className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle>Explore</CardTitle>
+        <CardDescription>
+          Every product, tag and store {formatPeriod(report)}, and its trend
+        </CardDescription>
+        <CardAction>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={isFilterOpen}
+            onClick={() => {
+              if (isFiltered(filter)) setFilter({});
+              setIsOpen(!isFilterOpen);
+            }}
+          >
+            {isFilterOpen ? <X className="size-3.5" /> : <ListFilter className="size-3.5" />}
+            {isFiltered(filter) ? "Clear filter" : "Filter"}
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {isFilterOpen && (
+          <Suspense fallback={<ReportExplorerFilterSkeleton />}>
+            <ReportExplorerFilter filter={filter} onChange={setFilter} />
+          </Suspense>
+        )}
+        <div
+          className={cn("space-y-4 transition-opacity", shownFilter !== filter && "opacity-60")}
+          aria-busy={shownFilter !== filter}
+        >
+          {isFiltered(shownFilter) ? (
+            <Suspense fallback={<ExplorerSkeleton />}>
+              <FilteredExplorer report={report} filter={shownFilter} />
+            </Suspense>
+          ) : (
+            <Explorer report={report} data={report} filter={shownFilter} />
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function isFiltered({ withTags, withoutTags }: ReportTagFilter) {
+  return Boolean(withTags?.length || withoutTags?.length);
+}
+
+function formatPeriod(report: Report) {
+  return report.month === null ? `in ${report.year}` : "this month";
+}
+
+function FilteredExplorer({ report, filter }: { report: Report; filter: ReportTagFilter }) {
+  const {
+    data: [expectedError, data],
+    error: unexpectedError,
+  } = useSuspenseQuery(
+    reportQueries.getReportExplorerOptions({
+      period: report.period,
+      year: report.year,
+      month: report.month ?? 0,
+      ...filter,
+    }),
+  );
+
+  if (unexpectedError) {
+    return <UnexpectedError />;
+  }
+
+  if (expectedError) {
+    let title: string;
+    let message: string;
+
+    const reason = expectedError.reason;
+    switch (reason) {
+      case "REPORT_EXPLORER_FUTURE_PERIOD":
+        title = "This period hasn't started yet";
+        message = "There's nothing to explore until it begins.";
+        break;
+      case "REPORT_EXPLORER_DB_ERROR":
+        title = "Couldn't filter your spending";
+        message = "Something went wrong while loading your transactions. Please try again!";
+        break;
+      default:
+        title = "Unexpected error";
+        message = `Something unexpected happened: ${reason satisfies never}. Please try again!`;
+        break;
+    }
+    return (
+      <ExpectedError>
+        <ExpectedErrorTitle>{title}</ExpectedErrorTitle>
+        <ExpectedErrorMessage>{message}</ExpectedErrorMessage>
+      </ExpectedError>
+    );
+  }
+
+  const share =
+    report.totals.expenses === 0 ? 0 : (data.expenses / report.totals.expenses) * 100;
+
+  return (
+    <>
+      <p className="text-sm text-muted-foreground" role="status">
+        <span className="font-medium text-foreground tabular-nums">
+          {formatMoney(data.expenses)}
+        </span>{" "}
+        matches, {formatShare(share)} of spending {formatPeriod(report)}
+      </p>
+      <Explorer report={report} data={data} filter={filter} />
+    </>
+  );
+}
+
+function Explorer({
+  report,
+  data,
+  filter,
+}: {
+  report: Report;
+  /** The lists to show: the report's own, or the filtered ones. */
+  data: Pick<ReportExplorerData, "products" | "tags" | "stores" | "baseline">;
+  filter: ReportTagFilter;
+}) {
   const { tab = "products", item: itemParam } = useSearch({
     from: "/_app/dashboard/analytics",
   });
@@ -91,7 +267,7 @@ export function ReportExplorer({ report }: { report: Report }) {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
 
-  const items = report[tab];
+  const items = data[tab];
   const normalizedQuery = deferredQuery.trim().toLowerCase();
   const filtered = normalizedQuery
     ? items.filter((item) => item.name.toLowerCase().includes(normalizedQuery))
@@ -107,7 +283,7 @@ export function ReportExplorer({ report }: { report: Report }) {
   useEffect(() => {
     if (activeTabRef.current) revealPill(activeTabRef.current);
   }, [tab]);
-  const periodLabel = report.month === null ? `in ${report.year}` : "this month";
+  const periodLabel = formatPeriod(report);
 
   function select(item: ReportItem | null) {
     void navigate({
@@ -120,12 +296,7 @@ export function ReportExplorer({ report }: { report: Report }) {
   }
 
   return (
-    <Card id={EXPLORER_ID} className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle>Explore</CardTitle>
-        <CardDescription>Every product, tag and store {periodLabel}, and its trend</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <>
         {/* The container stays inside the card; the pills scroll within it when they don't fit. */}
         <nav aria-label="Explore by" className="flex h-9 max-w-full rounded-lg bg-muted p-1 md:w-fit">
           <div className="relative flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -153,7 +324,7 @@ export function ReportExplorer({ report }: { report: Report }) {
               >
                 <t.icon className="size-3.5" />
                 {t.label}
-                <span className="tabular-nums opacity-60">{report[t.tab].length}</span>
+                <span className="tabular-nums opacity-60">{data[t.tab].length}</span>
               </Link>
             );
           })}
@@ -162,7 +333,9 @@ export function ReportExplorer({ report }: { report: Report }) {
 
         {items.length === 0 ? (
           <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-            No {noun}s with spending {periodLabel}.
+            {isFiltered(filter)
+              ? `No ${noun}s match these tags ${periodLabel}.`
+              : `No ${noun}s with spending ${periodLabel}.`}
           </p>
         ) : (
           <div className="grid grid-cols-1 items-start gap-4 @4xl/report:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -181,7 +354,7 @@ export function ReportExplorer({ report }: { report: Report }) {
               </InputGroup>
               <ItemList
                 items={filtered}
-                hasBaseline={report.baseline !== null}
+                hasBaseline={data.baseline !== null}
                 selectedKey={isMobile ? null : (selected?.key ?? null)}
                 onSelect={select}
                 emptyMessage={`No ${noun}s match "${deferredQuery.trim()}".`}
@@ -189,12 +362,11 @@ export function ReportExplorer({ report }: { report: Report }) {
             </div>
             {!isMobile && selected && (
               <div className="rounded-xl border p-4">
-                <ItemDetail item={selected} tab={tab} report={report} />
+                <ItemDetail item={selected} tab={tab} report={report} filter={filter} />
               </div>
             )}
           </div>
         )}
-      </CardContent>
       {isMobile && (
         <Sheet open={linked !== null} onOpenChange={(open) => !open && select(null)}>
           <SheetContent side="bottom" className="max-h-[88svh] gap-0 overflow-y-auto rounded-t-2xl outline-none">
@@ -205,14 +377,31 @@ export function ReportExplorer({ report }: { report: Report }) {
                   <SheetDescription>Spending on this {noun}</SheetDescription>
                 </SheetHeader>
                 <div className="px-4 pt-4 pb-6">
-                  <ItemDetail item={linked} tab={tab} report={report} />
+                  <ItemDetail item={linked} tab={tab} report={report} filter={filter} />
                 </div>
               </>
             )}
           </SheetContent>
         </Sheet>
       )}
-    </Card>
+    </>
+  );
+}
+
+function ExplorerSkeleton() {
+  return (
+    <div className="space-y-4" aria-hidden>
+      <Skeleton className="h-5 w-56" />
+      <Skeleton className="h-9 w-64 max-w-full" />
+      <div className="grid grid-cols-1 gap-4 @4xl/report:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="space-y-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-10 w-full" />
+          ))}
+        </div>
+        <Skeleton className="h-80 w-full rounded-xl max-md:hidden" />
+      </div>
+    </div>
   );
 }
 
@@ -315,7 +504,17 @@ function UsualLabel({ item }: { item: ReportItem }) {
   return <span className={cn("mt-1 block text-[11px]", tone)}>{text}</span>;
 }
 
-function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKind; report: Report }) {
+function ItemDetail({
+  item,
+  tab,
+  report,
+  filter,
+}: {
+  item: ReportItem;
+  tab: ReportItemKind;
+  report: Report;
+  filter: ReportTagFilter;
+}) {
   const queryClient = useQueryClient();
   const isMonth = report.month !== null;
   // One bar per day (month report) or month (year report), like the activity chart.
@@ -339,6 +538,7 @@ function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKi
       day: point.day,
       kind: tab,
       itemKey: item.key,
+      ...filter,
       title: item.name,
       amount: point.amount,
     };
@@ -377,7 +577,8 @@ function ItemDetail({ item, tab, report }: { item: ReportItem; tab: ReportItemKi
           <h3 className="truncate font-heading text-xl font-semibold tracking-tight">{item.name}</h3>
           <p className="text-sm text-muted-foreground">
             <span className="font-medium text-foreground tabular-nums">{formatMoney(item.amount)}</span>{" "}
-            · {formatShare(item.share)} of spending {isMonth ? "this month" : `in ${report.year}`}
+            · {formatShare(item.share)} of {isFiltered(filter) ? "filtered spending" : "spending"}{" "}
+            {isMonth ? "this month" : `in ${report.year}`}
           </p>
         </div>
         {item.id && tab !== "stores" && item.key !== UNTAGGED_KEY && (

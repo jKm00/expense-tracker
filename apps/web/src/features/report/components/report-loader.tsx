@@ -37,6 +37,7 @@ export function ReportLoader() {
         break;
       case "REPORT_DB_ERROR":
       case "REPORT_RECURRING_ERROR":
+      case "REPORT_DISMISSALS_ERROR":
         title = "Couldn't build your report";
         message = "Something went wrong while loading your transactions. Please try again!";
         break;
