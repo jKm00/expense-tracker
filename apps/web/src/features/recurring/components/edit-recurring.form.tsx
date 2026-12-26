@@ -47,7 +47,7 @@ import { ChevronDownIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { productQueries } from "@/features/products/products.queries";
-import { normalizeToNoonUTC } from "@/utils/date";
+import { fromNoonUTC, normalizeToNoonUTC } from "@/utils/date";
 
 function toFormValues(recurring: RecurringWithProduct) {
   return {
@@ -56,9 +56,9 @@ function toFormValues(recurring: RecurringWithProduct) {
     price: recurring.price,
     interval: recurring.interval,
     type: recurring.type,
-    start: normalizeToNoonUTC(new Date(recurring.start)),
+    start: fromNoonUTC(new Date(recurring.start)),
     end: recurring.end
-      ? normalizeToNoonUTC(new Date(recurring.end))
+      ? fromNoonUTC(new Date(recurring.end))
       : undefined,
     isActive: recurring.isActive,
   };
@@ -136,7 +136,12 @@ export function EditRecurringForm({
   const onSubmit = handleSubmit((data) => {
     setSubmitError(null);
     mutation.mutate(
-      { recurringId: recurring.id, ...data },
+      {
+        ...data,
+        recurringId: recurring.id,
+        start: normalizeToNoonUTC(data.start),
+        end: data.end && normalizeToNoonUTC(data.end),
+      },
       {
         onSuccess: (res) => {
           const [error] = res;
@@ -312,9 +317,7 @@ export function EditRecurringForm({
                   onSelect={(date) => {
                     setValue(
                       "start",
-                      date
-                        ? normalizeToNoonUTC(date)
-                        : normalizeToNoonUTC(new Date()),
+                      date ?? new Date(),
                       {
                         shouldDirty: true,
                       },
@@ -350,7 +353,7 @@ export function EditRecurringForm({
                     mode="single"
                     selected={endDate ?? undefined}
                     onSelect={(date) => {
-                      setValue("end", date ? normalizeToNoonUTC(date) : null, {
+                      setValue("end", date ?? null, {
                         shouldDirty: true,
                       });
                       setEndDateOpen(false);

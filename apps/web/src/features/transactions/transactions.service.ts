@@ -4,26 +4,36 @@ import { getLogger } from "../logger/logger.context";
 import { transactionRepo } from "./transactions.repo";
 import { withTransaction, type DbClient } from "@/lib/db";
 import dayjs from "dayjs";
+import { toLocalDateTime, type LocalDateTime } from "@/utils/local-date-time";
 import { GetTransactionsDTO, NewEntryDTO, UpdateEntryDTO } from "./transactions.dtos";
 import { NewTransaction, Transaction, TransactionKpis } from "./transactions.models";
 import { productService } from "../products/products.service";
 import { tagsService } from "../tags/tags.service";
 import { storeService } from "../stores/stores.service";
 
-async function getTransactions(userId: string, year?: number, month?: number) {
+/** The first day of the given month, or of the current one without it. */
+function getMonthStart(year: number | undefined, month: number | undefined, now: Date) {
+  return year === undefined || month === undefined
+    ? dayjs(now).startOf("month")
+    : dayjs(new Date(year, month, 1));
+}
+
+async function getTransactions(
+  userId: string,
+  year?: number,
+  month?: number,
+  now: Date = new Date(),
+) {
   const logger = getLogger();
   logger.addAttrs({ transactionAction: "getTransactions", year, month });
 
   try {
-    let start: Date;
-    if (year === undefined || month === undefined) {
-      start = dayjs().startOf("month").toDate();
-    } else {
-      start = new Date(year, month, 1);
-    }
-
-    const end = dayjs(start).add(1, "month").toDate();
-    const transactions = await transactionRepo.getAll(userId, start, end);
+    const start = getMonthStart(year, month, now);
+    const transactions = await transactionRepo.getAll(
+      userId,
+      toLocalDateTime(start),
+      toLocalDateTime(start.add(1, "month")),
+    );
     logger.addAttrs({ transactionCount: transactions.length });
     return ok(transactions);
   } catch (error) {
@@ -39,9 +49,12 @@ async function getTransactionsForYear(userId: string, year: number) {
   logger.addAttrs({ transactionAction: "getTransactionsForYear", year });
 
   try {
-    const start = new Date(year, 0, 1);
-    const end = dayjs(start).endOf("year").toDate();
-    const transactions = await transactionRepo.getAll(userId, start, end);
+    const start = dayjs(new Date(year, 0, 1));
+    const transactions = await transactionRepo.getAll(
+      userId,
+      toLocalDateTime(start),
+      toLocalDateTime(start.add(1, "year")),
+    );
     logger.addAttrs({ transactionCount: transactions.length });
     return ok(transactions);
   } catch (error) {
@@ -52,8 +65,12 @@ async function getTransactionsForYear(userId: string, year: number) {
   }
 }
 
-/** Transactions dated between `start` and `end`, both inclusive. */
-async function getTransactionsBetween(userId: string, start: Date, end: Date) {
+/** Transactions dated from `start` up to, but not including, `end`. */
+async function getTransactionsBetween(
+  userId: string,
+  start: LocalDateTime,
+  end: LocalDateTime,
+) {
   const logger = getLogger();
   logger.addAttrs({ transactionAction: "getTransactionsBetween" });
 
@@ -64,7 +81,7 @@ async function getTransactionsBetween(userId: string, start: Date, end: Date) {
   } catch (error) {
     return err({
       reason: "TRANSACTION_DB_ERROR",
-      message: `Failed to fetch transactions for user ${userId} between ${start.toISOString()} and ${end.toISOString()}`,
+      message: `Failed to fetch transactions for user ${userId} between ${start} and ${end}`,
     });
   }
 }
@@ -88,6 +105,7 @@ async function getTransactionsNeedingReview(userId: string) {
 async function getTransactionKpis(
   userId: string,
   input: GetTransactionsDTO,
+  now: Date = new Date(),
 ) {
   const logger = getLogger();
   logger.addAttrs({
@@ -97,20 +115,13 @@ async function getTransactionKpis(
   });
 
   try {
-    let start: Date;
-    if (input.year === undefined || input.month === undefined) {
-      start = dayjs().startOf("month").toDate();
-    } else {
-      start = new Date(input.year, input.month, 1);
-    }
-
-    const end = dayjs(start).add(1, "month").toDate();
+    const start = getMonthStart(input.year, input.month, now);
     const { transactionCount, totalEntries } = await transactionRepo.getKpis(
       userId,
-      start,
-      end,
+      toLocalDateTime(start),
+      toLocalDateTime(start.add(1, "month")),
     );
-    const daysInMonth = dayjs(start).daysInMonth();
+    const daysInMonth = start.daysInMonth();
     logger.addAttrs({ transactionCount, transactionEntryCount: totalEntries });
 
     return ok<TransactionKpis>({

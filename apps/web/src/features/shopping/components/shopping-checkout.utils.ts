@@ -48,7 +48,7 @@ export function getCheckoutLinkSuggestion(
   return transactions
     .filter((transaction) => transaction.needsReview)
     .filter((transaction) => isSameDay(transaction.date, date) || isSameDay(transaction.date, previousDay))
-    .sort((a, b) => b.date.getTime() - a.date.getTime())[0];
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
 }
 
 export function getSelectableCheckoutTransactions(
@@ -58,5 +58,5 @@ export function getSelectableCheckoutTransactions(
   const previousDay = subDays(date, 1);
   return transactions
     .filter((transaction) => isSameDay(transaction.date, date) || isSameDay(transaction.date, previousDay))
-    .sort((a, b) => b.date.getTime() - a.date.getTime());
+    .sort((a, b) => b.date.localeCompare(a.date));
 }

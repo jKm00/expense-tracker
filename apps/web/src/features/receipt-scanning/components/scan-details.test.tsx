@@ -21,7 +21,7 @@ vi.mock("../receipt-scanning.queries", () => ({
 afterEach(cleanup);
 
 it("links every transaction even when the store and amount match", () => {
-  const rows = ["one", "two"].map((id) => ({ id, store: "Shop", totalPrice: "-20", date: new Date() }));
+  const rows = ["one", "two"].map((id) => ({ id, store: "Shop", totalPrice: "-20", date: "2026-12-01T10:00:00" }));
   query.mockReturnValue({ data: [null, rows] });
   render(<LinkedTransactions scanId="scan" />);
   expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([

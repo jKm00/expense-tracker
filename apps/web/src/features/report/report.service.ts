@@ -1,4 +1,5 @@
 import dayjs, { type Dayjs } from "dayjs";
+import { toLocalDateTime } from "@/utils/local-date-time";
 import { ok } from "@/utils/result";
 import { err } from "../logger/logger.result";
 import { getLogger } from "../logger/logger.context";
@@ -83,8 +84,8 @@ async function getReport(
   const [transactionsResult, recurringsResult, dismissalsResult] = await Promise.all([
     transactionService.getTransactionsBetween(
       userId,
-      windowStart.toDate(),
-      periodStart.endOf(period).toDate(),
+      toLocalDateTime(windowStart),
+      toLocalDateTime(periodStart.add(1, period)),
     ),
     recurringService.getRecurrings(userId),
     getDismissals(userId),
@@ -171,8 +172,8 @@ async function getReportExplorer(
 
   const [error, transactions] = await transactionService.getTransactionsBetween(
     userId,
-    periodStart.subtract(period === "month" ? BASELINE_MONTHS : 1, period).toDate(),
-    periodStart.endOf(period).toDate(),
+    toLocalDateTime(periodStart.subtract(period === "month" ? BASELINE_MONTHS : 1, period)),
+    toLocalDateTime(periodStart.add(1, period)),
   );
   if (error) {
     return err({
@@ -239,11 +240,11 @@ async function getReportPurchases(
     });
   }
 
-  const end = day === undefined ? start.endOf("month") : start.endOf("day");
+  const end = start.add(1, day === undefined ? "month" : "day");
   const [error, transactions] = await transactionService.getTransactionsBetween(
     userId,
-    start.toDate(),
-    end.toDate(),
+    toLocalDateTime(start),
+    toLocalDateTime(end),
   );
   if (error) {
     return err({

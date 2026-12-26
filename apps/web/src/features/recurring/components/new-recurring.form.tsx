@@ -74,7 +74,7 @@ export function NewRecurringForm() {
       isActive: true,
       type: "expense",
       interval: "monthly",
-      start: normalizeToNoonUTC(new Date()),
+      start: new Date(),
     },
   });
 
@@ -86,7 +86,12 @@ export function NewRecurringForm() {
 
   const onSubmit = handleSubmit((data) => {
     setSubmitError(null);
-    mutation.mutate(data, {
+    const dto = {
+      ...data,
+      start: normalizeToNoonUTC(data.start),
+      end: data.end && normalizeToNoonUTC(data.end),
+    };
+    mutation.mutate(dto, {
       onSuccess: (res) => {
         const [error] = res;
         if (error) {
@@ -253,9 +258,7 @@ export function NewRecurringForm() {
                   onSelect={(date) => {
                     setValue(
                       "start",
-                      date
-                        ? normalizeToNoonUTC(date)
-                        : normalizeToNoonUTC(new Date()),
+                      date ?? new Date(),
                       { shouldDirty: true },
                     );
                     setStartDateOpen(false);
@@ -290,7 +293,7 @@ export function NewRecurringForm() {
                   onSelect={(date) => {
                     setValue(
                       "end",
-                      date ? normalizeToNoonUTC(date) : undefined,
+                      date,
                       { shouldDirty: true },
                     );
                     setEndDateOpen(false);

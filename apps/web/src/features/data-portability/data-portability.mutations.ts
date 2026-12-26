@@ -1,3 +1,4 @@
+import { toLocalDateTime } from "@/utils/local-date-time";
 import { useMutation } from "@tanstack/react-query";
 import { assertOnline } from "@/lib/offline-guard";
 import { toast } from "sonner";
@@ -9,7 +10,7 @@ import type {
 } from "./data-portability.dtos";
 
 function getDefaultToDate() {
-  return new Date().toISOString().slice(0, 10);
+  return toLocalDateTime(new Date()).slice(0, 10);
 }
 
 function buildFilename(period: ExportPeriod) {

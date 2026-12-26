@@ -28,7 +28,7 @@ function tx(
 ) {
   return makeTransaction({
     id: `${date}-${store}`,
-    date: new Date(`${date}T12:00:00`),
+    date: `${date}T12:00:00`,
     store,
     entries: entries.map((e, i) =>
       makeEntry({

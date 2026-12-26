@@ -20,6 +20,7 @@ import { err } from "@/features/logger/logger.result";
 import { getLogger } from "@/features/logger/logger.context";
 import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { isDataImportEnabled } from "./data-portability.config";
+import { getExportedTransactionDate } from "./data-portability.utils";
 import type {
   DataPortabilityData,
   DataPortabilityExport,
@@ -73,9 +74,13 @@ function getPeriodBounds(period: ExportPeriod) {
     return null;
   }
 
+  const end = toEndOfDay(period.to);
   return {
     start: toStartOfDay(period.from),
-    end: toEndOfDay(period.to),
+    end,
+    // Transactions hold local dates: from the first day up to the day after
+    localStart: `${period.from.slice(0, 10)}T00:00:00`,
+    localEnd: `${new Date(end.getTime() + 1).toISOString().slice(0, 10)}T00:00:00`,
   };
 }
 
@@ -270,7 +275,7 @@ async function exportData(userId: string, period: ExportPeriod) {
       where: bounds
         ? {
             userId,
-            date: { gte: bounds.start, lte: bounds.end },
+            date: { gte: bounds.localStart, lt: bounds.localEnd },
           }
         : { userId },
       orderBy: (transaction, { asc }) => [asc(transaction.date), asc(transaction.id)],
@@ -436,7 +441,7 @@ async function exportData(userId: string, period: ExportPeriod) {
         recurringId: transaction.recurringId,
         needsReview: transaction.needsReview,
         totalPrice: transaction.totalPrice,
-        date: transaction.date.toISOString(),
+        date: transaction.date,
         createdAt: transaction.createdAt.toISOString(),
         updatedAt: transaction.updatedAt.toISOString(),
       })),
@@ -997,7 +1002,7 @@ async function planTransactions(
       inc(summary.skips, "transactions");
       if (
         existing.totalPrice !== transaction.totalPrice ||
-        !sameDate(existing.date, transaction.date) ||
+        existing.date !== getExportedTransactionDate(transaction) ||
         existing.store !== transaction.store ||
         existing.description !== transaction.description
       ) {
@@ -1233,7 +1238,7 @@ async function applyImportPlan(
         totalPrice: calculateTotal(
           payload.data.entries.filter((entry) => entry.transactionId === transaction.id),
         ),
-        date: new Date(transaction.date),
+        date: getExportedTransactionDate(transaction),
         createdAt: new Date(transaction.createdAt),
         updatedAt: new Date(transaction.updatedAt),
       })),

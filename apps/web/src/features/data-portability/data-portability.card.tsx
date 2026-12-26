@@ -1,3 +1,4 @@
+import { toLocalDateTime } from "@/utils/local-date-time";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,12 +30,12 @@ import type {
 const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 
 function toDateInputValue(date: Date) {
-  return date.toISOString().slice(0, 10);
+  return toLocalDateTime(date).slice(0, 10);
 }
 
 function getDefaultFromDate() {
   const date = new Date();
-  date.setUTCMonth(date.getUTCMonth() - 1);
+  date.setMonth(date.getMonth() - 1);
   return toDateInputValue(date);
 }
 
@@ -107,7 +108,7 @@ export function DataPortabilityCard() {
   const [periodType, setPeriodType] = useState<"all" | "range">("all");
   const [fromDate, setFromDate] = useState(getDefaultFromDate);
   const [toDate, setToDate] = useState(() =>
-    new Date().toISOString().slice(0, 10),
+    toDateInputValue(new Date()),
   );
   const [importPayload, setImportPayload] =
     useState<DataPortabilityExport | null>(null);

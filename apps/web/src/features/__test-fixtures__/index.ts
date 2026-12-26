@@ -38,7 +38,7 @@ export function makeTransaction(
     recurringId: null,
     receiptScanId: null,
     needsReview: false,
-    date: new Date("2024-01-15"),
+    date: "2024-01-15T00:00:00",
     totalPrice: "-10",
     createdAt: new Date("2024-01-15"),
     updatedAt: new Date("2024-01-15"),

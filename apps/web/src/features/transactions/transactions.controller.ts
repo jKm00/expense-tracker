@@ -2,6 +2,7 @@ import { singleFlight } from "@/lib/tanstack-query/single-flight";
 import { PRODUCT_QUERY_KEY } from "@/features/products/products.queries";
 import { TRANSACTION_QUERY_KEY } from "@/features/transactions/transactions.queries";
 import { YEAR_IN_REVIEW_QUERY_KEY } from "@/features/year-in-review/year-in-review.queries";
+import { getUserNow } from "@/lib/user-clock";
 import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "../auth/auth.utils";
 import { transactionService } from "./transactions.service";
@@ -27,7 +28,7 @@ const getTransactions = createServerFn({ method: "GET" })
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
     const { year, month } = data;
-    return await transactionService.getTransactions(userId, year, month);
+    return await transactionService.getTransactions(userId, year, month, getUserNow());
   });
 
 const getTransaction = createServerFn({ method: "GET" })
@@ -52,7 +53,7 @@ const getTransactionKpis = createServerFn({ method: "GET" })
   .validator(getTransactionsSchema)
   .handler(async ({ context, data }) => {
     const userId = context.user.id;
-    return await transactionService.getTransactionKpis(userId, data);
+    return await transactionService.getTransactionKpis(userId, data, getUserNow());
   });
 
 const saveTransaction = createServerFn({ method: "POST" })

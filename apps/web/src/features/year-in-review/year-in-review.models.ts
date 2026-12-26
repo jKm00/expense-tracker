@@ -1,7 +1,9 @@
+import type { LocalDateTime } from "@/utils/local-date-time";
+
 /** The minimal transaction shape the year-in-review aggregation needs. */
 export type YearInReviewTransaction = {
   id: string;
-  date: Date;
+  date: LocalDateTime;
   store: string | null;
   description: string | null;
   entries: {

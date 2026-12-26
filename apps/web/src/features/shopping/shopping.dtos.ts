@@ -1,4 +1,5 @@
 import z from "zod";
+import { localDateTimeSchema } from "@/utils/local-date-time";
 import { saveEntrySchema } from "../transactions/transactions.dtos";
 
 const shoppingProductSchema = z.object({
@@ -38,7 +39,7 @@ export type ShoppingCheckoutEntryDTO = z.input<
 export const completeShoppingSchema = z.object({
   store: z.string().optional(),
   description: z.string().optional(),
-  date: z.date(),
+  date: localDateTimeSchema,
   transactionId: z.string().optional(),
   keepUncheckedItems: z.boolean(),
   shoppingItemIds: z.string().array().default([]),

@@ -16,6 +16,7 @@ import {
   notInArray,
   or,
   sql,
+  max,
   sum,
 } from "drizzle-orm";
 
@@ -266,7 +267,7 @@ async function getStats(productId: string) {
       totalQuantity: sql<number>`coalesce(${sum(entries.quantity)}, 0)`,
       totalSpent: sql<string>`coalesce(sum(case when ${entries.type} = 'expense' then ${entries.price} * ${entries.quantity} else 0 end), 0)`,
       totalIncome: sql<string>`coalesce(sum(case when ${entries.type} = 'income' then ${entries.price} * ${entries.quantity} else 0 end), 0)`,
-      lastPurchasedAt: sql<Date | null>`max(${transactions.date})`,
+      lastPurchasedAt: max(transactions.date),
     })
     .from(entries)
     .innerJoin(transactions, eq(entries.transactionId, transactions.id))

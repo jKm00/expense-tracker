@@ -43,7 +43,7 @@ async function getYearInReview(
     });
   }
 
-  return ok(buildYearInReview(transactions, year));
+  return ok(buildYearInReview(transactions, year, now));
 }
 
 type Tally = Map<string, YearInReviewRankedItem>;

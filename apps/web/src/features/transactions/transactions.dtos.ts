@@ -1,4 +1,5 @@
 import z from "zod";
+import { localDateTimeSchema } from "@/utils/local-date-time";
 import { entryTypes, transactionSources } from "./transactions.models";
 import {
   positiveIntegerValidator,
@@ -33,7 +34,7 @@ export const saveTransactionSchema = z.object({
   store: z.string().optional(),
   description: z.string().optional(),
   source: z.enum(transactionSources),
-  date: z.date(),
+  date: localDateTimeSchema,
   entries: saveEntrySchema.array().min(1, "Need at least one transaction item"),
 });
 
@@ -56,7 +57,7 @@ export const updateTransactionSchema = z.object({
   store: z.string().optional(),
   description: z.string().optional(),
   source: z.enum(transactionSources),
-  date: z.date(),
+  date: localDateTimeSchema,
   entries: updateEntrySchema
     .array()
     .min(1, "Need at least one transaction item"),

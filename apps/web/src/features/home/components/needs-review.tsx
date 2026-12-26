@@ -74,7 +74,7 @@ export function NeedsReview() {
                       {transaction.store || "Transaction"}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {transaction.date.toLocaleString("en-UK", {
+                      {new Date(transaction.date).toLocaleString("en-UK", {
                         day: "numeric",
                         month: "short",
                         hour: "2-digit",

@@ -1,3 +1,4 @@
+import { toLocalDateTime } from "@/utils/local-date-time";
 import {
   FormField,
   FormFieldError,
@@ -54,7 +55,7 @@ export function SimpleTransactionForm({ products }: { products: Product[] }) {
         {
           source: "manual",
           entries: [data],
-          date: new Date(),
+          date: toLocalDateTime(new Date()),
         },
         {
           onSuccess: (res) => {

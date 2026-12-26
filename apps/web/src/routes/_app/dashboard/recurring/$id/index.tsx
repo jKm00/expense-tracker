@@ -1,3 +1,4 @@
+import { fromNoonUTC } from "@/utils/date";
 import {
   ExpectedError,
   ExpectedErrorMessage,
@@ -89,13 +90,15 @@ function RecurringDetails() {
     );
   }
 
+  const start = fromNoonUTC(recurring.start);
+  const end = recurring.end && fromNoonUTC(recurring.end);
   const occurrencesSoFar = getOccurrencesSoFar(
-    recurring.start,
-    recurring.end,
+    start,
+    end,
     recurring.interval,
   );
   const nextOccurrence = recurring.isActive
-    ? getNextOccurrence(recurring.start, recurring.end, recurring.interval)
+    ? getNextOccurrence(start, end, recurring.interval)
     : null;
 
   const nextRun =

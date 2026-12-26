@@ -1,3 +1,4 @@
+import type { LocalDateTime } from "@/utils/local-date-time";
 import type { MonthScoreResult } from "../analytics/analytics.score";
 import type { TransactionSource } from "../transactions/transactions.models";
 import type { RecurringInterval } from "../recurring/recurring.models";
@@ -10,7 +11,7 @@ export type ReportItemKind = "products" | "tags" | "stores";
 /** The minimal transaction shape the report aggregation needs. */
 export type ReportTransaction = {
   id: string;
-  date: Date;
+  date: LocalDateTime;
   store: string | null;
   description: string | null;
   source: TransactionSource;

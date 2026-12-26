@@ -51,7 +51,7 @@ function makeTransaction(overrides: Record<string, unknown> = {}) {
     source: "integration",
     needsReview: true,
     totalPrice: "-89.90",
-    date: new Date("2026-12-01T10:00:00Z"),
+    date: "2026-12-01T10:00:00",
     createdAt: new Date(),
     updatedAt: new Date(),
     entries: [],

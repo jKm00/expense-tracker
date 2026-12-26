@@ -11,3 +11,11 @@ export function normalizeToNoonUTC(date: Date): Date {
     Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0, 0)
   );
 }
+
+/**
+ * The other way around: a stored noon UTC as the same calendar day here.
+ * Far east of UTC, noon UTC is already the next day.
+ */
+export function fromNoonUTC(date: Date): Date {
+  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12);
+}

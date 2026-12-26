@@ -63,26 +63,26 @@ describe("checkout link helpers", () => {
   });
 
   it("returns the latest same-day or previous-day needs review transaction as suggestion", () => {
-    const date = new Date("2024-01-15T12:00:00Z");
+    const date = new Date("2024-01-15T12:00:00");
     const older = makeTransaction({
       id: "tx-1",
       needsReview: true,
-      date: new Date("2024-01-15T08:00:00Z"),
+      date: "2024-01-15T08:00:00",
     });
     const latest = makeTransaction({
       id: "tx-2",
       needsReview: true,
-      date: new Date("2024-01-15T10:00:00Z"),
+      date: "2024-01-15T10:00:00",
     });
     const previousDay = makeTransaction({
       id: "tx-previous",
       needsReview: true,
-      date: new Date("2024-01-14T22:00:00Z"),
+      date: "2024-01-14T22:00:00",
     });
     const otherDay = makeTransaction({
       id: "tx-3",
       needsReview: true,
-      date: new Date("2024-01-16T10:00:00Z"),
+      date: "2024-01-16T10:00:00",
     });
 
     expect(
@@ -91,10 +91,10 @@ describe("checkout link helpers", () => {
   });
 
   it("returns same-day and previous-day transactions for manual selection", () => {
-    const date = new Date("2024-01-15T12:00:00Z");
-    const sameDay = makeTransaction({ id: "tx-1", date: new Date("2024-01-15T10:00:00Z") });
-    const previousDay = makeTransaction({ id: "tx-2", date: new Date("2024-01-14T22:00:00Z") });
-    const otherDay = makeTransaction({ id: "tx-3", date: new Date("2024-01-16T10:00:00Z") });
+    const date = new Date("2024-01-15T12:00:00");
+    const sameDay = makeTransaction({ id: "tx-1", date: "2024-01-15T10:00:00" });
+    const previousDay = makeTransaction({ id: "tx-2", date: "2024-01-14T22:00:00" });
+    const otherDay = makeTransaction({ id: "tx-3", date: "2024-01-16T10:00:00" });
 
     expect(
       getSelectableCheckoutTransactions([sameDay, previousDay, otherDay] as any, date).map(

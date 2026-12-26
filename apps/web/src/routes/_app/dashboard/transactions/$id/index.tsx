@@ -280,7 +280,7 @@ function TransactionDetails() {
     );
   }
 
-  const date = transaction.date.toLocaleString("en-UK", {
+  const date = new Date(transaction.date).toLocaleString("en-UK", {
     day: "2-digit",
     month: "short",
     year: "numeric",
