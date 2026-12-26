@@ -21,6 +21,7 @@ import { KpiCard } from "@/features/analytics/components/kpi-card";
 import { Button } from "@/components/ui/button";
 import { DeleteTagDialog } from "@/features/tags/components/delete-tag.dialog";
 import { EditTagForm } from "@/features/tags/components/edit-tag.form";
+import { TagAliasManager } from "@/features/tags/components/tag-alias-manager";
 import { tagsQueries } from "@/features/tags/tags.queries";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -194,6 +195,7 @@ function TagDetailsContent() {
           </div>
 
           <EditTagForm tag={tag} />
+          <TagAliasManager key={tag.id} tag={tag} />
         </div>
 
         <div className="@max-[900px]:space-y-2 @min-[900px]:flex @min-[900px]:flex-col @min-[900px]:self-stretch @min-[900px]:overflow-hidden @min-[900px]:rounded-xl @min-[900px]:bg-card @min-[900px]:ring-1 @min-[900px]:ring-foreground/10 @min-[900px]:[contain:size]">

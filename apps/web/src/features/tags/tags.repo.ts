@@ -1,12 +1,13 @@
 import { db } from "@/lib/db";
-import { NewTag, UpdateTag } from "./tags.models";
-import { tags } from "./tags.schema";
+import { NewTag, NewTagAlias, UpdateTag } from "./tags.models";
+import { tagAliases, tags } from "./tags.schema";
 import { productTags } from "../products/products.schema";
-import { and, count, desc, eq, ilike, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, exists, ilike, or, sql } from "drizzle-orm";
 
 async function getAll(userId: string) {
   return await db.query.tags.findMany({
     with: {
+      aliases: true,
       products: true,
     },
     where: {
@@ -34,7 +35,23 @@ async function getPage(options: {
     .where(
       and(
         eq(tags.userId, options.userId),
-        searchPattern ? ilike(tags.name, searchPattern) : undefined,
+        // A subquery rather than a join, which would multiply the reference count
+        searchPattern
+          ? or(
+              ilike(tags.name, searchPattern),
+              exists(
+                db
+                  .select({ id: tagAliases.id })
+                  .from(tagAliases)
+                  .where(
+                    and(
+                      eq(tagAliases.tagId, tags.id),
+                      ilike(tagAliases.name, searchPattern),
+                    ),
+                  ),
+              ),
+            )
+          : undefined,
       ),
     )
     .groupBy(tags.id)
@@ -48,6 +65,7 @@ async function getPage(options: {
 
   const pagedTags = await db.query.tags.findMany({
     with: {
+      aliases: true,
       products: true,
     },
     where: (tag, { inArray }) => inArray(tag.id, tagRows.map((row) => row.id)),
@@ -100,6 +118,7 @@ async function getKpis(userId: string) {
 async function getFirst(id: string) {
   return await db.query.tags.findFirst({
     with: {
+      aliases: true,
       products: true,
     },
     where: {
@@ -111,6 +130,7 @@ async function getFirst(id: string) {
 async function getFirstByName(userId: string, tagName: string) {
   return await db.query.tags.findFirst({
     with: {
+      aliases: true,
       products: true,
     },
     where: {
@@ -136,6 +156,35 @@ async function remove(tagId: string) {
   return await db.delete(tags).where(eq(tags.id, tagId)).returning();
 }
 
+async function getAlias(id: string) {
+  return await db.query.tagAliases.findFirst({ where: { id } });
+}
+
+async function getAliasByNormalizedName(tagId: string, normalizedName: string) {
+  return await db.query.tagAliases.findFirst({
+    where: { tagId, normalizedName },
+  });
+}
+
+async function saveAlias(alias: NewTagAlias) {
+  return await db.insert(tagAliases).values(alias).returning();
+}
+
+async function updateAlias(
+  id: string,
+  data: Pick<NewTagAlias, "name" | "normalizedName">,
+) {
+  return await db
+    .update(tagAliases)
+    .set({ ...data, updatedAt: new Date() })
+    .where(eq(tagAliases.id, id))
+    .returning();
+}
+
+async function removeAlias(id: string) {
+  return await db.delete(tagAliases).where(eq(tagAliases.id, id)).returning();
+}
+
 export const tagsRepo = {
   getAll,
   getPage,
@@ -145,4 +194,9 @@ export const tagsRepo = {
   save,
   update,
   remove,
+  getAlias,
+  getAliasByNormalizedName,
+  saveAlias,
+  updateAlias,
+  removeAlias,
 };

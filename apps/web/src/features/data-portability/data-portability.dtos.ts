@@ -55,6 +55,17 @@ const exportProductAliasSchema = z
   })
   .strict();
 
+const exportTagAliasSchema = z
+  .object({
+    id: z.string().uuid(),
+    tagId: z.string().uuid(),
+    name: z.string().min(1),
+    normalizedName: z.string().min(1),
+    createdAt: isoDateString,
+    updatedAt: isoDateString,
+  })
+  .strict();
+
 const exportProductTagSchema = z
   .object({
     productId: z.string().uuid(),
@@ -162,6 +173,8 @@ export const dataPortabilityExportSchema = z
     data: z
       .object({
         tags: z.array(exportTagSchema),
+        // Optional so exports from before tag aliases still import
+        tagAliases: z.array(exportTagAliasSchema).default([]),
         products: z.array(exportProductSchema),
         productAliases: z.array(exportProductAliasSchema),
         productTags: z.array(exportProductTagSchema),

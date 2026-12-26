@@ -9,6 +9,7 @@ import {
   receiptItemMappings,
   recurring,
   storeAliases,
+  tagAliases,
   tags,
 } from "@/lib/db/schema";
 import type { DataPortabilityExport } from "./data-portability.dtos";
@@ -163,6 +164,7 @@ function makePayload(overrides: Partial<DataPortabilityExport["data"]> = {}): Da
     data: {
       tags: [],
       products: [],
+      tagAliases: [],
       productAliases: [],
       productTags: [],
       transactions: [],
@@ -265,6 +267,40 @@ describe("dataPortabilityService", () => {
     });
   });
 
+  describe("tag aliases", () => {
+    const record = {
+      id: "99999999-9999-4999-8999-999999999999",
+      tagId,
+      name: "Food",
+      normalizedName: "food",
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    it("plans aliases for imported tags and skips ones that already exist", async () => {
+      const payload = makePayload({ tags: [makeTagRecord()], tagAliases: [record] });
+
+      const [, fresh] = await dataPortabilityService.previewImport("user-1", payload);
+      expect(fresh?.creates.tagAliases).toBe(1);
+
+      rowsByTable.set(tagAliases, [{ ...record, tagId }]);
+      const [, repeated] = await dataPortabilityService.previewImport("user-1", payload);
+      expect(repeated?.creates.tagAliases).toBeUndefined();
+      expect(repeated?.skips.tagAliases).toBe(1);
+    });
+
+    it("rejects aliases of a tag that isn't in the file", async () => {
+      const [, summary] = await dataPortabilityService.previewImport(
+        "user-1",
+        makePayload({ tagAliases: [record] }),
+      );
+
+      expect(summary?.errors).toContainEqual(
+        expect.objectContaining({ type: "tagAlias", id: record.id }),
+      );
+    });
+  });
+
   describe("exportData", () => {
     it("returns ok with an empty payload for a user without data", async () => {
       const [error, payload] = await dataPortabilityService.exportData("user-1", { type: "all" });
@@ -273,6 +309,7 @@ describe("dataPortabilityService", () => {
       expect(payload?.counts).toEqual({
         tags: 0,
         products: 0,
+        tagAliases: 0,
         productAliases: 0,
         productTags: 0,
         transactions: 0,

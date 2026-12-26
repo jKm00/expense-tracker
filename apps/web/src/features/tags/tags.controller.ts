@@ -7,10 +7,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { authenticated } from "../auth/auth.utils";
 import { tagsService } from "./tags.service";
 import {
+  addTagAliasSchema,
   addTagSchema,
+  deleteTagAliasSchema,
   deleteTagSchema,
   getTagSchema,
   listTagsSchema,
+  updateTagAliasSchema,
   updateTagSchema,
 } from "./tags.dtos";
 import { REPORT_QUERY_KEY } from "@/features/report/report.queries";
@@ -75,6 +78,27 @@ const deleteTag = createServerFn({ method: "POST" })
     return await tagsService.deleteTag(userId, tagId);
   });
 
+const addTagAlias = createServerFn({ method: "POST" })
+  .middleware([authenticated, singleFlight(() => [TAG_QUERY_KEY])])
+  .validator(addTagAliasSchema)
+  .handler(async ({ context, data }) => {
+    return await tagsService.addTagAlias(context.user.id, data.tagId, data.name);
+  });
+
+const updateTagAlias = createServerFn({ method: "POST" })
+  .middleware([authenticated, singleFlight(() => [TAG_QUERY_KEY])])
+  .validator(updateTagAliasSchema)
+  .handler(async ({ context, data }) => {
+    return await tagsService.updateTagAlias(context.user.id, data.aliasId, data.name);
+  });
+
+const deleteTagAlias = createServerFn({ method: "POST" })
+  .middleware([authenticated, singleFlight(() => [TAG_QUERY_KEY])])
+  .validator(deleteTagAliasSchema)
+  .handler(async ({ context, data }) => {
+    return await tagsService.deleteTagAlias(context.user.id, data.aliasId);
+  });
+
 export const tagsController = {
   getTags,
   listTags,
@@ -83,4 +107,7 @@ export const tagsController = {
   addTag,
   updateTag,
   deleteTag,
+  addTagAlias,
+  updateTagAlias,
+  deleteTagAlias,
 };

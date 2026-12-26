@@ -11,6 +11,11 @@ vi.mock("./tags.repo", () => ({
     save: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
+    getAlias: vi.fn(),
+    getAliasByNormalizedName: vi.fn(),
+    saveAlias: vi.fn(),
+    updateAlias: vi.fn(),
+    removeAlias: vi.fn(),
   },
 }));
 
@@ -300,6 +305,101 @@ describe("tagsService", () => {
       });
 
       expect(error?.reason).toBe("TAG_DB_ERROR");
+    });
+  });
+
+  describe("aliases", () => {
+    const alias = { id: "alias-1", tagId: "tag-1", name: "Food", normalizedName: "food" };
+
+    beforeEach(() => {
+      mockTagsRepo.getFirst.mockResolvedValue(makeTag() as any);
+      mockTagsRepo.getAlias.mockResolvedValue(alias as any);
+      mockTagsRepo.getAliasByNormalizedName.mockResolvedValue(undefined);
+    });
+
+    it("saves a trimmed alias with its normalized name", async () => {
+      mockTagsRepo.saveAlias.mockResolvedValue([alias] as any);
+
+      const [error, data] = await tagsService.addTagAlias("user-1", "tag-1", " Food ");
+
+      expect(error).toBeNull();
+      expect(data).toEqual(alias);
+      expect(mockTagsRepo.saveAlias).toHaveBeenCalledWith({
+        tagId: "tag-1",
+        name: "Food",
+        normalizedName: "food",
+      });
+    });
+
+    it.each([
+      ["TAG_ALIAS_EQUALS_NAME", "groceries"],
+      ["TAG_ALIAS_INVALID", "!!!"],
+    ])("rejects with %s for %s", async (reason, name) => {
+      const [error] = await tagsService.addTagAlias("user-1", "tag-1", name);
+
+      expect(error?.reason).toBe(reason);
+      expect(mockTagsRepo.saveAlias).not.toHaveBeenCalled();
+    });
+
+    it("rejects an alias the tag already has", async () => {
+      mockTagsRepo.getAliasByNormalizedName.mockResolvedValue(alias as any);
+
+      const [error] = await tagsService.addTagAlias("user-1", "tag-1", "food");
+
+      expect(error?.reason).toBe("TAG_ALIAS_ALREADY_EXISTS");
+    });
+
+    it("lets an alias change only its own casing", async () => {
+      mockTagsRepo.getAliasByNormalizedName.mockResolvedValue(alias as any);
+      mockTagsRepo.updateAlias.mockResolvedValue([{ ...alias, name: "FOOD" }] as any);
+
+      const [error, data] = await tagsService.updateTagAlias("user-1", "alias-1", "FOOD");
+
+      expect(error).toBeNull();
+      expect(data?.name).toBe("FOOD");
+    });
+
+    it("doesn't touch aliases of another user's tag", async () => {
+      mockTagsRepo.getFirst.mockResolvedValue(makeTag({ userId: "user-2" }) as any);
+
+      const [addError] = await tagsService.addTagAlias("user-1", "tag-1", "Food");
+      const [updateError] = await tagsService.updateTagAlias("user-1", "alias-1", "Food");
+      const [deleteError] = await tagsService.deleteTagAlias("user-1", "alias-1");
+
+      expect([addError, updateError, deleteError].map((e) => e?.reason)).toEqual(
+        Array(3).fill("TAG_UNATHORIZED"),
+      );
+      expect(mockTagsRepo.saveAlias).not.toHaveBeenCalled();
+      expect(mockTagsRepo.updateAlias).not.toHaveBeenCalled();
+      expect(mockTagsRepo.removeAlias).not.toHaveBeenCalled();
+    });
+
+    it("deletes an alias, or says it's gone", async () => {
+      mockTagsRepo.removeAlias.mockResolvedValue([alias] as any);
+      const [error] = await tagsService.deleteTagAlias("user-1", "alias-1");
+      expect(error).toBeNull();
+
+      mockTagsRepo.getAlias.mockResolvedValue(undefined);
+      const [goneError] = await tagsService.deleteTagAlias("user-1", "alias-1");
+      expect(goneError?.reason).toBe("TAG_ALIAS_NOT_FOUND");
+    });
+
+    it("returns a DB error when saving fails", async () => {
+      mockTagsRepo.saveAlias.mockRejectedValue(new Error("DB error"));
+
+      const [error] = await tagsService.addTagAlias("user-1", "tag-1", "Food");
+
+      expect(error?.reason).toBe("TAG_DB_ERROR");
+    });
+
+    it("drops the alias a tag is renamed to", async () => {
+      mockTagsRepo.getFirstByName.mockResolvedValue(undefined);
+      mockTagsRepo.update.mockResolvedValue([makeTag({ name: "Food" })] as any);
+      mockTagsRepo.getAliasByNormalizedName.mockResolvedValue(alias as any);
+
+      await tagsService.updateTag("user-1", "tag-1", { name: "Food" });
+
+      expect(mockTagsRepo.removeAlias).toHaveBeenCalledWith("alias-1");
     });
   });
 
