@@ -239,26 +239,30 @@ function Explorer({ report }: { report: Report }) {
           </p>
         ) : (
           <div className="grid grid-cols-1 items-start gap-4 @4xl/report:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div className="space-y-3">
-              <InputGroup>
-                <InputGroupAddon>
-                  <Search />
-                </InputGroupAddon>
-                <InputGroupInput
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={`Search ${items.length} ${noun}s`}
-                  aria-label={`Search ${noun}s`}
+            {/* Side by side, the list is as tall as the detail and scrolls. It is
+                taken out of the flow so a long list doesn't stretch the row. */}
+            <div className="@4xl/report:relative @4xl/report:min-h-[28rem] @4xl/report:self-stretch">
+              <div className="flex flex-col gap-3 @4xl/report:absolute @4xl/report:inset-0">
+                <InputGroup>
+                  <InputGroupAddon>
+                    <Search />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={`Search ${items.length} ${noun}s`}
+                    aria-label={`Search ${noun}s`}
+                  />
+                </InputGroup>
+                <ItemList
+                  items={filtered}
+                  hasBaseline={report.baseline !== null}
+                  selectedKey={isMobile ? null : (selected?.key ?? null)}
+                  onSelect={(item) => select(item)}
+                  emptyMessage={`No ${noun}s match "${deferredQuery.trim()}".`}
                 />
-              </InputGroup>
-              <ItemList
-                items={filtered}
-                hasBaseline={report.baseline !== null}
-                selectedKey={isMobile ? null : (selected?.key ?? null)}
-                onSelect={(item) => select(item)}
-                emptyMessage={`No ${noun}s match "${deferredQuery.trim()}".`}
-              />
+              </div>
             </div>
             {!isMobile && selected && (
               <div className="rounded-xl border p-4">
@@ -331,7 +335,7 @@ function ItemList({
   const max = items.reduce((m, item) => Math.max(m, item.amount), 0);
 
   return (
-    <ul className="-mx-1 max-h-[28rem] space-y-0.5 overflow-y-auto px-1">
+    <ul className="-mx-1 max-h-[28rem] space-y-0.5 overflow-y-auto px-1 @4xl/report:max-h-none @4xl/report:min-h-0 @4xl/report:flex-1">
       {items.map((item) => {
         const isSelected = item.key === selectedKey;
         return (
