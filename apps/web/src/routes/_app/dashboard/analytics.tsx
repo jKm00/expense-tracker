@@ -20,7 +20,7 @@ const analyticsSchema = z.object({
   tab: z.enum(["products", "tags", "stores"]).optional(),
   // The selected explorer item's key (see `getReportItemKey`).
   item: z.string().optional(),
-  // Tag ids the explorer filters on: entries need all of `with` and none of `without`.
+  // Tag ids narrowing the selected item down: entries need all of `with` and none of `without`.
   with: z.string().array().optional(),
   without: z.string().array().optional(),
 });
@@ -30,8 +30,16 @@ export const Route = createFileRoute("/_app/dashboard/analytics")({
     period: search.period,
     year: search.year,
     month: search.month,
-    with: search.with,
-    without: search.without,
+    // Only a filtered item has more to load than the report itself.
+    filtered:
+      search.item && search.tab && (search.with?.length || search.without?.length)
+        ? {
+            kind: search.tab,
+            itemKey: search.item,
+            withTags: search.with,
+            withoutTags: search.without,
+          }
+        : undefined,
   }),
   loader: ({ context, deps }) => {
     const input = {
@@ -41,13 +49,9 @@ export const Route = createFileRoute("/_app/dashboard/analytics")({
     };
     void context.queryClient.prefetchQuery(reportQueries.getReportOptions(input));
     void context.queryClient.prefetchQuery(tagsQueries.getTagsOptions());
-    if (deps.with?.length || deps.without?.length) {
+    if (deps.filtered) {
       void context.queryClient.prefetchQuery(
-        reportQueries.getReportExplorerOptions({
-          ...input,
-          withTags: deps.with,
-          withoutTags: deps.without,
-        }),
+        reportQueries.getReportItemOptions({ ...input, ...deps.filtered }),
       );
     }
   },

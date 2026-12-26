@@ -71,11 +71,13 @@ describe("resolveRefreshableQuery", () => {
       }).queryKey,
     ],
     [
-      "filtered explorer",
-      reportQueries.getReportExplorerOptions({
+      "filtered explorer item",
+      reportQueries.getReportItemOptions({
         period: "month",
         year: 2026,
         month: 3,
+        kind: "tags",
+        itemKey: "t-2",
         withTags: ["t-1"],
       }).queryKey,
     ],

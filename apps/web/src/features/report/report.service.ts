@@ -14,7 +14,7 @@ import { calculateMonthScore, MonthScoreInput } from "../analytics/analytics.sco
 import {
   DismissInsightDTO,
   GetReportDTO,
-  GetReportExplorerDTO,
+  GetReportItemDTO,
   GetReportPurchasesDTO,
   ReportTagFilter,
   RestoreInsightDTO,
@@ -26,7 +26,6 @@ import {
   ReportActivityPoint,
   ReportChange,
   ReportDismissal,
-  ReportExplorerData,
   ReportInsight,
   ReportInsightKind,
   ReportItem,
@@ -154,18 +153,21 @@ async function restoreInsight(userId: string, dismissal: RestoreInsightDTO) {
   }
 }
 
-/** The explorer's lists for a period, narrowed down by tags. */
-async function getReportExplorer(
+/**
+ * One explorer item counting only the entries that pass a tag filter. Null
+ * when none do, neither in the period nor in the ones it's compared with.
+ */
+async function getReportItem(
   userId: string,
-  { period, year, month, ...filter }: GetReportExplorerDTO,
+  { period, year, month, kind, itemKey, ...filter }: GetReportItemDTO,
   now: Date = new Date(),
 ) {
-  getLogger().addAttrs({ reportAction: "getReportExplorer", period, year, month });
+  getLogger().addAttrs({ reportAction: "getReportItem", period, year, month, kind });
 
   const periodStart = getPeriodStart(period, year, month);
   if (periodStart.isAfter(dayjs(now), period)) {
     return err({
-      reason: "REPORT_EXPLORER_FUTURE_PERIOD",
+      reason: "REPORT_ITEM_FUTURE_PERIOD",
       message: `The report for ${period} ${year}-${month + 1} is not available yet`,
     });
   }
@@ -177,25 +179,19 @@ async function getReportExplorer(
   );
   if (error) {
     return err({
-      reason: "REPORT_EXPLORER_DB_ERROR",
+      reason: "REPORT_ITEM_DB_ERROR",
       message: `Failed to filter the ${period} report for user ${userId} in ${year}-${month + 1}`,
     });
   }
 
-  const { products, tags, stores, baseline, totals } = buildReport({
+  const report = buildReport({
     transactions: filterEntriesByTags(transactions, filter),
     period,
     year,
     month,
     now,
   });
-  return ok<ReportExplorerData>({
-    products,
-    tags,
-    stores,
-    baseline,
-    expenses: totals.expenses,
-  });
+  return ok(report[kind].find((item) => item.key === itemKey) ?? null);
 }
 
 /**
@@ -988,7 +984,7 @@ function matchesItem(
 
 export const reportService = {
   getReport,
-  getReportExplorer,
+  getReportItem,
   dismissInsight,
   restoreInsight,
   buildReport,

@@ -3,7 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { reportController } from "./report.controller";
 import type {
   GetReportDTO,
-  GetReportExplorerDTO,
+  GetReportItemDTO,
   GetReportPurchasesDTO,
 } from "./report.dtos";
 
@@ -26,22 +26,21 @@ function getReportPurchasesOptions(input: GetReportPurchasesDTO) {
   });
 }
 
-function getReportExplorerOptions({
+function getReportItemOptions({
   period,
   year,
   month,
-  withTags,
-  withoutTags,
-}: GetReportExplorerDTO) {
-  const input = { period, year, month: period === "year" ? 0 : month, withTags, withoutTags };
+  ...item
+}: GetReportItemDTO) {
+  const input = { period, year, month: period === "year" ? 0 : month, ...item };
   return queryOptions({
-    queryKey: [REPORT_QUERY_KEY, "explorer", input],
-    queryFn: () => reportController.getReportExplorer({ data: input }),
+    queryKey: [REPORT_QUERY_KEY, "item", input],
+    queryFn: () => reportController.getReportItem({ data: input }),
   });
 }
 
 export const reportQueries = {
-  getReportExplorerOptions,
+  getReportItemOptions,
   getReportOptions,
   getReportPurchasesOptions,
 };
@@ -54,10 +53,10 @@ export const reportQueryResolver: Record<string, QueryResolver> = {
         ? getReportPurchasesOptions(input)
         : undefined;
     }
-    if (first === "explorer") {
-      const input = second as GetReportExplorerDTO | undefined;
+    if (first === "item") {
+      const input = second as GetReportItemDTO | undefined;
       return input && typeof input.year === "number" && typeof input.month === "number"
-        ? getReportExplorerOptions(input)
+        ? getReportItemOptions(input)
         : undefined;
     }
     const isValid =

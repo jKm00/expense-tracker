@@ -21,9 +21,14 @@ export type ReportTagFilter = {
   withoutTags?: string[];
 };
 
-export const getReportExplorerSchema = getReportSchema.extend(tagFilterShape);
+export const getReportItemSchema = getReportSchema.extend({
+  kind: z.enum(["products", "tags", "stores"]),
+  /** The item's key from `getReportItemKey`. */
+  itemKey: z.string().min(1).max(500),
+  ...tagFilterShape,
+});
 
-export type GetReportExplorerDTO = z.infer<typeof getReportExplorerSchema>;
+export type GetReportItemDTO = z.infer<typeof getReportItemSchema>;
 
 export const restoreInsightSchema = z.object({
   kind: z.enum(insightKinds),

@@ -6,7 +6,7 @@ import { singleFlight } from "@/lib/tanstack-query/single-flight";
 import { REPORT_QUERY_KEY } from "./report.queries";
 import {
   dismissInsightSchema,
-  getReportExplorerSchema,
+  getReportItemSchema,
   getReportPurchasesSchema,
   getReportSchema,
   restoreInsightSchema,
@@ -26,11 +26,11 @@ const getReportPurchases = createServerFn({ method: "GET" })
     return await reportService.getReportPurchases(context.user.id, data, getUserNow());
   });
 
-const getReportExplorer = createServerFn({ method: "GET" })
+const getReportItem = createServerFn({ method: "GET" })
   .middleware([authenticated])
-  .validator(getReportExplorerSchema)
+  .validator(getReportItemSchema)
   .handler(async ({ context, data }) => {
-    return await reportService.getReportExplorer(context.user.id, data, getUserNow());
+    return await reportService.getReportItem(context.user.id, data, getUserNow());
   });
 
 const dismissInsight = createServerFn({ method: "POST" })
@@ -50,7 +50,7 @@ const restoreInsight = createServerFn({ method: "POST" })
 export const reportController = {
   getReport,
   getReportPurchases,
-  getReportExplorer,
+  getReportItem,
   dismissInsight,
   restoreInsight,
 };
